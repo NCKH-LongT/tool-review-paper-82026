@@ -1,0 +1,14 @@
+{
+  "score": 4,
+  "available": [
+    "Locked 730-PR dataset with SHA-256 integrity verification [FE967B58A508...]",
+    "Exact repository split definitions and temporal boundaries (371 train, 134 validation, 225 test)",
+    "Mathematical definitions of indicators C1–C4 and expert weights",
+    "Hyperparameters for Random Forest, LightGBM, and Logistic Regression",
+    "Simulation scripts for bootstrap intervals and 20,000 label-noise scenarios"
+  ],
+  "missing": [
+    "Unanonymized public repository names (anonymized as R01–R14)",
+    "Specific prompt logs and AI tool configurations used by external manual audit reviewers"
+  ]
+}

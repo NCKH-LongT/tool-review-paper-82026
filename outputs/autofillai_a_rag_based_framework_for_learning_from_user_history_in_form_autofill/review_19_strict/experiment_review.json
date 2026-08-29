@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "critical",
+      "finding": "Omission of major promised experimental sections and result tables (Form Parsing, Robustness, Feedback Learning, Writing Assistance).",
+      "evidence": "Section 4 [Page 6] lists six evaluation aspects, but Section 4.3 [Page 10] transitions directly to Section 5 [Page 11], omitting dedicated subsections and tables for four declared experiments.",
+      "recommendation": "Restore and provide complete experimental setups, quantitative tables, and analytical discussions for all six evaluated dimensions."
+    },
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "medium",
+      "finding": "Absence of error variance and statistical significance testing across evaluation runs.",
+      "evidence": "Table 2 [Page 9] and Table 3 [Page 10] present single point estimates for accuracy, coverage, latency, and ranking metrics without standard deviations or statistical tests.",
+      "recommendation": "Perform multi-run evaluations with varied random seeds and report confidence intervals or statistical test results."
+    }
+  ]
+}

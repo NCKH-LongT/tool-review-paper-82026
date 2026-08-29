@@ -1,0 +1,15 @@
+{
+  "score": 2,
+  "available": [
+    "Model names for agents and arbiters (GPT-4o mini, Gemini Flash 2.0, GPT-4o, Gemini Pro, Claude 3 Opus, Grok 1.5)",
+    "Image input resolution (224x224) and cosine similarity threshold (0.8)",
+    "High-level system workflow diagrams (Figures 1, 2, 3)"
+  ],
+  "missing": [
+    "Fine-tuning dataset, split, loss function, and training code for ResNet50",
+    "System prompts and interaction protocols for the debate agents and arbiter",
+    "Exact list/metadata of the 100 evaluation artwork images",
+    "Source code, API parameters (temperature, top_p), and web scraping implementation details",
+    "Operational definitions for True/False Positives/Negatives in the evaluation metric"
+  ]
+}

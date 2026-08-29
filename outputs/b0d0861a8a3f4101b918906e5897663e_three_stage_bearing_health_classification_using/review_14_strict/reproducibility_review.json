@@ -1,0 +1,15 @@
+{
+  "score": 4,
+  "available": [
+    "Window size and overlap (1.0-s, 50% overlap)",
+    "STFT parameters (nfft=2048, hop length=512, Hann window, 160x160 resolution)",
+    "Exact 6-D temperature features (mean, std, slope per channel)",
+    "Detailed training hyperparameters (AdamW, LR, weight decay, epochs, cosine schedule in Table 2)",
+    "Hardware and software details (RTX 2060, PyTorch 2.x, CUDA 12.x, seed 42 in Section 3.1)",
+    "Public dataset citation and reference repository"
+  ],
+  "missing": [
+    "Exact architectural layer-by-layer specifications of the ResNet-style 2D encoder",
+    "Multi-seed variance and statistical confidence intervals"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "score": 3,
+  "available": [
+    "Mathematical formulas for BFS propagation and PPR refinement (Equations 1-3)",
+    "Knowledge graph scale (52 PDFs, 3,240 chunks, 5,648 entities, 6,533 relations)",
+    "Embedding model details (bge-m3, 568M params, 1024 dims)",
+    "Dataset taxonomy and entity type constraints"
+  ],
+  "missing": [
+    "Exact names and versions of cloud LLMs and local generation LLM",
+    "Exact name/prompt for LLM-as-a-judge",
+    "Hyperparameter values (alpha, lambda, theta, K, N)",
+    "Source code and benchmark question repository URL"
+  ]
+}

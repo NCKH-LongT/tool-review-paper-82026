@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "critical",
+      "finding": "The evaluation metric for accuracy is formulated as standard binary classification (TP+TN)/(TP+TN+FP+FN) and scaled to a 5-point scale, but the paper never defines what constitutes a TP, TN, FP, or FN when evaluating multi-attribute generative text outputs (title, artist, style, period, visual analysis). Furthermore, Section 4 states Scenario A achieves an accuracy of 4.65, whereas Table 2 lists it as 4.83.",
+      "evidence": "[Section 4, Page 10, Accuracy formula; Section 4, Page 11, Text vs. Table 2]",
+      "recommendation": "Clearly define the scoring rubric or NLP evaluation metric (e.g., ROUGE, BLEU, LLM-as-a-judge criteria, or human expert rubric) used to grade the retrieved attributes and correct the numerical discrepancy between the text and Table 2."
+    },
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "medium",
+      "finding": "Experiments are conducted on only 100 images without reporting variance across multiple runs, statistical significance tests, or breakdown analyses comparing performance on European versus Asian/Vietnamese artworks.",
+      "evidence": "[Section 4, Pages 10-11]",
+      "recommendation": "Conduct multi-run experiments with standard deviation reporting, perform statistical significance testing between configurations, and report disaggregated performance across art subcategories."
+    }
+  ]
+}

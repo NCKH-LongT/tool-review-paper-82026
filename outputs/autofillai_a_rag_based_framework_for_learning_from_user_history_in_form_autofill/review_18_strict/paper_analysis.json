@@ -1,0 +1,32 @@
+{
+  "title": "AutoFillAI: A RAG-Based Framework for Learning from User History in Form Autofill and Writing Assistance",
+  "authors": "Tri-Khanh LE, Thanh-Nam TRAN, Anh-Khoa NGO-HO",
+  "paper_type": "Application Paper / Information Retrieval / Systems",
+  "research_problem": "Automating repetitive data entry across heterogeneous non-web electronic form formats (DOCX, PDF, XLSX, CSV, TXT) while maintaining consistency and learning from historical user interactions.",
+  "research_gap": "Existing commercial autofill tools primarily focus on web forms relying on HTML DOM heuristics, while document understanding models (e.g., LayoutLM, DocFormer) focus on structure extraction rather than user-specific historical information reuse and feedback-driven adaptation.",
+  "contributions": [
+    "A unified multi-format form parsing and schema normalization architecture supporting DOCX, PDF, XLSX, CSV, and TXT.",
+    "A Retrieval-Augmented Generation (RAG) and user memory integration mechanism that retrieves historical user values via exact matching and semantic embeddings.",
+    "A feedback-learning mechanism that continuously records user acceptance/rejection to refine suggestion scoring and retrieval indices.",
+    "Construction of the synthetic AdminVN dataset (300 forms, 3,090 annotated fields) and experimental evaluation across parsing, autofill, and suggestion ranking."
+  ],
+  "datasets": [
+    "AdminVN dataset (300 multi-format forms: 100 DOCX, 100 PDF, 100 XLSX with 3,090 annotated fields across 8 administrative/business domains)",
+    "Autofill End-to-End (E2E) dataset (300 forms with 50 simulated user profiles)",
+    "Suggestions dataset (500 Cross-field instances and 800 Same-field instances)"
+  ],
+  "baselines": [
+    "Rule-only baseline (heuristic mapping based on exact field names and predefined constraints)",
+    "RAG-only / Semantic Retrieval baseline (embedding-based candidate retrieval without multi-stage ranking/context evaluation)"
+  ],
+  "metrics": [
+    "F1-score (claimed for parsing)",
+    "Accuracy (%)",
+    "Coverage (%)",
+    "Wrong-fill rate (%)",
+    "Empty rate (%)",
+    "Latency (ms/form)",
+    "Hit@1 (%) (Cross-field and Same-field)",
+    "Mean Reciprocal Rank (MRR)"
+  ]
+}

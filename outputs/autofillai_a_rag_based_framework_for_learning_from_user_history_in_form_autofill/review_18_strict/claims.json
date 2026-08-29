@@ -1,0 +1,29 @@
+{
+  "claims": [
+    {
+      "claim": "Form parsing achieved an overall F1-score of 93.89% across three document formats.",
+      "evidence": "[Abstract, Page 1], [Section 5, Page 11]. No experimental subsection or table for form parsing exists in Section 4.",
+      "assessment": "Unsupported"
+    },
+    {
+      "claim": "The proposed autofill configuration achieves 91.79% accuracy and 92.82% coverage, reducing empty rates to 7.18%.",
+      "evidence": "[Section 4.2, Table 2, Page 9]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The autofill module maintained perfect accuracy under complete-memory conditions.",
+      "evidence": "[Section 5, Page 11]. Contradicted by Table 2 on Page 9 (Accuracy = 91.79%, Wrong-fill = 1.03%).",
+      "assessment": "Unsupported"
+    },
+    {
+      "claim": "The proposed ranking method improves suggestion quality over rule-based and semantic retrieval baselines (Cross-field Hit@1: 93.75%, Same-field Hit@1: 96.88%, MRR: 0.962).",
+      "evidence": "[Section 4.3, Table 3, Page 10]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The system demonstrates robustness under incomplete memory, adaptive feedback learning, and writing assistance improvements.",
+      "evidence": "[Section 4, Page 6-7], [Section 5, Page 11]. No data or results presented in Section 4.",
+      "assessment": "Unsupported"
+    }
+  ]
+}

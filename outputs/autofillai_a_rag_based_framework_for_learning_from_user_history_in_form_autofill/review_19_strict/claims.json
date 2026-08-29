@@ -1,0 +1,24 @@
+{
+  "claims": [
+    {
+      "claim": "The proposed configuration achieves 91.79% accuracy and 92.82% coverage in end-to-end autofill.",
+      "evidence": "Table 2 [Page 9] reports 91.79% Accuracy, 92.82% Coverage, 1.03% Wrong-fill rate, and 7.18% Empty rate.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Proposed suggestion ranking achieves Cross-field Hit@1 of 93.75% and Same-field Hit@1 of 96.88%.",
+      "evidence": "Table 3 [Page 10] reports Cross-field Hit@1 of 93.75%, Same-field Hit@1 of 96.88%, and MRR of 0.962.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The form parsing module achieved an overall F1-score of 93.89% across three document formats.",
+      "evidence": "Mentioned in Abstract [Page 1] and Conclusion [Page 11], but no dedicated parsing evaluation subsection or results table exists in Section 4.",
+      "assessment": "Partially Supported"
+    },
+    {
+      "claim": "The system demonstrates strong robustness under incomplete memory, feedback adaptability, and writing assistance improvements.",
+      "evidence": "Claimed in Abstract [Page 1] and Conclusion [Page 11], but experimental subsections and tables for these claims are missing from Section 4.",
+      "assessment": "Unsupported"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "The 2-hop benchmark is generated automatically from knowledge graph paths, which may bias the evaluation in favor of graph traversal algorithms.",
+      "evidence": "[Section 4.1, Page 8]",
+      "recommendation": "Supplement the synthetic 2-hop dataset with independently written human queries or perform sanity-check evaluations."
+    },
+    {
+      "category": "experiment",
+      "classification": "Missing information",
+      "severity": "medium",
+      "finding": "No statistical significance tests or variance bounds are provided for the mean ranks and rank-1 win counts.",
+      "evidence": "[Section 4.2, Pages 8-9, Tables 1-2]",
+      "recommendation": "Perform non-parametric significance testing (e.g., Wilcoxon test) across query types."
+    }
+  ]
+}

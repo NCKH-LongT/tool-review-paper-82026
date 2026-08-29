@@ -1,0 +1,17 @@
+{
+  "score": 2,
+  "available": [
+    "Hardware and OS specifications (AMD Ryzen 5 5500U, 8GB RAM, Windows 11)",
+    "High-level framework tools (FastAPI, MySQL, Python 3.11)",
+    "Mathematical definitions of Accuracy, Coverage, Latency, Hit@1, and MRR",
+    "Dataset sample sizes (AdminVN: 300 forms; Suggestions: 500 Cross-field, 800 Same-field)"
+  ],
+  "missing": [
+    "Exact LLM model identification (e.g., provider, model name, quantized vs full precision)",
+    "Embedding model checkpoint and vector dimension",
+    "Source code repository or API execution scripts",
+    "AdminVN and Suggestions raw dataset files and annotation guidelines",
+    "Prompt templates and constraint rules used for LLM candidate selection",
+    "Document parsing algorithms and heuristic rule specifications"
+  ]
+}

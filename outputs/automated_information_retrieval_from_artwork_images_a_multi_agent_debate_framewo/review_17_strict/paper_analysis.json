@@ -1,0 +1,26 @@
+{
+  "title": "Automated Information Retrieval from Artwork Images: A Multi-Agent Debate Framework",
+  "authors": "Dang-Khoa NGUYEN-MACH, Thanh-Nam TRAN, Anh-Khoa NGO-HO",
+  "paper_type": "Application Paper",
+  "research_problem": "Automated and accurate extraction and retrieval of multi-faceted information (title, artist, style, period, visual elements) from artwork images where single models often suffer from limited coverage, lack of verification, or hallucinations.",
+  "research_gap": "Existing art recognition applications (e.g., Smartify, Magnus, WikiArt baselines, Google Arts & Culture) operate on closed datasets or single-model pipelines without multi-perspective analysis, real-time web retrieval expansion, or automated internal debate and verification mechanisms.",
+  "contributions": [
+    "A two-tier artwork recognition architecture integrating an internal fine-tuned ResNet50 matching stage (cosine similarity threshold 0.8) with an external fallback to Google Search and DINOv2 feature matching.",
+    "A Multi-Agent Debate framework where multiple LLMs (e.g., ChatGPT, Gemini) analyze extracted textual information from diverse perspectives and engage in multi-round critique.",
+    "An arbiter mechanism utilizing an independent LLM (e.g., GPT-4o, Gemini Pro, Claude 3 Opus, Grok 1.5) to evaluate agent arguments and synthesize a final consolidated output.",
+    "An empirical evaluation across 7 configurations on a test set of 100 artwork images (50 European, 50 Asian)."
+  ],
+  "datasets": [
+    "Custom test dataset of 100 artwork images (50 European representing Symbolism, Romanticism, Surrealism, Modernism; 50 Asian including 30 Vietnamese artworks) resized to 224x224."
+  ],
+  "baselines": [
+    "Single-agent GPT-4o (no debate)",
+    "Single-agent Gemini Flash (no debate)",
+    "Agent debate without arbiter (GPT-4o mini + Gemini Flash)",
+    "Debate with alternative arbiters (Gemini Pro, Claude 3 Opus, Grok 1.5)"
+  ],
+  "metrics": [
+    "Accuracy (scaled to a 5-point rating scale)",
+    "Average Response Time (seconds)"
+  ]
+}

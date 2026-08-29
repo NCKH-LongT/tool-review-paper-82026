@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "medium",
+      "finding": "File-level analyzer failures occurred on 100 out of 730 PRs (13.7%), with extreme repository-level variance (e.g., 100% failure in R04 and 29% in R14), using zero as fallback for C2 and C3.",
+      "evidence": "[Page 5, Section 4.1; Page 11, Section 7]",
+      "recommendation": "Perform and report a dedicated sensitivity analysis comparing complete cases versus imputed/zero-fallback cases across affected repositories, and refine the parser pipeline to handle complex JS/TS syntax."
+    }
+  ]
+}

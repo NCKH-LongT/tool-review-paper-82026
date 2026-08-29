@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "C3 measures total ESLint snapshot warnings/errors on touched files rather than introduced warning deltas between base and head commits.",
+      "evidence": "[Page 3, Section 3.2, Eq. 3; Page 10, Section 6]",
+      "recommendation": "Acknowledge the limitation clearly and, in future iterations, compute base-to-head diffs to isolate introduced static issues from pre-existing technical debt."
+    },
+    {
+      "category": "methodology",
+      "classification": "Confirmed issue",
+      "severity": "low",
+      "finding": "Author unfamiliarity (C4) exhibits an inverse predictive direction (ROC-AUC 0.401) due to unmeasured confounding with general maintainer activity.",
+      "evidence": "[Page 8, Section 5.2, Table 5; Page 10, Section 6]",
+      "recommendation": "Disentangle author activity frequency from file-specific unfamiliarity, potentially testing normalized or decay-weighted tenure metrics."
+    }
+  ]
+}

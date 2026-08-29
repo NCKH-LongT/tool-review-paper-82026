@@ -1,0 +1,25 @@
+{
+  "title": "Graph-based Question Answering on University Data Using LightRAG: Design and Evaluation",
+  "authors": "Minh-Quoc Tran Van, Tu-Kien Le Thi",
+  "paper_type": "Application Paper / Information Retrieval",
+  "research_problem": "Question answering across unstructured university course materials where technical concepts cross-reference across courses, requiring multi-step bridging reasoning that standard vector and lexical retrieval fail to capture.",
+  "research_gap": "Existing graph-based RAG frameworks like LightRAG and GraphRAG primarily rely on semantic similarity for ranking rather than exploiting graph structure and multi-hop path topology for multi-step reasoning.",
+  "contributions": [
+    "A custom graph-based retrieval mode (graph ego-walk) integrating BFS flow propagation with Personalized PageRank (PPR) refinement.",
+    "An evaluation framework with 576 questions across five categories using LLM-as-a-judge pairwise comparison and an automated method to synthesize 2-hop bridging reasoning questions from graph topology."
+  ],
+  "datasets": [
+    "Thuy Loi University CS Coursework Corpus (52 PDFs from 8 computer science courses, ~3,240 chunks, 5,648 entities, 6,533 relations)"
+  ],
+  "baselines": [
+    "BM25 (lexical retrieval)",
+    "Naive RAG (vector retrieval via bge-m3)",
+    "Hybrid (LightRAG default entity + relation retrieval)",
+    "Mix (LightRAG default combination mode)"
+  ],
+  "metrics": [
+    "Rank-1 wins (pairwise LLM judge)",
+    "Mean rank (Borda count conversion)",
+    "Query latency (p50 and p95 percentiles)"
+  ]
+}

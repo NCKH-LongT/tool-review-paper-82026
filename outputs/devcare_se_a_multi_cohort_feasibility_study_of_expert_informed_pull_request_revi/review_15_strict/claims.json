@@ -1,0 +1,24 @@
+{
+  "claims": [
+    {
+      "claim": "Hybrid Expert+Logistic and touched-method complexity (C2) both achieve pooled test PR-AUC 0.555, with a difference below 0.001.",
+      "evidence": "[Page 1, Abstract; Page 7, Section 5.1; Page 8, Table 5]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Author unfamiliarity (C4) provides no stable incremental predictive gain over code indicators across model families.",
+      "evidence": "[Page 8, Section 5.2, Table 6; Page 8, Figure 2(a)]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Policy rankings change significantly across review budgets, repositories, and dataset cohorts.",
+      "evidence": "[Page 8, Figure 2(b); Page 9, Section 5.3, Table 7]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The marker-based proxy accurately measures verified defect introduction.",
+      "evidence": "[Page 5, Section 4.2; Page 7, Section 5; Page 11, Section 7]",
+      "assessment": "Unsupported"
+    }
+  ]
+}

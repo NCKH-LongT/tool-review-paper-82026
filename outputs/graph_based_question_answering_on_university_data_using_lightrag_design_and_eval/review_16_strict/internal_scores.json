@@ -1,0 +1,115 @@
+{
+  "strictness": "strict",
+  "review_id": 16,
+  "criteria": {
+    "scientific_quality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 4.1, Page 8; Section 4.2, Pages 8-10; Section 5, Page 11]. The paper introduces a clear BFS+PPR formulation on subgraphs and evaluates on 576 questions. However, the exact model names for the LLM judge and generator are omitted, 2-hop questions are generated from the KG itself (posing construct validity risks), and no statistical significance testing is conducted.",
+        "vi": "[Mục 4.1, Trang 8; Mục 4.2, Trang 8-10; Mục 5, Trang 11]. Bài báo xây dựng công thức kết hợp BFS và PPR hợp lý trên đồ thị con và đánh giá trên 576 câu hỏi. Tuy nhiên, tên mô hình LLM judge và generator không được công bố cụ thể, bộ dữ liệu 2-hop được sinh tự động từ chính KG (nguy cơ sai lệch tính hợp lệ cấu trúc), và thiếu kiểm định ý nghĩa thống kê."
+      },
+      "explanation": {
+        "en": "The methodology is mathematically grounded in Personalized PageRank and BFS flow accumulation. Nonetheless, using an undisclosed LLM judge without human validation or position-bias control, combined with circular benchmark generation for 2-hop questions, creates threats to internal and construct validity.",
+        "vi": "Phương pháp luận có cơ sở toán học rõ ràng từ Personalized PageRank và cộng dồn luồng BFS. Tuy nhiên, việc sử dụng LLM judge không nêu rõ phiên bản, thiếu đối chứng chuyên gia con người, cùng cách sinh câu hỏi 2-hop phụ thuộc cấu trúc đồ thị tạo ra rủi ro về độ tin cậy thực nghiệm."
+      }
+    },
+    "originality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 2, Page 2; Section 3.2, Pages 4-6]. The work adapts Personalized PageRank ideas from HippoRAG and Jeh & Widom into the LightRAG architecture via BFS flow accumulation followed by PPR refinement.",
+        "vi": "[Mục 2, Trang 2; Mục 3.2, Trang 4-6]. Nghiên cứu kế thừa ý tưởng Personalized PageRank từ HippoRAG và Jeh & Widom vào khung LightRAG thông qua cơ chế tích lũy luồng BFS kết hợp tinh chỉnh PPR."
+      },
+      "explanation": {
+        "en": "The novelty represents an engineering and algorithmic synthesis of existing ideas (PPR propagation and LightRAG indexing) applied to university lecture data rather than a fundamentally new theoretical paradigm.",
+        "vi": "Tính mới chủ yếu mang tính kỹ thuật tổng hợp khi tích hợp cơ chế lan truyền đồ thị PPR vào kiến trúc LightRAG trên miền dữ liệu học liệu đại học, chưa tạo ra đột phá lý thuyết mới."
+      }
+    },
+    "quality_of_writing": {
+      "score": 4,
+      "evidence": {
+        "en": "[Figures 1-4, Pages 4-7; Tables 1-3, Pages 8-10]. The paper is clearly structured, logically organized, and supported by informative architectural and mathematical diagrams.",
+        "vi": "[Hình 1-4, Trang 4-7; Bảng 1-3, Trang 8-10]. Bài báo được bố cục mạch lạc, văn phong kỹ thuật rõ ràng và có sơ đồ kiến trúc, minh họa luồng toán học trực quan."
+      },
+      "explanation": {
+        "en": "The manuscript presents concepts and system flows clearly. Minor formatting inconsistencies exist (e.g., mixing Vietnamese labels 'Loại', 'Tổng', 'Chế độ' in Tables 1-3 within an English manuscript).",
+        "vi": "Nội dung được trình bày dễ hiểu và mạch lạc. Điểm trừ nhỏ là các bảng 1, 2, 3 vẫn giữ tiêu đề cột tiếng Việt trong một bài báo viết bằng tiếng Anh."
+      }
+    },
+    "topical_suitability": {
+      "score": 5,
+      "evidence": {
+        "en": "[Section 1, Pages 1-2]. The topic directly targets Graph-based Question Answering, Knowledge Graphs, and Retrieval-Augmented Generation.",
+        "vi": "[Mục 1, Trang 1-2]. Đề tài tập trung trực tiếp vào hỏi đáp dựa trên đồ thị tri thức và RAG."
+      },
+      "explanation": {
+        "en": "The paper fits conferences and workshops focused on natural language processing, information retrieval, knowledge engineering, and applied AI systems.",
+        "vi": "Bài báo hoàn toàn phù hợp với các hội nghị về xử lý ngôn ngữ tự nhiên, thu nhận thông tin, kỹ nghệ tri thức và ứng dụng AI."
+      }
+    },
+    "completeness_of_references": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 'References', Pages 11-12, Citations 1-7]. The reference list contains only 7 citations, covering core milestones (RAG, GraphRAG, LightRAG, HippoRAG, PPR, BM25, BGE-M3).",
+        "vi": "[Phần Tài liệu tham khảo, Trang 11-12, Trích dẫn 1-7]. Danh mục chỉ gồm 7 trích dẫn, bao gồm các mốc chính nhưng còn khá mỏng."
+      },
+      "explanation": {
+        "en": "While the cited papers are highly relevant, the bibliography is brief and lacks broader coverage of multi-hop QA benchmarks, LLM-as-a-judge evaluation frameworks, and educational question answering literature.",
+        "vi": "Dù các tài liệu được trích dẫn đều phù hợp, số lượng 7 tài liệu là quá ít, thiếu các nghiên cứu về đánh giá đa bước (multi-hop QA), phương pháp LLM-as-a-judge và ứng dụng hỏi đáp trong giáo dục."
+      }
+    },
+    "innovation_potential": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 3.2, Pages 4-7; Section 5, Page 11]. The graph ego-walk propagation strategy can be extended with query-guided path scoring, reciprocal rank fusion, and conversational memory.",
+        "vi": "[Mục 3.2, Trang 4-7; Mục 5, Trang 11]. Cơ chế lan truyền ego-walk trên đồ thị có tiềm năng mở rộng kết hợp cùng tính điểm đường đi (path scoring), RRF và bộ nhớ hội thoại."
+      },
+      "explanation": {
+        "en": "The proposed bridge node reinforcement approach provides practical inspiration for domain-specific RAG applications requiring cross-document relational navigation.",
+        "vi": "Cách tiếp cận tăng cường nút cầu nối cung cấp hướng tham khảo thực tế cho các hệ thống RAG chuyên miền cần liên kết dữ liệu giữa nhiều tài liệu."
+      }
+    },
+    "implementation_viability": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 3.1, Pages 2-4; Table 3, Page 10]. Implementation uses open-source components (Docling, bge-m3, pgvector, NetworkX). Latency is measured at p50=41.6s and p95=88.4s.",
+        "vi": "[Mục 3.1, Trang 2-4; Bảng 3, Trang 10]. Hệ thống xây dựng trên các công cụ mã nguồn mở quen thuộc. Độ trễ thực nghiệm đạt p50=41.6s và p95=88.4s."
+      },
+      "explanation": {
+        "en": "The system architecture is concrete, practical, and decoupled. However, high p95 latency indicates that query-type routing or caching is required for real-time production deployment.",
+        "vi": "Kiến trúc hệ thống khả thi và dễ triển khai thực tế. Tuy nhiên độ trễ p95 tương đối cao đòi hỏi cần có cơ chế định tuyến câu hỏi để tối ưu vận hành."
+      }
+    },
+    "personal_expertise": {
+      "score": 4,
+      "evidence": {
+        "en": "Reviewer domain confidence is strong in Information Retrieval, Knowledge Graphs, and Retrieval-Augmented Generation architectures.",
+        "vi": "Độ tự tin chuyên môn của reviewer ở mức cao trong lĩnh vực Thu nhận thông tin, Đồ thị tri thức và các kiến trúc RAG."
+      },
+      "explanation": {
+        "en": "This score indicates AI domain familiarity and assessment confidence rather than human professional experience.",
+        "vi": "Điểm này thể hiện mức độ am hiểu miền kiến thức và độ tự tin đánh giá của AI reviewer, không phải kinh nghiệm nghề nghiệp cá nhân."
+      }
+    }
+  },
+  "journal_publication": {
+    "decision": "No",
+    "explanation": {
+      "en": "The paper presents promising preliminary conference-level results, but it lacks human baseline validation, statistical significance testing, hyperparameter sensitivity analysis, and evaluation across broader external benchmarks required for a journal publication.",
+      "vi": "Bài báo có kết quả bước đầu phù hợp cấp độ hội nghị, nhưng chưa đủ độ hoàn thiện cho tạp chí do thiếu đánh giá đối chứng chuyên gia người, kiểm định thống kê và thử nghiệm trên các bộ dữ liệu mở rộng bên ngoài."
+    }
+  },
+  "overall_recommendation_scale": [
+    "Strong Reject",
+    "Reject",
+    "Borderline",
+    "Accept",
+    "Strong Accept"
+  ],
+  "overall_recommendation": {
+    "decision": "Accept",
+    "rationale": {
+      "en": "The paper provides a well-motivated and structurally sound graph retrieval adaptation (ego-walk with BFS+PPR) for cross-course university question answering. While the experimental setup has limitations (undisclosed LLM models, lack of significance tests, and high tail latency), the empirical comparison across 576 questions and 5 retrieval modes provides sufficient technical value for conference presentation.",
+      "vi": "Bài báo đề xuất giải pháp tìm kiếm theo đồ thị hợp lý (ego-walk kết hợp BFS và PPR) cho bài toán hỏi đáp tài liệu học tập đa môn học. Dù còn hạn chế về mặt công bố chi tiết mô hình LLM và thiếu kiểm định thống kê, kết quả thực nghiệm trên 576 câu hỏi và 5 chế độ truy xuất đem lại giá trị kỹ thuật đáng ghi nhận cho một hội nghị chuyên ngành."
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "critical",
+      "finding": "Evaluation is restricted to a single bearing run (RUNS=1), preventing validation of cross-bearing generalization.",
+      "evidence": "[Section 3.1, Page 4: 'The dataset contains one run (RUNS=1) with 129 files...'; Section 6, Page 9]",
+      "recommendation": "Perform cross-bearing validation (e.g., leave-one-bearing-out) across multiple physical runs from datasets such as FEMTO-ST/PRONOSTIA or XJTU-SY."
+    },
+    {
+      "category": "experiment",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "Vibration-only CNN baseline exhibits catastrophic performance collapse (Acc=0.3333, Macro-F1=0.2500), which may indicate inadequate hyperparameter tuning or training instability rather than pure modality deficiency.",
+      "evidence": "[Section 4.2, Table 3, Page 7; Section 5.1, Table 4, Page 9]",
+      "recommendation": "Conduct a thorough hyperparameter search for the vibration-only baseline and report learning curves and multiple random seed runs to confirm whether the collapse is fundamental."
+    }
+  ]
+}

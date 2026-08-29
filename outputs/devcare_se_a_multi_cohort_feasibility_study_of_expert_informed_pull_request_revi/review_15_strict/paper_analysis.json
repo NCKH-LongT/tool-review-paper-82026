@@ -1,0 +1,39 @@
+{
+  "title": "DevCARE-SE: A Multi-Cohort Feasibility Study of Expert-Informed Pull Request Review Prioritization",
+  "authors": "Nguyen Minh Tam, Long Truong, Nguyen Quang Vinh, La Nguyen Phuc An, Hoang Ngoc Minh Chau, Nguyen Thi Cam Huong",
+  "paper_type": "Empirical Software Engineering",
+  "research_problem": "How to prioritize pull requests (PRs) for review attention when mentors or maintainers face high-volume review queues, and whether combining expert knowledge, machine learning, and developer context outperforms simple local code indicators.",
+  "research_gap": "While change-level defect prediction and reviewer recommendation are widely studied, existing prioritization techniques often assume that complex machine learning or contextual developer experience metrics yield superior triage rankings compared to transparent, lightweight code heuristics without empirical verification across cohorts.",
+  "contributions": [
+    "An inspectable four-indicator vocabulary (churn C1, touched-method complexity C2, static findings C3, and file-conditioned author unfamiliarity C4) paired with an expert cold-start weighting baseline.",
+    "A locked multi-cohort dataset of 730 JavaScript/TypeScript PRs across 14 repositories evaluated with repository-wise temporal splits and post-merge corrective activity proxies.",
+    "Rigorous sensitivity analyses including 80-PR legacy and expansion outcome audits, 20,000 audit-rate label-noise simulations, review budget cutoffs (Top 5%, 10%, 20%), Leave-One-Repository-Out (LORO), and cohort reversal evaluations.",
+    "A negative feasibility finding showing that neither supervised machine learning nor author unfamiliarity provides a reliable, statistically meaningful gain over touched-method complexity (C2) alone."
+  ],
+  "datasets": [
+    "Collected dataset of 1,365 JavaScript/TypeScript PRs from 17 public GitHub repositories.",
+    "Locked modeling dataset of 730 PRs across 14 repositories (Legacy cohort: 325 PRs from 8 repositories; Expansion cohort: 405 PRs from 6 repositories; 375 proxy-positive, 355 proxy-negative).",
+    "Repository-wise temporal split: 371 training PRs (210 proxy-positive), 134 validation PRs (75 proxy-positive), and 225 test PRs (90 proxy-positive)."
+  ],
+  "baselines": [
+    "Code churn alone (C1)",
+    "Touched-method cyclomatic complexity alone (C2)",
+    "Static analysis ESLint findings alone (C3)",
+    "File-conditioned author unfamiliarity alone (C4)",
+    "Expert-weighted DevCARE-SE baseline (E)",
+    "Logistic Regression (Code C1–C3 and Context C1–C4)",
+    "Random Forest (Code and Context)",
+    "LightGBM (Code and Context)",
+    "Hybrid Expert + Machine Learning combinations (e.g., Hybrid Expert+Logistic)"
+  ],
+  "metrics": [
+    "Precision-Recall Area Under Curve (PR-AUC)",
+    "Receiver Operating Characteristic Area Under Curve (ROC-AUC)",
+    "Precision at Top 5%, Top 10%, and Top 20% review budgets (P@5%, P@10%, P@20%)",
+    "Recall at Top 10% (R@10%)",
+    "Lift over random prioritization",
+    "Paired and repository-clustered bootstrap confidence intervals (5,000 resamples)",
+    "Macro PR-AUC across repository test blocks",
+    "Inter-rater reliability (Cohen's Kappa κ) and 200-repeat permutation feature importance"
+  ]
+}

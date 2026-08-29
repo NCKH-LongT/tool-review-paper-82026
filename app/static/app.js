@@ -316,9 +316,14 @@ async function handleUpload(event) {
   try {
     const paper = await api("/api/papers", {method:"POST", body:new FormData(event.currentTarget)});
     closeUpload(); event.currentTarget.reset(); $("#file-label").textContent = "Kéo PDF vào đây hoặc bấm để chọn";
+    state.search = "";
+    state.status = "";
+    $("#paper-search").value = "";
+    $$("#status-filters button").forEach(item => item.classList.toggle("active", item.dataset.status === ""));
+    showView("papers");
     toast("Đã upload và tạo profile bài báo.");
     await Promise.all([loadDashboard(), loadPapers()]);
-    openPaper(paper.id);
+    await openPaper(paper.id);
   } catch (error) { toast(error.message, "error"); }
   finally { button.disabled = false; button.textContent = "Upload & tạo profile"; }
 }

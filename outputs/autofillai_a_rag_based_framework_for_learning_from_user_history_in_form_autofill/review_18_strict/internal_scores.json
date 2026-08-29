@@ -1,0 +1,115 @@
+{
+  "strictness": "strict",
+  "review_id": 18,
+  "criteria": {
+    "scientific_quality": {
+      "score": 2,
+      "evidence": {
+        "en": "[Section 4, Page 6-7], [Section 4.2-4.3, Page 8-11], and [Section 5, Page 11]. The manuscript promises evaluation across six aspects (parsing, end-to-end autofill, suggestion quality, robustness under incomplete memory, feedback learning, and writing assistance), but Section 4 only presents subsections and tables for End-to-End Autofill (4.2) and Suggestion Quality (4.3). No experimental tables, setups, or data are provided for parsing, robustness, feedback learning, or writing assistance, despite claiming specific F1-scores and improvements in the Abstract and Conclusion. Additionally, Section 5 claims the autofill module achieved 'perfect accuracy under complete-memory conditions', which contradicts Table 2 reporting 91.79% accuracy.",
+        "vi": "[Mục 4, Trang 6-7], [Mục 4.2-4.3, Trang 8-11], và [Mục 5, Trang 11]. Bản thảo cam kết đánh giá 6 khía cạnh (trích xuất cấu trúc biểu mẫu, tự động điền end-to-end, chất lượng gợi ý, độ bền vững khi thiếu bộ nhớ, học tăng cường qua phản hồi, và hỗ trợ viết), nhưng Mục 4 chỉ trình bày kết quả cho Tự động điền End-to-End (4.2) và Đánh giá gợi ý (4.3). Hoàn toàn thiếu bảng biểu, thiết lập thực nghiệm hoặc dữ liệu cho phần trích xuất cấu trúc biểu mẫu, độ bền vững, học phản hồi và hỗ trợ viết, dù Tóm tắt và Kết luận vẫn khẳng định F1-score và các cải thiện cụ thể. Hơn nữa, Mục 5 tuyên bố mô-đun đạt 'độ chính xác hoàn hảo (perfect accuracy)', mâu thuẫn trực tiếp với Bảng 2 ghi nhận 91.79%."
+      },
+      "explanation": {
+        "en": "The study exhibits major scientific rigor and validity issues. Promising six evaluation axes but omitting four from the experimental body leaves key claims unsubstantiated by empirical evidence. Internal factual contradictions (claiming perfect accuracy vs 91.79%) and the omission of fundamental model specifications (e.g., identity of the LLM, embedding models, vector index algorithms) severely undermine the credibility of the scientific evaluation.",
+        "vi": "Nghiên cứu tồn tại những thiếu sót nghiêm trọng về tính chặt chẽ và tính hợp lệ khoa học. Việc cam kết 6 khía cạnh đánh giá nhưng bỏ sót 4 khía cạnh trong nội dung thực nghiệm khiến các kết luận chính không có bằng chứng thực nghiệm kiểm chứng. Các mâu thuẫn nội tại giữa văn bản và bảng số liệu (tuyên bố độ chính xác hoàn hảo đối chiếu với số liệu 91.79% ở Bảng 2) cùng việc không công bố thông số mô hình cốt lõi (danh tính LLM, mô hình embedding) làm suy giảm đáng kể độ tin cậy của bài báo."
+      }
+    },
+    "originality": {
+      "score": 2,
+      "evidence": {
+        "en": "[Section 3, Page 4-6, Figure 1]. The architecture integrates existing open-source paradigms: heuristic document format parsers, standard dense semantic retrieval (RAG via Sentence-BERT / embeddings), SQL-based profile storage, and LLM candidate filtering with fallback rules.",
+        "vi": "[Mục 3, Trang 4-6, Hình 1]. Kiến trúc hệ thống là sự kết hợp của các kỹ thuật có sẵn: bộ phân tích định dạng tài liệu, truy xuất ngữ nghĩa dense tiêu chuẩn (RAG qua Sentence-BERT / embeddings), lưu trữ hồ sơ bằng SQL và lọc kết quả qua LLM kết hợp luật dự phòng."
+      },
+      "explanation": {
+        "en": "The originality is limited and incremental. The system combines established engineering components (document parsing + embedding retrieval + LLM reranking) to solve an applied workflow problem. While addressing multi-format offline files is practically useful, the paper does not introduce novel machine learning architectures, loss formulations, or theoretical contributions.",
+        "vi": "Tính nguyên bản ở mức hạn chế và mang tính kế thừa. Hệ thống kết hợp các thành phần kỹ thuật đã định hình (trích xuất tài liệu + truy xuất embedding + LLM xếp hạng lại) để giải quyết bài toán quy trình ứng dụng. Dù việc xử lý đa định dạng tài liệu có giá trị thực tiễn, bài báo không đề xuất kiến trúc học máy, hàm mất mát hay đóng góp lý thuyết mới."
+      }
+    },
+    "quality_of_writing": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 4, Page 6-11], [Section 5, Page 11]. The prose is grammatical and fluent, and the system design is clearly motivated. However, there is a structural gap between Section 4.3 and Section 5 where promised subsections (4.4 Robustness, 4.5 Feedback Learning, 4.6 Writing Assistance, and parsing breakdown) are missing, and text-to-table discrepancies exist (e.g., 'perfect accuracy' claim in Section 5 vs Table 2).",
+        "vi": "[Mục 4, Trang 6-11], [Mục 5, Trang 11]. Lối hành văn mạch lạc, ngữ pháp chuẩn xác và thiết kế hệ thống có động lực rõ ràng. Tuy nhiên, bài viết tồn tại lỗ hổng cấu trúc lớn giữa Mục 4.3 và Mục 5 khi các mục thực nghiệm đã giới thiệu (Độ bền vững, Học từ phản hồi, Hỗ trợ viết, chi tiết parsing) bị khuyết hoàn toàn, cùng sự mâu thuẫn số liệu giữa Kết luận và Bảng 2."
+      },
+      "explanation": {
+        "en": "While the high-level readability and language quality are good, the structural inconsistency of referencing experiments in the introduction/abstract/conclusion that do not appear in the experimental section impairs the overall quality and completeness of presentation.",
+        "vi": "Mặc dù chất lượng diễn đạt và tiếng Anh tốt, sự bất nhất về mặt cấu trúc khi đề cập đến các thực nghiệm ở phần mở đầu/kết luận nhưng không trình bày trong mục thực nghiệm đã ảnh hưởng tiêu cực đến tính hoàn thiện của bài báo."
+      }
+    },
+    "topical_suitability": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 1, Page 1-2] and [Section 3, Page 4-6]. The manuscript addresses applied artificial intelligence, document information extraction, retrieval-augmented generation, and human-in-the-loop assistance.",
+        "vi": "[Mục 1, Trang 1-2] và [Mục 3, Trang 4-6]. Bản thảo tập trung vào ứng dụng trí tuệ nhân tạo, trích xuất thông tin biểu mẫu tài liệu, RAG và hỗ trợ tương tác người - máy."
+      },
+      "explanation": {
+        "en": "Venue scope was not explicitly provided. Topical suitability is estimated from the apparent research domain. The work is well-aligned with conferences focusing on applied AI, document intelligence, intelligent user interfaces, and information systems.",
+        "vi": "Phạm vi hội nghị không được cung cấp cụ thể. Mức độ phù hợp chủ đề được ước lượng dựa trên lĩnh vực nghiên cứu rõ ràng của bản thảo. Bài báo hoàn toàn phù hợp với các hội nghị về AI ứng dụng, xử lý tài liệu thông minh và hệ thống thông tin."
+      }
+    },
+    "completeness_of_references": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 2, Page 2-4] and [References, Page 11-13]. The paper includes 23 references covering foundational IR (Manning et al., DPR, ColBERT), visual document understanding (LayoutLM series, DocFormer, FUNSD, XFUND), and RAG frameworks (Lewis et al., Sentence-BERT).",
+        "vi": "[Mục 2, Trang 2-4] và [Tài liệu tham khảo, Trang 11-13]. Bài báo có 23 tài liệu tham khảo bao gồm IR nền tảng (Manning, DPR, ColBERT), hiểu tài liệu thị giác (LayoutLM, DocFormer, FUNSD, XFUND) và RAG (Lewis, Sentence-BERT)."
+      },
+      "explanation": {
+        "en": "The references cover standard document AI and RAG literature appropriately. However, citations specific to Vietnamese document processing, field ontology alignment, and contemporary LLM agent architectures for form filling are underrepresented.",
+        "vi": "Danh mục tài liệu tham khảo bao quát tương đối tốt các nghiên cứu về AI tài liệu và RAG. Tuy nhiên, còn thiếu các tài liệu chuyên sâu về xử lý tài liệu tiếng Việt, chuẩn hóa ontology biểu mẫu và các kiến trúc LLM agent điền biểu mẫu gần đây."
+      }
+    },
+    "innovation_potential": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 3, Page 4-6] and [Section 5, Page 11]. The concept of bridging offline office document parsers with a personalized RAG index and feedback memory has clear enterprise automation potential.",
+        "vi": "[Mục 3, Trang 4-6] và [Mục 5, Trang 11]. Ý tưởng kết nối các bộ phân tích tài liệu văn phòng với chỉ mục RAG cá nhân hóa và bộ nhớ phản hồi có tiềm năng ứng dụng thực tế trong tự động hóa văn phòng."
+      },
+      "explanation": {
+        "en": "The practical and commercial potential is reasonable for administrative and enterprise workflows. However, the scientific innovation potential is moderate because the underlying methodology is composed of standard retrieval and LLM prompting pipelines.",
+        "vi": "Tiềm năng ứng dụng thực tế và thương mại trong tự động hóa hành chính là khả thi. Tuy nhiên, tiềm năng đổi mới khoa học ở mức trung bình do phương pháp luận dựa trên các pipeline truy xuất và prompt LLM tiêu chuẩn."
+      }
+    },
+    "implementation_viability": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 4.1, Table 1, Page 7]. Deployed on commodity laptop hardware (AMD Ryzen 5 5500U CPU, 8GB RAM, integrated GPU) using FastAPI and MySQL.",
+        "vi": "[Mục 4.1, Bảng 1, Trang 7]. Hệ thống được triển khai trên phần cứng máy tính xách tay phổ thông (CPU AMD Ryzen 5 5500U, RAM 8GB, GPU tích hợp) với FastAPI và MySQL."
+      },
+      "explanation": {
+        "en": "The system architecture is engineered for accessible hardware, making practical deployment straightforward. However, the lack of transparency regarding which LLM or embedding model runs locally (or via external API) on this 8GB RAM CPU setup creates ambiguity regarding real-world computational viability and throughput.",
+        "vi": "Kiến trúc hệ thống được thiết kế hướng tới phần cứng phổ thông, giúp việc triển khai khả thi. Dẫu vậy, việc thiếu minh bạch về mô hình LLM hay embedding cụ thể chạy cục bộ (hay qua API ngoài) trên cấu hình 8GB RAM CPU tạo ra sự mơ hồ về tính khả thi tính toán thực tế."
+      }
+    },
+    "personal_expertise": {
+      "score": 4,
+      "evidence": {
+        "en": "Assessment based on deep technical understanding of document AI, RAG architectures, evaluation methodologies, and experimental validity standards.",
+        "vi": "Đánh giá dựa trên sự am hiểu kỹ thuật chuyên sâu về AI xử lý tài liệu, kiến trúc RAG, phương pháp luận thực nghiệm và tiêu chuẩn tính hợp lệ khoa học."
+      },
+      "explanation": {
+        "en": "This score represents AI reviewer domain familiarity and confidence rather than fabricated human professional experience.",
+        "vi": "Điểm này thể hiện mức độ am hiểu miền kiến thức và độ tự tin của AI reviewer khi đánh giá bài báo, không phải kinh nghiệm nghề nghiệp cá nhân của con người."
+      }
+    }
+  },
+  "journal_publication": {
+    "decision": "No",
+    "explanation": {
+      "en": "The manuscript is not ready for journal publication due to incomplete experimental sections (missing four of the six announced experimental studies), lack of statistical significance analysis, absence of exact LLM/embedding model specifications, and internal inconsistencies between textual claims and numerical tables.",
+      "vi": "Bản thảo chưa đủ độ hoàn thiện cho xuất bản tạp chí do thiếu hụt các phần thực nghiệm cốt lõi (khuyết 4 trong số 6 thực nghiệm đã công bố), thiếu kiểm định thống kê, không công bố cấu hình chi tiết mô hình LLM/embedding và có mâu thuẫn số liệu nội tại."
+    }
+  },
+  "overall_recommendation_scale": [
+    "Strong Reject",
+    "Reject",
+    "Borderline",
+    "Accept",
+    "Strong Accept"
+  ],
+  "overall_recommendation": {
+    "decision": "Reject",
+    "rationale": {
+      "en": "While the framework addresses a relevant engineering problem and the proposed pipeline is conceptually sound, the manuscript suffers from major experimental deficiencies. Four of the six promised experimental evaluations (parsing breakdown, robustness under incomplete memory, feedback learning, and writing assistance) are entirely missing from Section 4, despite being cited with quantitative claims in the Abstract and Conclusion. Furthermore, claiming 'perfect accuracy' in the conclusion directly contradicts Table 2 (91.79%), and critical implementation parameters (specific LLM, embedding models, vector dimensions) are omitted. These issues prevent thorough scientific verification.",
+      "vi": "Mặc dù hệ thống hướng tới một bài toán ứng dụng thực tế và pipeline đề xuất hợp lý về mặt khái niệm, bản thảo gặp phải những khiếm khuyết thực nghiệm nghiêm trọng. 4 trong số 6 nội dung đánh giá thực nghiệm đã cam kết (chi tiết parsing, độ bền vững, học phản hồi, hỗ trợ viết) hoàn toàn không xuất hiện trong Mục 4, dù vẫn được trích dẫn số liệu định lượng ở Tóm tắt và Kết luận. Thêm vào đó, tuyên bố 'độ chính xác hoàn hảo' ở Kết luận mâu thuẫn trực tiếp với Bảng 2 (91.79%), và thiếu các thông số triển khai quan trọng (tên LLM, mô hình embedding). Các lỗi này khiến công trình chưa đạt tiêu chuẩn khoa học để chấp nhận."
+    }
+  }
+}

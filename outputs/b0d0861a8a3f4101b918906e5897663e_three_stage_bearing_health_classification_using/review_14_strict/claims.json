@@ -1,0 +1,19 @@
+{
+  "claims": [
+    {
+      "claim": "A lightweight multi-modal pipeline fusing vibration STFT with compact 6-D temperature descriptors outperforms vibration-only models on late-life bearing stages.",
+      "evidence": "[Section 4.2, Table 3, Page 7; Section 5.1, Table 4, Page 9]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The proposed leakage-aware temporal protocol mitigates optimistic window-overlap data leakage.",
+      "evidence": "[Section 2.2, Page 4; Section 3.3, Page 5; Figure 2, Page 6]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The learned representation generalizes effectively to later-life operational conditions across bearing systems.",
+      "evidence": "[Section 3.1, Page 4: RUNS=1; Section 6, Page 9]",
+      "assessment": "Unsupported"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Confirmed issue",
+      "severity": "high",
+      "finding": "The paper discusses fine-tuning ResNet50 on an artwork database but omits all training details (dataset identity, number of classes/images, train/val split, loss function, learning rate schedule, and fine-tuning accuracy). Instead, it includes generic textbook formulas for SGD, convolution, and max pooling.",
+      "evidence": "[Section 3, Pages 6-7]",
+      "recommendation": "Replace basic textbook equations with detailed specifications of the internal dataset, fine-tuning loss, hyperparameters, and quantitative classification metrics of the trained ResNet50 model."
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "strictness": "strict",
+  "review_id": 17,
+  "criteria": {
+    "scientific_quality": {
+      "score": 2,
+      "evidence": {
+        "en": "[Section 3, Page 6; Section 4, Pages 10-11; Table 1 & Table 2, Pages 10-11]",
+        "vi": "[Mục 3, Trang 6; Mục 4, Trang 10-11; Bảng 1 & Bảng 2, Trang 10-11]"
+      },
+      "explanation": {
+        "en": "The scientific quality is undermined by critical methodological and experimental ambiguities. First, the paper cites the standard binary classification formula for Accuracy = (TP+TN)/(TP+TN+FP+FN) on Page 10 but fails to define how TP, TN, FP, and FN are operationalized for multi-attribute open-ended text retrieval (title, artist, style, period, visual analysis). Second, there is a direct numerical contradiction between the text on Page 11 ('accuracy of 4.65' for Scenario A) and Table 2 on Page 11 ('4.83'). Third, Section 3 includes basic textbook equations for SGD, convolution, and max pooling while completely omitting essential fine-tuning details for ResNet50 (training dataset source, size, loss function, optimizer parameters, train/val split).",
+        "vi": "Chất lượng khoa học còn nhiều hạn chế do các thiếu sót phương pháp luận và thực nghiệm. Thứ nhất, bài báo đưa ra công thức phân loại nhị phân cổ điển Accuracy = (TP+TN)/(TP+TN+FP+FN) ở Trang 10 nhưng không giải thích cách xác định TP, TN, FP, FN cho bài toán trích xuất thông tin văn bản đa thuộc tính (tên tác phẩm, tác giả, trường phái, thời kỳ, yếu tố thị giác). Thứ hai, có sự mâu thuẫn số liệu trực tiếp giữa phần văn bản ở Trang 11 (nêu Kịch bản A đạt '4.65') và Bảng 2 ở Trang 11 (ghi '4.83'). Thứ ba, Mục 3 đưa vào các công thức sách giáo khoa cơ bản về SGD, tích chập và pooling nhưng lại bỏ qua hoàn toàn các chi tiết tinh chỉnh ResNet50 (nguồn và kích thước dữ liệu huấn luyện, hàm mất mát, tham số bộ tối ưu, phân chia train/val)."
+      }
+    },
+    "originality": {
+      "score": 2,
+      "evidence": {
+        "en": "[Section 3, Pages 5-9; Section 4, Table 1, Page 10]",
+        "vi": "[Mục 3, Trang 5-9; Mục 4, Bảng 1, Trang 10]"
+      },
+      "explanation": {
+        "en": "The paper presents an incremental application pipeline combining existing pre-trained models and commercial APIs (ResNet50, DINOv2, Google Search, GPT-4o, Gemini Flash). The multi-agent debate concept directly follows established literature (e.g., Du et al., Liang et al., Park et al.) without introducing novel debate protocols, loss formulations, or algorithmic modifications specific to art analysis.",
+        "vi": "Bài báo trình bày một quy trình ứng dụng mang tính chắp nối các mô hình và API thương mại có sẵn (ResNet50, DINOv2, Google Search, GPT-4o, Gemini Flash). Ý tưởng tranh luận đa tác tử (multi-agent debate) kế thừa trực tiếp các nghiên cứu đã có từ trước mà không đề xuất giao thức tranh luận mới, hàm mất mát mới hay cải tiến thuật toán đặc thù nào cho phân tích mỹ thuật."
+      }
+    },
+    "quality_of_writing": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 3, Pages 6-7; Section 4, Table 1 & Table 2, Pages 10-11]",
+        "vi": "[Mục 3, Trang 6-7; Mục 4, Bảng 1 & Bảng 2, Trang 10-11]"
+      },
+      "explanation": {
+        "en": "The manuscript is structured logically and readable, but exhibits noticeable editorial defects: Table 1 is incorrectly captioned as 'Process flow diagram of debate and decision-making' (identical to Figure 3); scenario identifiers conflict between Table 1 (Scenarios A, B, C, D, E, G, H) and Table 2 (Scenarios A, B, C, D, E, F, G); and standard textbook equations for convolution, pooling, and SGD take up unnecessary space while core implementation details are missing.",
+        "vi": "Bài báo có cấu trúc rõ ràng và dễ theo dõi, nhưng tồn tại một số lỗi biên tập đáng chú ý: Bảng 1 bị đặt nhầm tiêu đề thành 'Process flow diagram of debate and decision-making' (trùng với Hình 3); ký hiệu kịch bản không nhất quán giữa Bảng 1 (kịch bản A, B, C, D, E, G, H) và Bảng 2 (kịch bản A, B, C, D, E, F, G); các công thức giáo khoa về tích chập, pooling và SGD chiếm nhiều diện tích trong khi chi tiết cài đặt cốt lõi lại bị thiếu."
+      }
+    },
+    "topical_suitability": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 1, Pages 1-3; Section 3, Pages 5-6]",
+        "vi": "[Mục 1, Trang 1-3; Mục 3, Trang 5-6]"
+      },
+      "explanation": {
+        "en": "The paper is well-suited for applied AI, multimedia information retrieval, and cultural heritage digitization tracks, exploring multimodal retrieval and multi-agent coordination for artistic knowledge extraction.",
+        "vi": "Bài báo phù hợp với các phân ban về AI ứng dụng, truy vấn thông tin đa phương tiện và số hóa di sản văn hóa, nghiên cứu việc kết hợp truy vấn đa phương thức và điều phối đa tác tử để trích xuất tri thức hội họa."
+      }
+    },
+    "completeness_of_references": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 2, Pages 3-5; References, Pages 12-14]",
+        "vi": "[Mục 2, Trang 3-5; Tài liệu tham khảo, Trang 12-14]"
+      },
+      "explanation": {
+        "en": "Foundational computer vision and vision-language papers (AlexNet, ResNet, CLIP, DINOv2, BLIP, LLaVA) are cited. However, specific literature on multi-agent debate frameworks for LLM factuality/reasoning (such as Du et al., 2023; Liang et al., 2023) and dedicated artwork retrieval benchmarks (e.g., Art500k, SemArt) are insufficiently covered.",
+        "vi": "Các công trình nền tảng về thị giác máy tính và mô hình thị giác - ngôn ngữ (AlexNet, ResNet, CLIP, DINOv2, BLIP, LLaVA) được trích dẫn đầy đủ. Tuy nhiên, các tài liệu chuyên sâu về cơ chế tranh luận đa tác tử để tăng tính xác thực cho LLM (như Du et al., 2023; Liang et al., 2023) và các tập dữ liệu chuẩn cho truy vấn mỹ thuật (như Art500k, SemArt) chưa được bao quát thỏa đáng."
+      }
+    },
+    "innovation_potential": {
+      "score": 2,
+      "evidence": {
+        "en": "[Section 3, Pages 5-9; Section 5, Page 12]",
+        "vi": "[Mục 3, Trang 5-9; Mục 5, Trang 12]"
+      },
+      "explanation": {
+        "en": "The innovation potential is moderate to limited. While integrating web search with multi-agent debate is practically intuitive, the architecture relies heavily on commercial proprietary APIs without offering new theoretical insights, open-source model adaptation, or scalable debate protocol designs.",
+        "vi": "Tiềm năng đổi mới ở mức trung bình đến hạn chế. Mặc dù việc kết hợp tìm kiếm web với tranh luận đa tác tử mang tính trực quan trong ứng dụng, kiến trúc phụ thuộc hoàn toàn vào các API thương mại đóng mà không mang lại hiểu biết lý thuyết mới, khả năng thích ứng mô hình mã nguồn mở hay thiết kế giao thức tranh luận có tính mở rộng cao."
+      }
+    },
+    "implementation_viability": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 3, Pages 7-8; Section 4, Table 2, Page 11]",
+        "vi": "[Mục 3, Trang 7-8; Mục 4, Bảng 2, Trang 11]"
+      },
+      "explanation": {
+        "en": "The pipeline is technically feasible using off-the-shelf APIs and Python libraries. However, practical deployment is constrained by extreme latency (130 to 156 seconds per query) and operational costs stemming from multiple sequential/parallel commercial LLM calls and automated web search scraping.",
+        "vi": "Quy trình hoàn toàn khả thi về mặt kỹ thuật khi sử dụng các API có sẵn và thư viện Python. Tuy nhiên, việc triển khai thực tế bị hạn chế do độ trễ quá cao (từ 130 đến 156 giây cho mỗi truy vấn) cùng chi phí vận hành lớn từ nhiều lượt gọi LLM thương mại song song/tuần tự và thu thập kết quả tìm kiếm web."
+      }
+    },
+    "personal_expertise": {
+      "score": 4,
+      "evidence": {
+        "en": "[Automated Review System Expertise]",
+        "vi": "[Độ tự tin của hệ thống thẩm định tự động]"
+      },
+      "explanation": {
+        "en": "This score represents AI reviewer domain familiarity and confidence in multimodal information retrieval, computer vision feature matching, and multi-agent LLM debate architectures.",
+        "vi": "Điểm này thể hiện mức độ am hiểu miền kiến thức và độ tự tin của AI reviewer trong các lĩnh vực truy vấn thông tin đa phương thức, đối sánh đặc trưng thị giác và kiến trúc tranh luận đa tác tử LLM."
+      }
+    }
+  },
+  "journal_publication": {
+    "decision": "No",
+    "explanation": {
+      "en": "The manuscript lacks the experimental breadth, statistical rigor, and methodological precision required for journal publication. The evaluation is restricted to 100 test samples without variance/significance metrics, the accuracy scoring methodology is inadequately defined, and fine-tuning procedures are omitted.",
+      "vi": "Bản thảo chưa đạt độ hoàn thiện, tính nghiêm ngặt về thống kê và độ sâu phương pháp luận để xuất bản tạp chí. Thực nghiệm chỉ giới hạn ở 100 mẫu thử nghiệm không có độ lệch chuẩn hay kiểm định ý nghĩa thống kê, phương pháp tính điểm độ chính xác chưa được định nghĩa rõ ràng và thiếu chi tiết về quá trình tinh chỉnh mô hình."
+    }
+  },
+  "overall_recommendation_scale": [
+    "Strong Reject",
+    "Reject",
+    "Borderline",
+    "Accept",
+    "Strong Accept"
+  ],
+  "overall_recommendation": {
+    "decision": "Reject",
+    "rationale": {
+      "en": "While the application domain (artwork retrieval via multi-agent debate) is appealing, the paper suffers from major scientific weaknesses: (1) an unexplained evaluation metric (standard binary confusion matrix formula mapped arbitrarily to a 5-point scale for multi-attribute open text retrieval), (2) a quantitative contradiction between text and tables (4.65 vs. 4.83), (3) missing fine-tuning specifications for the core visual matcher, and (4) an evaluation restricted to a small 100-sample test set without statistical significance testing or per-category breakdowns.",
+      "vi": "Mặc dù hướng ứng dụng (truy vấn thông tin hội họa qua tranh luận đa tác tử) có tính thực tiễn, bài báo còn các điểm yếu khoa học trọng yếu: (1) phương pháp đo lường đánh giá chưa thỏa đáng (dùng công thức ma trận nhầm lẫn nhị phân gán sang thang điểm 5 cho tác vụ truy vấn văn bản đa thuộc tính mà không giải thích tiêu chí chấm), (2) mâu thuẫn số liệu định lượng giữa phần mô tả và bảng biểu (4.65 so với 4.83), (3) thiếu hoàn toàn thông số tinh chỉnh mô hình thị giác ResNet50 cốt lõi, và (4) thực nghiệm trên tập mẫu quá nhỏ (100 ảnh) thiếu kiểm định thống kê và phân tích chi tiết theo từng nhóm nghệ thuật."
+    }
+  }
+}

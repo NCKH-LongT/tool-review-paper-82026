@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Confirmed issue",
+      "severity": "high",
+      "finding": "Health stage thresholds (Healthy, Degrading, Fault) are assigned heuristically based on lifetime percentages rather than physical fault degradation characteristics.",
+      "evidence": "[Section 3.1, Table 1, Page 5: 'Healthy [0, 0.60), Degrading [0.60, 0.90), Fault [0.90, 1.00]']",
+      "recommendation": "Provide physical validation for ground-truth stage boundaries using RMS, Kurtosis, spectral energy, or standard ISO vibration limits."
+    }
+  ]
+}

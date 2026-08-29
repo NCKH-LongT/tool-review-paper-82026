@@ -1,0 +1,28 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "critical",
+      "finding": "Four promised experimental evaluations (Form Parsing breakdown, Robustness under incomplete memory, Feedback-based learning, and Writing assistance) listed in Section 4 are completely missing from the manuscript body, yet claimed as validated in the Abstract and Conclusion.",
+      "evidence": "[Section 4, Page 6-7], [Section 5, Page 11], [Abstract, Page 1]",
+      "recommendation": "Add the full experimental subsections containing evaluation protocols, benchmark datasets, baseline comparisons, and result tables for Form Parsing, Robustness, Feedback Learning, and Writing Assistance."
+    },
+    {
+      "category": "experiment",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "Reported per-form latencies (21.84 ms - 41.86 ms) on a commodity AMD Ryzen 5 5500U CPU with 8GB RAM are unusually fast for an end-to-end pipeline involving document parsing, dense embedding retrieval, and LLM text generation without GPU acceleration.",
+      "evidence": "[Section 4.1, Table 1, Page 7] and [Section 4.2, Table 2, Page 9]",
+      "recommendation": "Provide detailed latency profiling broken down by pipeline stage (parsing, embedding, retrieval, LLM call) and clarify whether external cloud APIs or local models were executed."
+    },
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "medium",
+      "finding": "Lack of statistical validity metrics; results report only single aggregated point estimates across 50 simulated profiles without standard deviations or significance tests.",
+      "evidence": "[Section 4.2, Table 2, Page 9], [Section 4.3, Table 3, Page 10]",
+      "recommendation": "Perform multi-run evaluations with varied random seeds and report mean ± standard deviation along with paired significance tests."
+    }
+  ]
+}

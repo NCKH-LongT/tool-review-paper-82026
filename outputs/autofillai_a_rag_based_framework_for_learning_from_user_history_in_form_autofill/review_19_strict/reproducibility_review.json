@@ -1,0 +1,14 @@
+{
+  "score": 2,
+  "available": [
+    "Dataset generation description and size breakdown for AdminVN (300 forms, 3,090 annotated fields)",
+    "Evaluation formulas for Accuracy, Coverage, Latency, Hit@1, and MRR",
+    "Hardware and backend hosting environment specifications (FastAPI, MySQL, Ryzen 5 5500U)"
+  ],
+  "missing": [
+    "Exact embedding model name and dimensionality",
+    "Exact Large Language Model checkpoint, provider, temperature, and prompt structure",
+    "Vector search indexing library / algorithm parameters",
+    "Source code and dataset public repository link"
+  ]
+}

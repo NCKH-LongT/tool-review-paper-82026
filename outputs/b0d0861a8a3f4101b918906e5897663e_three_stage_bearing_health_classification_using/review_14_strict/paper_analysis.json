@@ -1,0 +1,27 @@
+{
+  "title": "Three-Stage Bearing Health Classification Using Vibration Short-Time Fourier Transform and Temperature Trends in a Run-to-Failure Setting",
+  "authors": "Long Truong and Phu Le Nguyen",
+  "paper_type": "Deep Learning",
+  "research_problem": "Three-stage bearing health degradation classification (Healthy, Degrading, Fault) in run-to-failure industrial machinery settings under temporal constraints.",
+  "research_gap": "Standard bearing fault diagnosis models suffer from over-optimistic evaluation due to window-level random splits that introduce temporal data leakage, and fail to reliably capture the subtle, imbalanced degradation stage using vibration alone.",
+  "contributions": [
+    "A compute-efficient multi-modal architecture fusing 2-channel vibration STFT log-spectrograms (with per-frequency normalization) and a compact 6-D temperature trend descriptor via a late-fusion classification head.",
+    "A contiguous, leakage-aware time-to-failure (TTF)-aligned temporal evaluation protocol (train [0,60]%, val [60,70]%, test [70,100]%) with file-wise aggregation (mean-logit and majority vote) and present-class metrics.",
+    "Ablation experiments isolating the impact of multi-modal fusion over vibration-only models, two-phase stratified pre-training versus training from scratch, and temporal slice sensitivity."
+  ],
+  "datasets": [
+    "Jung et al. (2024) ball bearing run-to-failure dataset (1 run, 129 files, 2-axis vibration at 25.6 kHz, 2-channel temperature)"
+  ],
+  "baselines": [
+    "Classical vibration baseline (8-D handcrafted statistical features + Support Vector Machine)",
+    "Vibration-only ResNet-style 2D CNN",
+    "Proposed multi-modal STFT + Temperature CNN"
+  ],
+  "metrics": [
+    "Accuracy",
+    "Per-class Precision",
+    "Per-class Recall",
+    "Per-class F1-score",
+    "Present-class Macro-F1"
+  ]
+}

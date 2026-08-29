@@ -1,0 +1,115 @@
+{
+  "strictness": "strict",
+  "review_id": 19,
+  "criteria": {
+    "scientific_quality": {
+      "score": 2,
+      "evidence": {
+        "en": "[Section 4, Page 6] outlines six experimental aspects: form parsing, end-to-end autofill, suggestion quality, robustness under incomplete memory, feedback learning, and writing assistance. However, the manuscript jumps directly from Section 4.3 [Page 10] to Section 5 Conclusion [Page 11], completely omitting experimental sections, tables, and discussions for form parsing, robustness, feedback learning, and writing assistance.",
+        "vi": "[Mục 4, Trang 6] nêu rõ đánh giá tập trung vào 6 khía cạnh: trích xuất biểu mẫu, autofill toàn trình, chất lượng gợi ý, tính bền vững khi thiếu bộ nhớ, học từ phản hồi và hỗ trợ viết. Tuy nhiên, văn bản chuyển thẳng từ Mục 4.3 [Trang 10] sang Mục 5 Kết luận [Trang 11], thiếu hoàn toàn các phần thực nghiệm, bảng số liệu và thảo luận chi tiết cho phần parsing, robustness, feedback learning và writing assistance."
+      },
+      "explanation": {
+        "en": "The experimental validation suffers from critical gaps in reporting. While the abstract and conclusion claim specific quantitative results (e.g., 93.89% parsing F1-score, robustness under memory ablation, writing assistance gains), the corresponding methodology, experimental subsections, and evidence tables are missing from Section 4. Furthermore, the core LLM and embedding model specifications are omitted from Section 4.1.",
+        "vi": "Đánh giá thực nghiệm gặp thiếu sót nghiêm trọng trong khâu trình bày dữ liệu. Dù tóm tắt và kết luận khẳng định các kết quả định lượng cụ thể (như F1-score trích xuất 93.89%, độ bền vững khi cắt giảm bộ nhớ, cải thiện hỗ trợ viết), các tiểu mục thực nghiệm và bảng số liệu tương ứng lại không xuất hiện trong Mục 4. Ngoài ra, tên mô hình LLM và embedding cốt lõi cũng không được nêu rõ tại Mục 4.1."
+      }
+    },
+    "originality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 3, Pages 4–6, Figure 1] describes the integration of format-specific document parsers, schema normalization, RAG retrieval over user history, and LLM candidate selection with feedback loops.",
+        "vi": "[Mục 3, Trang 4–6, Hình 1] mô tả kiến trúc tích hợp các bộ phân tích định dạng tài liệu, chuẩn hóa lược đồ, truy xuất RAG trên lịch sử người dùng và lựa chọn ứng viên bằng LLM kết hợp vòng lặp phản hồi."
+      },
+      "explanation": {
+        "en": "The system novelty lies in the practical integration of existing building blocks (document parsing, sentence embeddings, RAG, and LLM prompting) into a multi-format document autofill workflow. The individual components are standard techniques rather than fundamentally new algorithms.",
+        "vi": "Tính mới của hệ thống nằm ở việc tích hợp thực tế các thành phần sẵn có (phân tích tài liệu, sentence embeddings, RAG và LLM) vào luồng tự động điền biểu mẫu đa định dạng. Các thành phần riêng lẻ là kỹ thuật tiêu chuẩn chứ không phải thuật toán mới về mặt lý thuyết."
+      }
+    },
+    "quality_of_writing": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 1, 2, 3, Pages 1–6] are clearly written and well-structured, but the structural integrity is compromised in [Section 4, Pages 6–11] where several promised experimental subsections are missing prior to Section 5.",
+        "vi": "[Mục 1, 2, 3, Trang 1–6] được viết rõ ràng và mạch lạc, nhưng cấu trúc bài báo bị đứt đoạn ở [Mục 4, Trang 6–11] khi nhiều tiểu mục thực nghiệm đã cam kết ở phần giới thiệu lại bị thiếu hoàn toàn trước Mục 5."
+      },
+      "explanation": {
+        "en": "The prose, motivation, and conceptual explanations are clear and easy to follow. However, omitting major result sections mentioned in the roadmap creates a substantial presentation discrepancy.",
+        "vi": "Văn phong, động lực nghiên cứu và giải thích khái niệm mạch lạc, dễ hiểu. Tuy nhiên, việc bỏ sót các phần kết quả chính đã được liệt kê trong phần mở đầu tạo ra sự không nhất quán lớn về mặt cấu trúc."
+      }
+    },
+    "topical_suitability": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 1, Pages 1–2] and [Section 3, Pages 4–6] address intelligent document processing, applied NLP, and information retrieval workflows.",
+        "vi": "[Mục 1, Trang 1–2] và [Mục 3, Trang 4–6] tập trung vào xử lý tài liệu thông minh, NLP ứng dụng và các luồng truy xuất thông tin."
+      },
+      "explanation": {
+        "en": "The topic is well-suited for applied AI, natural language processing, document engineering, and human-centric software tools.",
+        "vi": "Chủ đề rất phù hợp với các hội nghị/tạp chí về AI ứng dụng, xử lý ngôn ngữ tự nhiên, kỹ thuật tài liệu và công cụ phần mềm tương tác người dùng."
+      }
+    },
+    "completeness_of_references": {
+      "score": 4,
+      "evidence": {
+        "en": "[References 1–23, Pages 11–13] cite 23 peer-reviewed sources covering foundational information retrieval, evaluation metrics, document understanding models (LayoutLM, DocFormer, DocStruct, BROS, TAPAS), and dense retrieval/RAG (Sentence-BERT, DPR, ColBERT, RAG).",
+        "vi": "[Tài liệu tham khảo 1–23, Trang 11–13] trích dẫn 23 công trình bao gồm lý thuyết truy xuất thông tin, độ đo đánh giá, mô hình hiểu tài liệu (LayoutLM, DocFormer, DocStruct, BROS, TAPAS) và truy xuất mật độ/RAG (Sentence-BERT, DPR, ColBERT, RAG)."
+      },
+      "explanation": {
+        "en": "The reference list provides relevant coverage of visual document understanding, dense passage retrieval, and standard IR evaluation. Citations to recent multi-modal document LLMs (e.g., Nougat, Donut extensions) could further strengthen the related work.",
+        "vi": "Danh mục tài liệu tham khảo bao quát tốt các nghiên cứu về hiểu tài liệu đa phương thức, truy xuất thông tin và RAG. Bổ sung thêm các trích dẫn về mô hình LLM tài liệu đa phương thức gần đây sẽ giúp phần tổng quan hoàn thiện hơn."
+      }
+    },
+    "innovation_potential": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 3, Pages 4–6] proposes unifying multi-format desktop document processing with personalized episodic memory and feedback-driven re-indexing.",
+        "vi": "[Mục 3, Trang 4–6] đề xuất hợp nhất quy trình xử lý tài liệu văn phòng đa định dạng với bộ nhớ ngữ cảnh cá nhân hóa và tái lập chỉ mục theo phản hồi."
+      },
+      "explanation": {
+        "en": "The concept has strong practical utility for automating enterprise and public administration paperwork. Expanding from synthetic datasets to live assistive desktop plugins represents high industrial applicability.",
+        "vi": "Ý tưởng có giá trị ứng dụng thực tế cao trong việc tự động hóa thủ tục hành chính và văn phòng doanh nghiệp. Việc mở rộng từ tập dữ liệu giả lập sang các plugin hỗ trợ thực tế mang lại tiềm năng ứng dụng lớn."
+      }
+    },
+    "implementation_viability": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 4.1, Table 1, Page 7] describes local deployment on commodity hardware (AMD Ryzen 5 5500U, 8GB RAM, FastAPI, MySQL, Python 3.11) with reported sub-50ms latency per form in [Table 2, Page 9].",
+        "vi": "[Mục 4.1, Bảng 1, Trang 7] mô tả việc triển khai cục bộ trên phần cứng phổ thông (AMD Ryzen 5 5500U, 8GB RAM, FastAPI, MySQL, Python 3.11) với độ trễ dưới 50ms mỗi biểu mẫu trong [Bảng 2, Trang 9]."
+      },
+      "explanation": {
+        "en": "The architecture relies on standard, lightweight tech stacks (FastAPI, relational DB, standard parsing libraries), making it feasible to deploy on consumer-grade hardware.",
+        "vi": "Kiến trúc sử dụng ngăn xếp công nghệ phổ biến, gọn nhẹ (FastAPI, CSDL quan hệ, các thư viện phân tích chuẩn), giúp việc triển khai trên thiết bị phổ thông hoàn toàn khả thi."
+      }
+    },
+    "personal_expertise": {
+      "score": 4,
+      "evidence": {
+        "en": "The assessment is performed with high domain familiarity in document AI, retrieval-augmented generation architectures, and empirical NLP evaluation.",
+        "vi": "Đánh giá được thực hiện với mức độ am hiểu chuyên sâu về AI xử lý tài liệu, kiến trúc RAG và các phương pháp đánh giá thực nghiệm NLP."
+      },
+      "explanation": {
+        "en": "This score represents AI reviewer domain familiarity and confidence rather than human professional experience.",
+        "vi": "Điểm số này thể hiện mức độ am hiểu lĩnh vực và độ tự tin đánh giá của AI reviewer, không đại diện cho kinh nghiệm nghề nghiệp cá nhân của con người."
+      }
+    }
+  },
+  "journal_publication": {
+    "decision": "No",
+    "explanation": {
+      "en": "The manuscript is incomplete in its current form because key experimental sections and tables described in the text (form parsing evaluation, robustness under memory degradation, feedback learning, and writing assistance) are missing.",
+      "vi": "Bản thảo chưa hoàn thiện ở dạng hiện tại do thiếu các tiểu mục và bảng dữ liệu thực nghiệm quan trọng đã cam kết trong bài (đánh giá trích xuất cấu trúc, độ bền vững khi cắt giảm bộ nhớ, học từ phản hồi và hỗ trợ viết)."
+    }
+  },
+  "overall_recommendation_scale": [
+    "Strong Reject",
+    "Reject",
+    "Borderline",
+    "Accept",
+    "Strong Accept"
+  ],
+  "overall_recommendation": {
+    "decision": "Reject",
+    "rationale": {
+      "en": "Under strict review standards, the manuscript cannot be accepted in its present state due to missing experimental subsections (parsing metrics, memory ablation, feedback dynamics, writing assistance) that are claimed in the abstract and Section 4 roadmap. Additionally, model specifications (embedding and LLM identifiers) must be explicitly documented to ensure reproducibility.",
+      "vi": "Theo tiêu chuẩn đánh giá nghiêm ngặt, bài báo chưa thể được chấp nhận ở trạng thái hiện tại do thiếu các phần thực nghiệm quan trọng (đánh giá parsing, ablation bộ nhớ, khả năng học thích ứng và hỗ trợ viết) dù đã được tuyên bố ở tóm tắt và lộ trình Mục 4. Ngoài ra, thông tin định danh mô hình LLM và embedding cần được nêu rõ để đảm bảo tính tái lập."
+    }
+  }
+}

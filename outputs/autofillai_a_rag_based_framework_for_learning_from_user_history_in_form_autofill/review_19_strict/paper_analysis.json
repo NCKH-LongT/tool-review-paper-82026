@@ -1,0 +1,31 @@
+{
+  "title": "AutoFillAI: A RAG-Based Framework for Learning from User History in Form Autofill and Writing Assistance",
+  "authors": "Tri-Khanh LE, Thanh-Nam TRAN, Anh-Khoa NGO-HO",
+  "paper_type": "Application Paper",
+  "research_problem": "Repetitive manual data entry across heterogeneous non-web electronic form formats (DOCX, XLSX, PDF) where conventional browser autofill fails due to differing layouts and field naming conventions.",
+  "research_gap": "Document understanding models (e.g., LayoutLM, DocFormer) focus on structure extraction without personal history reuse, while retrieval-augmented generation frameworks do not address multi-format form parsing and schema normalization.",
+  "contributions": [
+    "An integrated architecture (AutoFillAI) combining multi-format form parsing, ontology-based schema normalization, RAG retrieval from user history, and LLM-assisted candidate selection.",
+    "A feedback-learning mechanism that updates user memory confidence and re-indexes confirmed interactions.",
+    "Empirical evaluation on simulated Vietnamese multi-format administrative forms (AdminVN dataset) covering form parsing, end-to-end autofill, and suggestion ranking."
+  ],
+  "datasets": [
+    "AdminVN (300 synthetic multi-format forms: 100 DOCX, 100 PDF, 100 XLSX across administrative domains with 3,090 annotated fields)",
+    "Autofill End-to-End dataset (300 forms paired with 50 simulated user profiles)",
+    "Suggestions dataset (500 Cross-field instances and 800 Same-field instances)"
+  ],
+  "baselines": [
+    "Rule-only baseline (predefined field mappings and heuristic matching)",
+    "RAG-only / Semantic Retrieval baseline (embedding-based candidate retrieval without full pipeline aggregation)"
+  ],
+  "metrics": [
+    "Form Parsing F1-score",
+    "Autofill Accuracy (%)",
+    "Coverage (%)",
+    "Wrong-fill rate (%)",
+    "Empty rate (%)",
+    "Latency (ms/form)",
+    "Hit@1 (Cross-field & Same-field, %)",
+    "Mean Reciprocal Rank (MRR)"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "claims": [
+    {
+      "claim": "Graph ego-walk with BFS flow propagation and PPR refinement outperforms lexical and vector baselines on bridging reasoning questions.",
+      "evidence": "[Section 4.2, Page 8, Table 1; Page 9, Table 2]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Accumulating flow linearly rather than taking maximum values reinforces intermediate bridge nodes.",
+      "evidence": "[Section 3.2, Page 5; Figure 3, Page 6; Figure 4, Page 7]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Graph mode dominates across all question types.",
+      "evidence": "[Section 4.2, Page 9, Table 2]",
+      "assessment": "Unsupported"
+    }
+  ]
+}
