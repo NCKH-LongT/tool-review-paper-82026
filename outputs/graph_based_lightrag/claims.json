@@ -1,0 +1,34 @@
+{
+  "claims": [
+    {
+      "claim": "Graph retrieval achieves the most rank-1 wins overall.",
+      "evidence": "Table 1 reports 167 wins for graph, the largest total.",
+      "evidence_ids": ["S4-C2"],
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Graph retrieval is strongest on the two-hop category.",
+      "evidence": "Table 1 reports 17/52 rank-1 wins and Table 2 reports mean rank 2.39.",
+      "evidence_ids": ["S4-C2"],
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Graph retrieval significantly improves answer quality.",
+      "evidence": "Descriptive ranks favor graph, but no uncertainty or significance test is reported.",
+      "evidence_ids": ["S1-C1", "S4-C2"],
+      "assessment": "Partially Supported"
+    },
+    {
+      "claim": "Flow accumulation and PPR explain the gain on bridging questions.",
+      "evidence": "The mechanism is argued theoretically, but no component ablation tests this causal explanation.",
+      "evidence_ids": ["S3-C2", "S4-C2"],
+      "assessment": "Partially Supported"
+    },
+    {
+      "claim": "The method generalizes beyond the evaluated university corpus.",
+      "evidence": "Only eight courses from one university are evaluated.",
+      "evidence_ids": ["S4-C1", "S5-C1"],
+      "assessment": "Unsupported"
+    }
+  ]
+}

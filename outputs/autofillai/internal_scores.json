@@ -1,0 +1,13 @@
+{
+  "scientific_quality": {"score": 2, "evidence_ids": ["S4-C1", "S4-C2", "S4-C3", "S5-C1"], "reason": "The two visible tables are promising, but most claimed experiments are missing and the conclusion contradicts Table 2."},
+  "originality": {"score": 3, "evidence_ids": ["S2-C1", "S3-C1"], "reason": "A useful integration across formats, memory, and retrieval, but limited new algorithmic detail."},
+  "quality_of_writing": {"score": 3, "evidence_ids": ["S1-C1", "S3-C1", "S5-C1"], "reason": "Generally readable, but major claim-result inconsistency and absent promised subsections reduce clarity."},
+  "topical_suitability": {"score": 4, "reason": "Clearly relevant to an apparent AI/document processing/IR venue; venue scope was not provided."},
+  "completeness_of_references": {"score": 4, "evidence_ids": ["S2-C1", "S6-C1"], "reason": "Broad, relevant coverage of document AI and neural retrieval, though direct personalized autofill comparisons remain limited."},
+  "journal_publication": {"decision": "No", "reason": "The empirical report is incomplete and not sufficiently reproducible."},
+  "innovation_potential": {"score": 3, "reason": "Cross-format personalized assistance has reasonable application potential."},
+  "implementation_viability": {"score": 3, "evidence_ids": ["S3-C1", "S4-C1", "S4-C2"], "reason": "Commodity-hardware execution is encouraging, but technical details and privacy safeguards are insufficient."},
+  "personal_expertise": {"score": 4, "reason": "Strong AI reviewer familiarity with RAG, document processing, ranking evaluation, and experimental design."},
+  "overall_recommendation_scale": ["Strong Reject", "Reject", "Borderline", "Accept", "Strong Accept"],
+  "overall_recommendation": {"decision": "Reject", "reason": "Central experimental claims are incomplete and one major conclusion is directly contradicted by the paper's own table."}
+}

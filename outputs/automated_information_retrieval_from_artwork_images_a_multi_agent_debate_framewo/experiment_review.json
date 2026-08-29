@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "critical",
+      "finding": "The evaluation metric uses binary classification formula (TP+TN)/(TP+TN+FP+FN) scaled to 5 points without defining how TP/TN/FP/FN are quantified for generative metadata extraction.",
+      "evidence": "[Section 4, Page 10]",
+      "recommendation": "Provide an exact rubric or use standard structured NLP metrics (e.g., entity F1, ROUGE/BERTScore, human expert Likert rating criteria)."
+    },
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "medium",
+      "finding": "No statistical significance testing or variance reporting across runs despite non-deterministic LLM sampling.",
+      "evidence": "[Section 4, Table 2, Page 11]",
+      "recommendation": "Conduct multiple runs per artwork and report mean with standard deviation."
+    }
+  ]
+}

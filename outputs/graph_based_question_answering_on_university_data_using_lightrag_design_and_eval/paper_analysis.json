@@ -1,0 +1,26 @@
+{
+  "title": "Graph-based Question Answering on University Data Using LightRAG: Design and Evaluation",
+  "authors": "Minh-Quoc Tran Van, Tu-Kien Le Thi",
+  "paper_type": "Application Paper / Information Retrieval & NLP",
+  "research_problem": "Addressing multi-hop cross-course bridging reasoning questions on unstructured university course materials where keyword and pure vector retrieval fail.",
+  "research_gap": "Existing knowledge graph RAG systems (e.g., GraphRAG, LightRAG) predominantly rely on semantic similarity ranking or expensive community summarization, failing to explicitly leverage structural graph propagation and Personalized PageRank for multi-step reasoning.",
+  "contributions": [
+    "Design and implementation of a graph-based retrieval mode (graph ego-walk) combining BFS flow propagation and Personalized PageRank (PPR) refinement over LightRAG.",
+    "An automated benchmark generation methodology for 2-hop bridging questions derived from disconnected entity pairs connected via intermediate graph bridges.",
+    "Empirical evaluation and comparative behavioral analysis of five retrieval modes across 576 questions in five categories using LLM-as-a-judge pairwise scoring."
+  ],
+  "datasets": [
+    "Thuy Loi University Computer Science Corpus (52 PDF lecture notes and textbooks across 8 CS courses, ~3,240 text chunks, 5,648 entities, 6,533 relations, 576 benchmark questions)."
+  ],
+  "baselines": [
+    "bm25 (Lexical BM25 retrieval)",
+    "naive (Standard vector similarity retrieval)",
+    "hybrid (LightRAG entity/relation + vector retrieval)",
+    "mix (Round-robin fusion retrieval)"
+  ],
+  "metrics": [
+    "Rank-1 wins (Pairwise LLM judge comparison)",
+    "Mean rank (Borda scoring from pairwise rankings)",
+    "Query latency (p50 and p95 percentiles in seconds)"
+  ]
+}

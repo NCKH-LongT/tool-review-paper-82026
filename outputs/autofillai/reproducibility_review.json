@@ -1,0 +1,17 @@
+{
+  "score": 2,
+  "label": "Difficult to reproduce",
+  "available": [
+    "Hardware, operating system, backend framework, database, Python version, dataset sizes, basic metric definitions, and headline result tables are given."
+  ],
+  "missing": [
+    "Code and data release",
+    "Parser implementation and ontology",
+    "Embedding and LLM model names/versions",
+    "Prompts, candidate scoring, thresholds, and feedback updates",
+    "Train/development/test split and construction seeds",
+    "Complete parsing, robustness, feedback, and writing-assistance protocols/results",
+    "Repeated runs and uncertainty estimates"
+  ],
+  "evidence_ids": ["S3-C1", "S4-C1", "S4-C2", "S4-C3"]
+}

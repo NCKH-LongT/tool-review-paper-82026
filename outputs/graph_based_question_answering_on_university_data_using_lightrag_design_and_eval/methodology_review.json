@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Missing information",
+      "severity": "low",
+      "finding": "Sensitivity analysis for hyperparameters (alpha, theta, lambda, K, N) is not reported.",
+      "evidence": "[Pages 5-6, Section 3.2]",
+      "recommendation": "Include an ablation or sensitivity chart showing how retrieval accuracy varies with differing values of lambda and alpha."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "AutoFillAI: A RAG-Based Framework for Learning from User History in Form Autofill and Writing Assistance",
+  "authors": "Tri-Khanh LE, Thanh-Nam TRAN, Anh-Khoa NGO-HO",
+  "paper_type": "Application / Systems / NLP",
+  "research_problem": "Manual data re-entry across heterogeneous electronic document formats (DOCX, PDF, XLSX, CSV, TXT) where traditional web-based autofill tools cannot parse layout or reuse user historical data.",
+  "research_gap": "Existing autofill tools focus primarily on HTML web forms, while document understanding models (LayoutLM, DocFormer) focus on extraction rather than personalized historical data reuse and feedback-driven autofill.",
+  "contributions": [
+    "An end-to-end framework integrating multi-format document structure parsing (DOCX, PDF, XLSX, CSV, TXT) with ontology-based field normalization.",
+    "A Retrieval-Augmented Generation (RAG) pipeline combining semantic embeddings, historical user submissions, and LLM-based contextual candidate selection.",
+    "A feedback-learning mechanism that dynamically updates memory confidence and semantic indexes based on user confirmation or correction.",
+    "Empirical evaluation on Vietnamese administrative and business forms (AdminVN dataset with 300 forms and 3,090 annotated fields)."
+  ],
+  "datasets": [
+    "AdminVN (300 multi-format forms: 100 DOCX, 100 PDF, 100 XLSX; 3,090 ground-truth fields)",
+    "Autofill End-to-End Dataset (300 AdminVN forms + 50 simulated user profiles)",
+    "Suggestions Dataset (500 Cross-field instances, 800 Same-field instances)"
+  ],
+  "baselines": [
+    "Rule-only baseline (predefined field mappings and heuristics)",
+    "RAG-only baseline / Semantic Retrieval baseline (embedding similarity search without candidate aggregation/ranking)"
+  ],
+  "metrics": [
+    "Accuracy (%)",
+    "Coverage (%)",
+    "Wrong-fill rate (%)",
+    "Empty rate (%)",
+    "Latency (ms/form)",
+    "Hit@1 (%) (Cross-field & Same-field)",
+    "Mean Reciprocal Rank (MRR)",
+    "Parsing F1-score (%)"
+  ]
+}

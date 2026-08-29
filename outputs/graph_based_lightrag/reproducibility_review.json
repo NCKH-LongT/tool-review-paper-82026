@@ -1,0 +1,18 @@
+{
+  "score": 2,
+  "label": "Difficult to reproduce",
+  "available": [
+    "Corpus size, graph size, embedding model, retrieval stages, primary metrics, and latency percentiles are described.",
+    "The paper states that all retrieval modes use the same generation model and disable reranking."
+  ],
+  "missing": [
+    "Source code and benchmark availability",
+    "Precise document list or release conditions",
+    "K, alpha, N, theta, lambda, convergence threshold, context budget",
+    "Extraction, generation, and judge model identities and versions",
+    "Prompts and inference settings",
+    "Hardware/software versions and random seeds",
+    "Question-generation and filtering implementation"
+  ],
+  "evidence_ids": ["S3-C1", "S3-C2", "S4-C1", "S5-C1"]
+}

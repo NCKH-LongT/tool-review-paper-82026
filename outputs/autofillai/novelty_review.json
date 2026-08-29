@@ -1,0 +1,15 @@
+{
+  "assessment": "Moderate systems integration novelty",
+  "strengths": [
+    {"finding": "The work connects multi-format parsing, normalized fields, personalized memory, retrieval, and feedback in one workflow.", "evidence_ids": ["S3-C1"]}
+  ],
+  "issues": [
+    {
+      "type": "Confirmed issue",
+      "severity": "medium",
+      "finding": "The contribution is primarily an integration of established components, while the manuscript does not define a novel retrieval, ranking, ontology, or learning algorithm precisely.",
+      "evidence_ids": ["S2-C1", "S3-C1"],
+      "recommendation": "Clarify which mechanism is technically new and compare it with the closest document-autofill or personalized retrieval systems."
+    }
+  ]
+}

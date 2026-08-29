@@ -1,0 +1,37 @@
+{
+  "title": "DevCARE-SE: A Multi-Cohort Feasibility Study of Expert-Informed Pull Request Review Prioritization",
+  "authors": "Nguyen Minh Tam, Long Truong, Nguyen Quang Vinh, La Nguyen Phuc An, Hoang Ngoc Minh Chau, Nguyen Thi Cam Huong",
+  "paper_type": "Empirical Software Engineering",
+  "research_problem": "How to prioritize pull requests (PRs) for code review triage when mentors face high review volumes, evaluating whether combining expert elicitation, machine learning, and developer unfamiliarity outperforms simple single-metric heuristics.",
+  "research_gap": "Prior software quality and just-in-time triage studies frequently assume that complex combinations of developer context, static analysis, and learned rankers inherently outperform simple baselines. However, empirical feasibility studies that rigorously test this assumption across multi-cohort temporal splits, budget-constrained queues, and outcome audits remain scarce.",
+  "contributions": [
+    "An inspectable four-indicator vocabulary (churn C1, touched-method complexity C2, static findings C3, and file-conditioned unfamiliarity C4) with a cold-start expert weighting baseline.",
+    "A locked 730-PR, 14-repository dataset across two independent cohorts evaluated under strict repository-wise temporal splitting where developer context is evaluated as a testable hypothesis rather than an assumed benefit.",
+    "A multi-dimensional robustness evaluation across review budgets (top 5%, 10%, 20%), macro/leave-one-repository-out (LORO) metrics, independent cohort reruns, and audit-calibrated label-noise simulations.",
+    "A negative feasibility finding demonstrating that neither learned models nor author unfamiliarity consistently surpass standalone touched-method cyclomatic complexity (C2), shifting the contribution toward an inspectable local policy evaluation protocol rather than an overclaimed defect predictor."
+  ],
+  "datasets": [
+    "1,365 collected JavaScript/TypeScript PRs from 17 public repositories, filtered to a locked modeling artifact of 730 source-eligible PRs across 14 repositories (375 marker-based proxy positives, 355 proxy negatives) split into 371 training, 134 validation, and 225 test PRs.",
+    "80-PR stratified legacy audit sample (agreement kappa = 0.913) and 80-PR stratified expansion audit sample with two independent AI-assisted external annotators (pre-adjudication kappa = 0.178)."
+  ],
+  "baselines": [
+    "C1 (Code churn)",
+    "C2 (Touched-method cyclomatic complexity)",
+    "C3 (ESLint static findings)",
+    "C4 (File-conditioned author unfamiliarity)",
+    "Expert DevCARE-SE linear combination baseline",
+    "Logistic Regression (Code C1–C3 and Context C1–C4)",
+    "Random Forest (Code C1–C3 and Context C1–C4)",
+    "LightGBM (Code C1–C3 and Context C1–C4)",
+    "Hybrid Expert+Logistic ranker"
+  ],
+  "metrics": [
+    "PR-AUC (Precision-Recall Area Under Curve, primary)",
+    "ROC-AUC (Receiver Operating Characteristic Area Under Curve, secondary)",
+    "Precision@K, Recall@K, and Lift at review budgets (top 5%, top 10%, top 20%)",
+    "Paired PR-level and repository-clustered bootstrap confidence intervals (5,000 resamples)",
+    "Kendall's concordance coefficient (W)",
+    "Cohen's kappa (kappa) for audit inter-rater agreement",
+    "Permutation feature importance (200 repeats)"
+  ]
+}

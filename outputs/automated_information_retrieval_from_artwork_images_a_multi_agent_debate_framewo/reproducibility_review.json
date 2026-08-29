@@ -1,0 +1,14 @@
+{
+  "score": 2,
+  "available": [
+    "High-level workflow architecture and component list",
+    "Model IDs used for agents (GPT-4o mini, Gemini Flash, GPT-4o, Claude 3 Opus, Grok 1.5)",
+    "High-level description of test set composition (50 European, 50 Asian)"
+  ],
+  "missing": [
+    "Exact system prompts and debate templates",
+    "Fine-tuning dataset and training code for ResNet50",
+    "Source code and test image dataset",
+    "Specific calculation scripts for accuracy metric"
+  ]
+}

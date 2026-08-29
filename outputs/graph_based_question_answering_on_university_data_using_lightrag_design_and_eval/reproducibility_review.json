@@ -1,0 +1,14 @@
+{
+  "score": 3,
+  "available": [
+    "Embedding model details (bge-m3, 568M params, 1024 dims)",
+    "Equations for BFS flow propagation, PPR, and scoring (Eq. 1, 2, 3)",
+    "Database and storage stack (PostgreSQL/pgvector, NetworkX/GraphML, Docling)",
+    "Corpus statistics (52 PDFs, 3,240 chunks, 5,648 entities, 6,533 relations, 576 questions)"
+  ],
+  "missing": [
+    "Exact identity and prompt templates for the cloud extraction and local generation LLMs",
+    "Public repository link / dataset download link",
+    "Concrete hyperparameter default values used in experiments (damping factor alpha, pruning threshold theta, balance weight lambda)"
+  ]
+}

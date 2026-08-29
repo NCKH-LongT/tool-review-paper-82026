@@ -1,0 +1,13 @@
+{
+  "score": 4,
+  "available": [
+    "Locked 730-PR dataset with SHA-256 artifact manifest (starting FE967B58A508) [Page 5, Section 4.1]",
+    "Explicit indicator mathematical formulas C1–C4 [Page 3, Equations 1–4]",
+    "Exact model hyperparameters and tuning grid (Random Forest, LightGBM, Logistic Regression) [Page 4, Section 3.3]",
+    "Complete bootstrap protocol, noise simulation parameters, and aggregation formulas [Page 6, Section 4.3]"
+  ],
+  "missing": [
+    "Direct public repository URLs/names (anonymized to R01–R14 in text) [Page 5, Table 3; Page 11, Section 8]",
+    "Raw unlogged prompts and tool settings used by external AI-assisted audit annotators [Page 6, Section 4.2; Page 11, Section 7]"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "score": 4,
+  "available": [
+    "Public GitHub repository URL provided (https://github.com/sunbv56/mamba-forecast-ad)",
+    "Fixed random seed (seed = 42) and average across 5 independent runs",
+    "Explicit training hyperparameters (10 epochs, batch size 128, Adam lr 5e-4, Huber loss delta 1.0)",
+    "Windowing and temporal slicing parameters (Lx=4096, Ly=512, Stride=1024, fs=12.8kHz)",
+    "Exact mathematical formulations for all 8 statistical indicators (Table 1) and POT EVT formulas (Eq. 22-24)"
+  ],
+  "missing": [
+    "Exact software dependency version specifications (e.g., PyTorch, Mamba-SSM/Causal-Conv1d wheel versions) in the text",
+    "Pretrained model checkpoint files"
+  ]
+}

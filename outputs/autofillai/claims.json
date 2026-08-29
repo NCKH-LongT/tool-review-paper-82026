@@ -1,0 +1,34 @@
+{
+  "claims": [
+    {
+      "claim": "The parser achieves F1 93.89%.",
+      "evidence": "The number is stated in the abstract and conclusion, but no parsing protocol, precision/recall, per-format results, or result table is presented.",
+      "evidence_ids": ["S1-C1", "S4-C1", "S5-C1"],
+      "assessment": "Cannot Assess"
+    },
+    {
+      "claim": "The Proposed configuration improves E2E coverage while matching RAG-only accuracy.",
+      "evidence": "Table 2 reports 92.82% versus 91.79% coverage and equal 91.79% accuracy.",
+      "evidence_ids": ["S4-C2"],
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The Proposed ranking configuration outperforms rule-only and semantic retrieval.",
+      "evidence": "Table 3 reports the highest cross-field Hit@1, same-field Hit@1, and MRR.",
+      "evidence_ids": ["S4-C3"],
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The autofill module maintains perfect accuracy under complete-memory conditions.",
+      "evidence": "Table 2 reports 91.79% accuracy and 1.03% wrong fills for Proposed.",
+      "evidence_ids": ["S4-C2", "S5-C1"],
+      "assessment": "Unsupported"
+    },
+    {
+      "claim": "Feedback learning, robustness, and writing assistance are experimentally demonstrated.",
+      "evidence": "No corresponding methods or result tables appear in Section 4.",
+      "evidence_ids": ["S4-C1", "S4-C2", "S4-C3", "S5-C1"],
+      "assessment": "Unsupported"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "title": "Automated Information Retrieval from Artwork Images: A Multi-Agent Debate Framework",
+  "paper_type": ["Computer Vision", "Information Retrieval", "Application Paper"],
+  "research_problem": "Recognize artwork images and retrieve reliable title, artist, style, period, and visual/contextual information.",
+  "research_gap": "Single-model or closed-database systems may provide incomplete information and lack an internal critique/arbiter process.",
+  "research_questions": [
+    "Does debate between GPT and Gemini, with an arbiter, outperform single-agent and no-arbiter configurations?",
+    "Can a two-stage internal-image-search and Google-search pipeline retrieve artwork information effectively?"
+  ],
+  "claimed_contributions": [
+    "A two-stage ResNet50/DINOv2 plus web-search artwork-recognition and information-retrieval pipeline.",
+    "A multi-agent debate between ChatGPT and Gemini with alternative arbiter models."
+  ],
+  "datasets": [
+    "An unspecified fine-tuning artwork database.",
+    "A test set of 100 artworks: 50 European and 50 Asian, including 30 Vietnamese works."
+  ],
+  "baselines": ["Debate without arbiter", "Single-agent GPT", "Single-agent Gemini"],
+  "metrics": ["An accuracy-derived 5-point score with no reported scaling rule", "average response time"],
+  "main_results": [
+    "Table 2 reports scores of 4.79–4.83 for debate with arbiters, 4.47 without an arbiter, and 3.62–3.65 for single agents.",
+    "Table 2 reports 150.7–156.5 seconds for arbiter scenarios and about 109–110 seconds for single agents.",
+    "The narrative calls Scenario A accuracy 4.65, conflicting with Table 2 and the abstract, which report 4.83/5."
+  ],
+  "limitations_declared_by_authors": [
+    "Future work calls for a larger experimental dataset, faster processing, improved feature extraction, and real-world museum/library deployment."
+  ],
+  "evidence_store": [
+    {"chunk_id": "S1-C1", "section": "Abstract and Introduction", "pages": [1, 2, 3]},
+    {"chunk_id": "S2-C1", "section": "Literature Review", "pages": [3, 4, 5]},
+    {"chunk_id": "S3-C1", "section": "Proposed System: Internal Recognition", "pages": [5, 6, 7]},
+    {"chunk_id": "S3-C2", "section": "Web Search and Agent Debate", "pages": [7, 8, 9, 10]},
+    {"chunk_id": "S4-C1", "section": "Experimental Dataset and Scenarios", "page": 10},
+    {"chunk_id": "S4-C2", "section": "Metrics and Results", "pages": [10, 11, 12]},
+    {"chunk_id": "S5-C1", "section": "Conclusion", "page": 12},
+    {"chunk_id": "S6-C1", "section": "References", "pages": [12, 13, 14]}
+  ]
+}

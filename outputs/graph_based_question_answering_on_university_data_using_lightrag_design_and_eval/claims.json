@@ -1,0 +1,29 @@
+{
+  "claims": [
+    {
+      "claim": "Graph ego-walk with BFS and PPR accumulation improves bridging reasoning over lexical and vector baselines.",
+      "evidence": "[Page 8, Table 1; Page 9, Table 2]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Graph mode achieves the highest overall rank-1 wins across 576 questions.",
+      "evidence": "[Page 8, Table 1: graph has 167 wins vs mix 137, hybrid 122, naive 93, bm25 57]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Graph mode exhibits polarization, performing worse than mix on relational and aggregate questions.",
+      "evidence": "[Page 9, Table 2: graph mean rank 2.76 and 2.91 vs mix 2.51 and 2.51]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Graph mode has significantly higher tail latency due to hub node expansion.",
+      "evidence": "[Page 10, Table 3: graph p95 latency is 88.4s vs mix 57.9s and naive 33.8s]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The proposed method generalizes across all university domains beyond computer science.",
+      "evidence": "[Page 8, Section 4.1: evaluated only on 52 documents from 8 CS courses in one university]",
+      "assessment": "Partially Supported"
+    }
+  ]
+}

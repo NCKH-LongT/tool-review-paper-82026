@@ -1,0 +1,24 @@
+{
+  "claims": [
+    {
+      "claim": "Hybrid Expert+Logistic and touched-method complexity (C2) both reach pooled PR-AUC 0.555 on the combined test set with a difference below 0.001.",
+      "evidence": "[Page 1, Abstract; Page 7, Section 5.1, Table 5]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Author unfamiliarity (C4) does not provide a stable incremental predictive gain over code-only features across model families.",
+      "evidence": "[Page 8, Section 5.2, Table 6; Figure 2a]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Review-priority policy rankings reverse across legacy and expansion cohorts.",
+      "evidence": "[Page 9, Section 5.3; Figure 2b]",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "DevCARE-SE serves as a universal defect predictor across repositories.",
+      "evidence": "[Page 1, Abstract; Page 10, Section 6; Page 12, Section 9]",
+      "assessment": "Unsupported"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Automated Information Retrieval from Artwork Images: A Multi-Agent Debate Framework",
+  "authors": "Dang-Khoa NGUYEN-MACH, Thanh-Nam TRAN, Anh-Khoa NGO-HO",
+  "paper_type": "Deep Learning / Multi-Agent Systems / Information Retrieval",
+  "research_problem": "Automated recognition and comprehensive semantic information retrieval (artist, title, style, period, visual characteristics) from artwork photographs.",
+  "research_gap": "Existing art recognition applications (e.g., Smartify, Magnus, Google Arts & Culture) operate on closed datasets or single-model pipelines, lacking multi-perspective critique, open-web retrieval integration, and internal verification mechanisms to resolve inconsistencies.",
+  "contributions": [
+    "A two-stage hybrid retrieval architecture combining local image matching (fine-tuned ResNet50 + cosine similarity) with fallback web-scale retrieval (Google search + DINOv2 feature matching).",
+    "A multi-agent debate framework using LLMs (GPT-4o mini and Gemini Flash) with an arbiter agent to cross-examine and synthesize extracted artwork metadata and contextual narratives.",
+    "An empirical evaluation of seven multi-agent and single-agent configurations on a dataset of 100 artworks (50 European, 50 Asian)."
+  ],
+  "datasets": [
+    "An unreleased custom dataset of 100 test artworks (50 European, 50 Asian including 30 Vietnamese paintings)",
+    "An unspecified internal artwork database used for fine-tuning ResNet50"
+  ],
+  "baselines": [
+    "Single-agent GPT-4o (no debate)",
+    "Single-agent Gemini Flash (no debate)",
+    "Two-agent debate without arbiter (GPT-4o mini + Gemini Flash)"
+  ],
+  "metrics": [
+    "Accuracy (adapted binary classification formula scaled to a 5-point rating scale)",
+    "Average response time (seconds)"
+  ]
+}

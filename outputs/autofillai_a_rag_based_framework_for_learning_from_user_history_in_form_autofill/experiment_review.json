@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "Evaluation is conducted entirely on synthetic user profiles and artificial data.",
+      "evidence": "[Section 4.1, Section 4.2] 'Real content was replaced with synthetic data... 50 simulated user profiles.'",
+      "recommendation": "Include a discussion on the gap between synthetic profiles and noisy human behavior, or conduct a small-scale real-user pilot evaluation."
+    },
+    {
+      "category": "experiment",
+      "classification": "Missing information",
+      "severity": "low",
+      "finding": "Lack of variance and statistical significance testing.",
+      "evidence": "[Table 2, Table 3] Results in Table 2 and Table 3 report single execution values without standard deviation or statistical confidence intervals.",
+      "recommendation": "Report mean and standard deviation over multiple random seeds or profile splits to confirm statistical stability."
+    }
+  ]
+}

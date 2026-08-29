@@ -1,0 +1,14 @@
+{
+  "score": 3,
+  "available": [
+    "Evaluation formulas (Equations 1-5)",
+    "Hardware and backend specification (FastAPI, MySQL, AMD Ryzen 5 5500U)",
+    "Dataset composition and field statistics (AdminVN, 300 forms, 3,090 fields)"
+  ],
+  "missing": [
+    "Open-source code repository or API access",
+    "Public download link for the AdminVN dataset",
+    "Specific LLM and embedding model checkpoint names",
+    "Prompt templates and exact ontology mapping schemas"
+  ]
+}

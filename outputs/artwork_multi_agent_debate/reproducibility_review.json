@@ -1,0 +1,17 @@
+{
+  "score": 1,
+  "label": "Not reproducible",
+  "available": [
+    "A 0.8 internal similarity threshold, 224x224 preprocessing, broad test-set composition, agent identities, headline scores, and response times are stated."
+  ],
+  "missing": [
+    "Training database and all fine-tuning details",
+    "Code, data, ground truth, and evaluation records",
+    "Exact five-point score definition",
+    "Model/API versions and execution dates",
+    "Prompts, debate protocol, arbiter rubric, and inference settings",
+    "Search interface and source collection procedure",
+    "Random seeds, repeated runs, variance, and statistical analysis"
+  ],
+  "evidence_ids": ["S3-C1", "S3-C2", "S4-C1", "S4-C2"]
+}

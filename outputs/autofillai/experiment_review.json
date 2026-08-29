@@ -1,0 +1,48 @@
+{
+  "assessment": "Incomplete and internally inconsistent empirical report",
+  "baseline_strength": "Weak to moderate",
+  "data_leakage": {
+    "status": "Potential issue",
+    "type": "Split and construction leakage",
+    "evidence_ids": ["S4-C1", "S4-C2", "S4-C3"],
+    "explanation": "The manuscript does not report train/development/test separation, candidate construction, or whether ontology/ranking choices were tuned using evaluated forms. Leakage is not confirmed.",
+    "severity": "high"
+  },
+  "issues": [
+    {
+      "type": "Confirmed issue",
+      "severity": "critical",
+      "finding": "The paper says it evaluates six aspects, but results are shown only for E2E autofill and suggestion ranking; parsing F1 appears only as an unsupported headline, and robustness, feedback-learning, and writing-assistance results are absent.",
+      "evidence_ids": ["S1-C1", "S4-C1", "S4-C2", "S4-C3", "S5-C1"],
+      "recommendation": "Add complete protocols and result tables for every claimed experiment or remove the unsupported claims."
+    },
+    {
+      "type": "Confirmed issue",
+      "severity": "critical",
+      "finding": "The conclusion claims perfect accuracy under complete-memory conditions, contradicting Table 2, where Proposed accuracy is 91.79% with a 1.03% wrong-fill rate.",
+      "evidence_ids": ["S4-C2", "S5-C1"],
+      "recommendation": "Correct the conclusion and audit all reported numbers against the underlying evaluation outputs."
+    },
+    {
+      "type": "Confirmed issue",
+      "severity": "high",
+      "finding": "The Accuracy denominator is defined as evaluated fields, but Table 2 partitions outcomes into correct, wrong, and empty rates summing to 100%, suggesting a different denominator.",
+      "evidence_ids": ["S4-C2"],
+      "recommendation": "Define the denominator unambiguously and report counts alongside percentages."
+    },
+    {
+      "type": "Missing information",
+      "severity": "high",
+      "finding": "No split strategy, repeated runs, confidence intervals, significance tests, or error breakdown by format/domain is reported.",
+      "evidence_ids": ["S4-C1", "S4-C2", "S4-C3"],
+      "recommendation": "Use held-out forms and profiles, report uncertainty, and stratify results by format, domain, field type, and profile."
+    },
+    {
+      "type": "Confirmed issue",
+      "severity": "medium",
+      "finding": "The Proposed E2E system matches RAG-only accuracy, adds 1.03 points of coverage, introduces 1.03% wrong fills, and nearly doubles latency, but the trade-off is not analyzed for field risk.",
+      "evidence_ids": ["S4-C2"],
+      "recommendation": "Report selective-risk curves or confidence-threshold trade-offs, especially for high-stakes fields."
+    }
+  ]
+}

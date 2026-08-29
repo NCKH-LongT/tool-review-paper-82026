@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Missing information",
+      "severity": "medium",
+      "finding": "Omission of specific LLM, embedding model, and prompt configuration details.",
+      "evidence": "[Section 3, Section 4.1] The text states that embeddings and LLMs are used for semantic retrieval and candidate selection, but does not identify the exact model checkpoints, context lengths, or prompting strategies.",
+      "recommendation": "Specify the exact embedding model (e.g., Sentence-BERT variant), LLM checkpoint, parameter size, and prompt template used in the experimental setup."
+    }
+  ]
+}

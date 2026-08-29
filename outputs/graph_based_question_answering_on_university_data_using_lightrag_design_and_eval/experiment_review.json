@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "Evaluation relies exclusively on LLM-as-a-judge pairwise comparison without human calibration or reported mitigation for position bias.",
+      "evidence": "[Page 8, Section 4.1]",
+      "recommendation": "Perform human validation on a subset of question pairs to report inter-annotator agreement with the LLM judge."
+    }
+  ]
+}

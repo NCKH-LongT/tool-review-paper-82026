@@ -1,0 +1,41 @@
+{
+  "title": "Graph-based Question Answering on University Data Using LightRAG: Design and Evaluation",
+  "paper_type": ["Natural Language Processing", "Information Retrieval", "Application Paper"],
+  "research_problem": "Question answering over cross-referenced university course material, especially questions requiring connections across documents or courses.",
+  "research_gap": "Lexical and vector retrieval emphasize local similarity and may miss graph-mediated multi-step connections.",
+  "research_questions": [
+    "Does graph-structured retrieval improve answer quality over BM25 and vector retrieval?",
+    "Is graph ego-walk especially effective for automatically generated two-hop bridging questions?"
+  ],
+  "claimed_contributions": [
+    "A graph ego-walk retrieval mode combining BFS flow propagation and Personalized PageRank refinement.",
+    "An evaluation over 576 questions in five categories using anonymous LLM-based ranking and Borda aggregation."
+  ],
+  "datasets": [
+    "52 PDFs from eight computer-science courses; about 3,240 chunks, 5,648 entities, and 6,533 relations.",
+    "576 questions: 131 each for factoid, relational, broad, and aggregate categories, plus 52 two-hop questions inferred from Table 1."
+  ],
+  "baselines": ["BM25", "naive vector retrieval", "LightRAG hybrid", "LightRAG mix"],
+  "metrics": ["rank-1 wins", "mean rank", "p50 latency", "p95 latency"],
+  "main_results": [
+    "Graph has 167 rank-1 wins overall, versus 137 for mix, 122 for hybrid, 93 for naive, and 57 for BM25.",
+    "On 52 two-hop questions, graph records 17 rank-1 wins and mean rank 2.39.",
+    "Graph latency is 41.6 seconds p50 and 88.4 seconds p95."
+  ],
+  "limitations_declared_by_authors": [
+    "Reranker-disabled benchmark.",
+    "Potential bias in LLM-based pairwise evaluation.",
+    "Eight courses from one university."
+  ],
+  "evidence_store": [
+    {"chunk_id": "S1-C1", "section": "Abstract and Introduction", "pages": [1, 2]},
+    {"chunk_id": "S2-C1", "section": "Related Work", "page": 2},
+    {"chunk_id": "S3-C1", "section": "System Architecture", "pages": [2, 3, 4]},
+    {"chunk_id": "S3-C2", "section": "Graph Ego-Walk", "pages": [4, 5, 6, 7]},
+    {"chunk_id": "S4-C1", "section": "Dataset and Evaluation Methodology", "page": 8},
+    {"chunk_id": "S4-C2", "section": "Results", "pages": [8, 9, 10]},
+    {"chunk_id": "S4-C3", "section": "Latency", "pages": [10, 11]},
+    {"chunk_id": "S5-C1", "section": "Conclusion and Limitations", "page": 11},
+    {"chunk_id": "S6-C1", "section": "References", "pages": [11, 12]}
+  ]
+}

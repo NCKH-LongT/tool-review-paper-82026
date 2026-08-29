@@ -1,0 +1,24 @@
+{
+  "claims": [
+    {
+      "claim": "PhyDecoMamba achieves an 83.8% peak VRAM reduction relative to PatchTST at batch size 64 under parameter budget parity.",
+      "evidence": "[Section 5.4, Table 5] At BS=64, PhyDecoMamba requires 215.9 MB peak VRAM vs 1335.4 MB for PatchTST (1 - 215.9/1335.4 = 83.83%).",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The threshold calibration workflow prevents future data leakage by fitting EVT/POT exclusively on early-stage healthy data.",
+      "evidence": "[Section 3.5, Section 4.1] The GPD parameters and anchor thresholds are estimated exclusively from the 5%-45% healthy validation segment (labels == 0).",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "PhyDecoMamba outperforms LSTM and Simple-Mamba in anomaly detection F1-score under POT calibration.",
+      "evidence": "[Section 5.2, Table 3] PhyDecoMamba achieves F1(POT) of 0.7565 compared to 0.6888 for LSTM and 0.6559 for Simple-Mamba.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The model is evaluated and verified on physical edge microcontrollers.",
+      "evidence": "[Section 5.4, Section 5.7] The authors state that direct on-device validation on embedded edge hardware remains a direction for future investigation.",
+      "assessment": "Unsupported"
+    }
+  ]
+}

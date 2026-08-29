@@ -1,0 +1,41 @@
+{
+  "title": "AutoFillAI: A RAG-Based Framework for Learning from User History in Form Autofill and Writing Assistance",
+  "paper_type": ["Application Paper", "Information Retrieval", "Document AI"],
+  "research_problem": "Reuse user information across heterogeneous DOCX, PDF, XLSX, CSV, TXT, and web forms.",
+  "research_gap": "Existing autofill tools emphasize HTML forms, while document understanding and personalized retrieval are usually studied separately.",
+  "research_questions": [
+    "Can a unified parser, ontology, memory, retrieval, and LLM pipeline improve multi-format form completion?",
+    "Does contextual ranking improve historical-value suggestions over rule-based and semantic-only retrieval?"
+  ],
+  "claimed_contributions": [
+    "A unified multi-format autofill architecture using parsing, schema normalization, user memory, RAG, LLM selection, and feedback.",
+    "Evaluation of parsing, autofill, suggestion ranking, robustness, feedback learning, and writing assistance."
+  ],
+  "datasets": [
+    "AdminVN: 300 synthetic-content forms, 100 each in DOCX, PDF, and XLSX, with 3,090 manually annotated fields.",
+    "E2E dataset: the same 300 forms and 50 simulated user profiles.",
+    "Suggestions dataset: 500 cross-field and 800 same-field instances."
+  ],
+  "baselines": ["Rule-only", "RAG-only", "Semantic Retrieval"],
+  "metrics": ["Accuracy", "Coverage", "Wrong-fill rate", "Empty rate", "Latency", "Hit@1", "MRR", "F1 (claimed for parsing)"],
+  "main_results": [
+    "Proposed and RAG-only both report 91.79% E2E accuracy; Proposed coverage is 92.82%, wrong-fill 1.03%, and latency 41.86 ms/form.",
+    "Proposed suggestion ranking reports 93.75% cross-field Hit@1, 96.88% same-field Hit@1, and MRR 0.962.",
+    "Parsing F1 of 93.89% is stated in the abstract and conclusion but not presented in the experiment results."
+  ],
+  "limitations_declared_by_authors": [
+    "Synthetic datasets and simulated user profiles.",
+    "No handwritten or low-quality scanned forms.",
+    "No large-scale user population or long-term deployment."
+  ],
+  "evidence_store": [
+    {"chunk_id": "S1-C1", "section": "Abstract and Introduction", "pages": [1, 2]},
+    {"chunk_id": "S2-C1", "section": "Related Work", "pages": [2, 3, 4]},
+    {"chunk_id": "S3-C1", "section": "System Design", "pages": [4, 5, 6]},
+    {"chunk_id": "S4-C1", "section": "Experimental Setup and AdminVN", "pages": [6, 7, 8]},
+    {"chunk_id": "S4-C2", "section": "End-to-End Autofill", "pages": [8, 9]},
+    {"chunk_id": "S4-C3", "section": "Suggestion Quality", "pages": [9, 10, 11]},
+    {"chunk_id": "S5-C1", "section": "Conclusion", "page": 11},
+    {"chunk_id": "S6-C1", "section": "References", "pages": [11, 12, 13]}
+  ]
+}

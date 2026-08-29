@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Missing information",
+      "severity": "high",
+      "finding": "The internal ResNet50 fine-tuning dataset, hyperparameters, class count, and validation split are not described.",
+      "evidence": "[Section 3, Page 6]",
+      "recommendation": "Disclose the exact composition of the local artwork database and training setup."
+    }
+  ]
+}

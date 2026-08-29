@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "medium",
+      "finding": "Analyzer failure rate varies substantially across repositories, reaching 100% (19/19 PRs) in R04 and 29% in R14, which are handled via zero-fallback values.",
+      "evidence": "[Page 5, Section 4.1; Page 11, Section 7]",
+      "recommendation": "Provide additional sensitivity breakdown showing model performance excluding R04/R14 or discussing missing-not-at-random effects in detail."
+    },
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "medium",
+      "finding": "Corrective activity ground truth relies on keyword-matched commit proxies within 30 days rather than verified causal defect-inducing PR links.",
+      "evidence": "[Page 5, Section 4.2; Page 7, Section 5; Page 11, Section 7]",
+      "recommendation": "Continue bounding conclusions strictly to corrective-activity triage rather than defect prediction."
+    }
+  ]
+}

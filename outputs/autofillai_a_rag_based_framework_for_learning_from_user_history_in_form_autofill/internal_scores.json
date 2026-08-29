@@ -1,0 +1,113 @@
+{
+  "criteria": {
+    "scientific_quality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 4.1, Table 1, Table 2, Table 3] The study evaluates parsing, end-to-end autofill, and ranking across 300 multi-format documents and 50 user profiles. However, all evaluation relies exclusively on synthetic datasets and simulated profiles without human-in-the-loop trials, variance reporting, or statistical significance tests.",
+        "vi": "[Mục 4.1, Bảng 1, Bảng 2, Bảng 3] Nghiên cứu đánh giá trích xuất cấu trúc, tự động điền end-to-end và xếp hạng gợi ý trên 300 biểu mẫu đa định dạng và 50 hồ sơ người dùng. Tuy nhiên, toàn bộ thực nghiệm dựa trên dữ liệu tổng hợp và hồ sơ mô phỏng, thiếu thử nghiệm người dùng thực tế, độ lệch chuẩn và kiểm định ý nghĩa thống kê."
+      },
+      "explanation": {
+        "en": "The experimental design is sound for an applied system architecture, but the reliance on purely synthetic user data and lack of statistical error bounds limit the empirical rigor of the claims.",
+        "vi": "Thiết kế thực nghiệm hợp lý cho một kiến trúc hệ thống ứng dụng, nhưng việc phụ thuộc hoàn toàn vào dữ liệu người dùng tổng hợp và thiếu khoảng tin cậy thống kê làm giảm độ tin cậy thực nghiệm của các kết luận."
+      }
+    },
+    "originality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 1, Section 3, Figure 1] The core algorithms (RAG, Sentence-BERT embeddings, LLM inference, rule-based fallbacks) are standard existing techniques. The novelty lies in the engineering integration and application to multi-format offline form workflows.",
+        "vi": "[Mục 1, Mục 3, Hình 1] Các thuật toán cốt lõi (RAG, vector nhúng Sentence-BERT, suy luận LLM, quy tắc dự phòng) đều là kỹ thuật đã có. Tính mới chủ yếu nằm ở sự tích hợp kỹ thuật hệ thống và áp dụng cho quy trình xử lý biểu mẫu ngoại tuyến đa định dạng."
+      },
+      "explanation": {
+        "en": "The originality is moderate/incremental from an algorithmic perspective, representing an engineering synthesis of document parsing and RAG rather than a fundamental theoretical or model breakthrough.",
+        "vi": "Tính nguyên bản ở mức độ vừa phải/tiệm tiến xét trên góc độ thuật toán, đại diện cho sự kết hợp kỹ thuật giữa phân tích tài liệu và RAG thay vì một đột phá mô hình hoặc lý thuyết mới."
+      }
+    },
+    "quality_of_writing": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 1 - Section 5, Figure 1] The paper is clearly structured, uses formal scientific English, provides well-organized tables, and clearly defines the mathematical formulations for evaluation metrics (Eq. 1-5).",
+        "vi": "[Mục 1 - Mục 5, Hình 1] Bài báo có cấu trúc mạch lạc, sử dụng tiếng Anh học thuật chuẩn mực, trình bày bảng biểu rõ ràng và định nghĩa công thức toán học tường minh cho các thang đo đánh giá (Công thức 1-5)."
+      },
+      "explanation": {
+        "en": "The presentation is well organized and technically accessible. The system workflow diagram (Figure 1) and metric formulations are clear and easy to follow.",
+        "vi": "Cách trình bày rất mạch lạc và dễ tiếp cận về mặt kỹ thuật. Sơ đồ quy trình hệ thống (Hình 1) và các công thức toán học đo lường được mô tả tường minh."
+      }
+    },
+    "topical_suitability": {
+      "score": 5,
+      "evidence": {
+        "en": "[Section 1, Section 3] The paper addresses document AI, applied natural language processing, information retrieval, and human-computer interaction workflows.",
+        "vi": "[Mục 1, Mục 3] Bài báo giải quyết bài toán AI xử lý tài liệu, xử lý ngôn ngữ tự nhiên ứng dụng, truy xuất thông tin và tối ưu hóa tương tác người - máy."
+      },
+      "explanation": {
+        "en": "The topic directly aligns with applied AI, document intelligence, and enterprise software engineering venues.",
+        "vi": "Chủ đề hoàn toàn phù hợp với các hội nghị về AI ứng dụng, xử lý tài liệu thông minh và công nghệ phần mềm doanh nghiệp."
+      }
+    },
+    "completeness_of_references": {
+      "score": 4,
+      "evidence": {
+        "en": "[References 1-23, Pages 11-13] Cites foundational document intelligence models (LayoutLMv1-v3, DocFormer, DocStruct, BROS, DONUT), RAG foundations (Lewis et al., Dense Passage Retrieval), and IR literature.",
+        "vi": "[Tài liệu tham khảo 1-23, Trang 11-13] Trích dẫn đầy đủ các mô hình trí tuệ tài liệu nền tảng (LayoutLMv1-v3, DocFormer, DocStruct, BROS, DONUT), các công trình RAG cốt lõi (Lewis et al., Dense Passage Retrieval) và tài liệu truy xuất thông tin."
+      },
+      "explanation": {
+        "en": "The literature review is balanced and relevant across both document processing and dense retrieval domains, though citations of modern specialized form-filling benchmarks are somewhat sparse.",
+        "vi": "Danh mục tài liệu tham khảo cân đối và bao quát cả hai lĩnh vực xử lý tài liệu và truy xuất dày đặc, dù các trích dẫn về benchmark điền biểu mẫu chuyên biệt hiện đại còn khá ít."
+      }
+    },
+    "innovation_potential": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 3, Section 5] The proposed framework provides a practical blueprint for integrating user memory and document parsers into administrative software and writing assistants.",
+        "vi": "[Mục 3, Mục 5] Khung làm việc đề xuất cung cấp một thiết kế thực tế để tích hợp bộ nhớ người dùng và bộ phân tích tài liệu vào phần mềm hành chính và trợ lý soạn thảo."
+      },
+      "explanation": {
+        "en": "The concept has strong practical utility for digital government and enterprise paperwork automation, though its research extensibility relies heavily on standard RAG evolution.",
+        "vi": "Ý tưởng có giá trị thực tiễn cao cho chuyển đổi số hành chính công và tự động hóa giấy tờ doanh nghiệp, dù tiềm năng mở rộng nghiên cứu phụ thuộc nhiều vào sự phát triển chung của RAG."
+      }
+    },
+    "implementation_viability": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 4.1, Table 1, Table 2] Implemented on commodity CPU hardware (AMD Ryzen 5 5500U, 8GB RAM, integrated graphics) using FastAPI and MySQL, achieving form latency of 41.86 ms/form.",
+        "vi": "[Mục 4.1, Bảng 1, Bảng 2] Được triển khai trên phần cứng CPU phổ thông (AMD Ryzen 5 5500U, 8GB RAM, đồ họa tích hợp) sử dụng FastAPI và MySQL, đạt độ trễ xử lý 41.86 ms/biểu mẫu."
+      },
+      "explanation": {
+        "en": "The system is lightweight, highly practical, and does not require expensive GPU infrastructure, making it realistic for immediate real-world deployment.",
+        "vi": "Hệ thống nhẹ, tính khả thi thực tế rất cao và không đòi hỏi hạ tầng GPU đắt tiền, phù hợp triển khai thực tế ngay trên máy tính văn phòng."
+      }
+    },
+    "personal_expertise": {
+      "score": 4,
+      "evidence": {
+        "en": "Evaluation performed with high confidence based on extensive domain knowledge in document intelligence, RAG architectures, and applied machine learning benchmarking.",
+        "vi": "Đánh giá được thực hiện với độ tự tin cao dựa trên sự am hiểu sâu rộng về trí tuệ tài liệu, kiến trúc RAG và đánh giá hệ thống học máy ứng dụng."
+      },
+      "explanation": {
+        "en": "This score represents AI reviewer domain familiarity and assessment confidence rather than fabricated human professional experience.",
+        "vi": "Điểm này thể hiện mức độ am hiểu miền kiến thức và độ tự tin của AI reviewer khi đánh giá bài báo, không phải kinh nghiệm nghề nghiệp cá nhân của con người."
+      }
+    }
+  },
+  "journal_publication": {
+    "decision": "No",
+    "explanation": {
+      "en": "The manuscript presents a promising conference-level engineering prototype, but it relies exclusively on synthetic profiles without a live human user study, statistical significance tests, or deep architectural ablation of the LLM/embedding backbones required for archival journal depth.",
+      "vi": "Bản thảo trình bày một nguyên mẫu kỹ thuật hứa hẹn ở cấp độ hội nghị, nhưng phụ thuộc hoàn toàn vào hồ sơ tổng hợp mà thiếu thử nghiệm với người dùng thực tế, kiểm định thống kê và phân tích sâu các thành phần kiến trúc mô hình ngôn ngữ/nhúng cần thiết cho một bài báo tạp chí chuyên sâu."
+    }
+  },
+  "overall_recommendation_scale": [
+    "Strong Reject",
+    "Reject",
+    "Borderline",
+    "Accept",
+    "Strong Accept"
+  ],
+  "overall_recommendation": {
+    "decision": "Accept",
+    "rationale": {
+      "en": "AutoFillAI provides a solid, end-to-end engineering solution for multi-format form autofill across DOCX, PDF, and XLSX documents. The evaluation demonstrates consistent accuracy (91.79%), high coverage (92.82%), fast CPU inference (41.86 ms), and substantial suggestion ranking gains (MRR 0.962). While the reliance on synthetic data and lack of statistical error bounds are notable limitations, the system design and practical deployment feasibility make it a valuable contribution for a conference presentation.",
+      "vi": "AutoFillAI mang lại giải pháp kỹ thuật hoàn chỉnh và thiết thực cho bài toán tự động điền biểu mẫu đa định dạng trên DOCX, PDF và XLSX. Thực nghiệm chứng minh độ chính xác ổn định (91.79%), độ bao phủ cao (92.82%), tốc độ suy luận nhanh trên CPU (41.86 ms) và chất lượng xếp hạng vượt trội (MRR 0.962). Dù việc sử dụng dữ liệu tổng hợp và thiếu kiểm định thống kê là những hạn chế cần hoàn thiện, thiết kế hệ thống và tính khả thi triển khai thực tế của bài báo là đóng góp giá trị xứng đáng được chấp nhận tại hội nghị."
+    }
+  }
+}

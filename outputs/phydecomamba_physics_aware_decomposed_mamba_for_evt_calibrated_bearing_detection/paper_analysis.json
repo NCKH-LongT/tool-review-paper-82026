@@ -1,0 +1,29 @@
+{
+  "title": "PhyDecoMamba: Physics-Aware Decomposed Mamba for EVT-Calibrated Bearing Detection",
+  "authors": "Long Truong, Binh Thuan Truong, Hung Lam Ly, Phu Le Nguyen",
+  "paper_type": "Deep Learning",
+  "research_problem": "Unsupervised vibration-based bearing anomaly detection under non-stationary distributions, uninterpretable latent representations, data leakage during threshold calibration, and quadratic memory constraints of Transformer baselines on edge monitoring hardware.",
+  "research_gap": "Existing diagnostic models decouple forecasting and dynamic thresholding, operate as black boxes lacking physical mechanical interpretability, suffer from future data leakage during global validation threshold tuning, and Transformer architectures scale quadratically in memory O(N^2), hindering edge deployment.",
+  "contributions": [
+    "Lightweight series-decomposed Mamba forecasting framework combining linear-time O(N) selective state space encoders with learnable EMA decomposition under parameter budget parity.",
+    "Integration of an 8-dimensional physical-statistical feature head directly into the latent space to bridge data-driven representations with explicit mechanical descriptors.",
+    "Leakage-free threshold calibration pipeline based on Extreme Value Theory (EVT) and Peak Over Threshold (POT) fitted strictly on early-stage healthy intervals."
+  ],
+  "datasets": [
+    "Paderborn University (UPB) run-to-failure ball bearing dataset (61806-2RS) decimated to 12.8 kHz"
+  ],
+  "baselines": [
+    "LSTM",
+    "Simple-Mamba",
+    "PatchTST"
+  ],
+  "metrics": [
+    "Val MSE",
+    "Test MSE",
+    "F1-Score (Robust)",
+    "F1-Score (POT)",
+    "False Alarm Rate (FAR)",
+    "Peak VRAM",
+    "Inference Latency"
+  ]
+}

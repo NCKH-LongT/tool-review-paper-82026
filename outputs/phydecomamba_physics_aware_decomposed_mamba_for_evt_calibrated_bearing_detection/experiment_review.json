@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "Evaluation is conducted solely on a single dataset (UPB) under constant load and speed conditions, limiting empirical evidence for cross-condition generalization.",
+      "evidence": "[Section 4.1, Section 5.7] Experiments use only the UPB 61806-2RS dataset under stationary operational conditions.",
+      "recommendation": "Incorporate cross-condition experiments or test on secondary benchmarks (e.g., CWRU, IMS) in future revisions."
+    },
+    {
+      "category": "experiment",
+      "classification": "Missing information",
+      "severity": "low",
+      "finding": "Hardware profiling was conducted on a server-grade GPU (NVIDIA Tesla T4) rather than physical target edge hardware.",
+      "evidence": "[Section 5.4, Section 5.7] Benchmarks were performed on an NVIDIA Tesla T4 GPU as a proxy for edge constraints.",
+      "recommendation": "Provide latency and memory profiling on embedded microcontrollers or edge boards (e.g., Raspberry Pi 4, Jetson Orin Nano)."
+    }
+  ]
+}

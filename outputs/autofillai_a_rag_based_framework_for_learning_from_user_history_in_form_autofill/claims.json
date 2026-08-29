@@ -1,0 +1,24 @@
+{
+  "claims": [
+    {
+      "claim": "The proposed system parses multi-format documents and achieves high form-parsing performance.",
+      "evidence": "[Abstract, Section 4.1, Section 5] Achieved 93.89% F1-score across 300 DOCX, PDF, and XLSX files in AdminVN dataset.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The Proposed configuration improves coverage while maintaining high accuracy.",
+      "evidence": "[Table 2] Proposed achieves 92.82% coverage vs 91.79% for RAG-only, both with 91.79% accuracy.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Semantic retrieval and ranking significantly outperform rule-based matching on cross-field and same-field suggestion tasks.",
+      "evidence": "[Table 3] Cross-field Hit@1 increased from 34.17% (Rule) to 93.75% (Proposed); MRR increased from 0.308 to 0.962.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The system generalizes to real-world administrative user interactions.",
+      "evidence": "[Section 4.1, Section 5] Evaluation is limited to synthetic profiles and simulated documents.",
+      "assessment": "Partially Supported"
+    }
+  ]
+}

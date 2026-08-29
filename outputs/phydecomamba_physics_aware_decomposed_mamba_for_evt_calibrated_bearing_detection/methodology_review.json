@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Reviewer suggestion",
+      "severity": "low",
+      "finding": "Strict channel independence neglects spatial cross-channel correlations between the two synchronous accelerometer channels.",
+      "evidence": "[Section 3.3, Eq. 6, Section 5.7] Sensor channel and batch dimensions are flattened to enforce strict channel independence.",
+      "recommendation": "Investigate lightweight cross-channel attention or state-space mixing modules to capture multi-sensor spatial phase dependencies."
+    }
+  ]
+}

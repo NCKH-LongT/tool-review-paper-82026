@@ -1,0 +1,41 @@
+{
+  "assessment": "Promising comparative results with major evaluation-validity gaps",
+  "baseline_strength": "Moderate",
+  "data_leakage": {
+    "status": "Potential issue",
+    "type": "Benchmark-construction bias",
+    "evidence_ids": ["S4-C1"],
+    "explanation": "The two-hop set is generated from the same knowledge graph structure exploited by the proposed retriever, which can advantage graph traversal. This is not confirmed data leakage.",
+    "severity": "high"
+  },
+  "issues": [
+    {
+      "type": "Confirmed issue",
+      "severity": "high",
+      "finding": "No ablation isolates BFS propagation, PPR refinement, accumulated flow, or the dedicated graph prompt.",
+      "evidence_ids": ["S3-C2", "S4-C2"],
+      "recommendation": "Compare BFS-only, PPR-only, BFS+PPR, max-versus-sum flow, and shared-versus-specialized prompts."
+    },
+    {
+      "type": "Missing information",
+      "severity": "high",
+      "finding": "The LLM judge has no reported identity, prompt, order-bias controls, repeated judging, human agreement, confidence intervals, or statistical testing.",
+      "evidence_ids": ["S4-C1", "S4-C2"],
+      "recommendation": "Fully specify and validate the judging protocol and report uncertainty and paired significance/effect sizes where appropriate."
+    },
+    {
+      "type": "Confirmed issue",
+      "severity": "medium",
+      "finding": "The abstract says the improvement is significant, but the paper reports no significance analysis.",
+      "evidence_ids": ["S1-C1", "S4-C2"],
+      "recommendation": "Add a suitable statistical analysis or replace 'significantly' with a descriptive claim."
+    },
+    {
+      "type": "Potential issue",
+      "severity": "high",
+      "finding": "Automatic two-hop construction is not accompanied by human validation of question naturalness, answerability, or absence of shortcuts.",
+      "evidence_ids": ["S4-C1"],
+      "recommendation": "Validate a stratified sample with independent annotators and report agreement and exclusion criteria."
+    }
+  ]
+}

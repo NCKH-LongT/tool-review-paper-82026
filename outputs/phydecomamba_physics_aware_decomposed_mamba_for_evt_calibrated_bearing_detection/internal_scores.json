@@ -1,0 +1,113 @@
+{
+  "criteria": {
+    "scientific_quality": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 4.1, Table 2, Table 3] The study enforces a parameter budget parity (~338k parameters), evaluates across 7 run-to-failure test bearings over 5 independent runs with fixed random seeds, and implements a strict temporal split (5%-45% healthy for train/val calibration, 45%-failure for testing).",
+        "vi": "[Mục 4.1, Bảng 2, Bảng 3] Nghiên cứu áp dụng quy chuẩn đồng nhất số lượng tham số (~338k tham số), đánh giá trên 7 ổ bi hỏng dần qua 5 lần chạy độc lập với random seed cố định, và phân chia chuỗi thời gian nghiêm ngặt (5%-45% giai đoạn khỏe mạnh cho huấn luyện/hiệu chuẩn, 45%-hỏng hoàn toàn cho kiểm thử)."
+      },
+      "explanation": {
+        "en": "The methodological framework is scientifically sound. The experimental design controls for model capacity confounders through parameter autoscaling and strictly prevents temporal data leakage during EVT/POT calibration. The primary scientific limitation is reliance on a single benchmark dataset (UPB) under constant speed/load conditions.",
+        "vi": "Thiết kế phương pháp luận chặt chẽ và hợp lý. Thiết lập thực nghiệm kiểm soát tốt biến gây nhiễu về dung lượng mô hình thông qua tự động cân bằng tham số và ngăn chặn rò rỉ dữ liệu chuỗi thời gian khi hiệu chuẩn EVT/POT. Hạn chế khoa học chính là việc chỉ đánh giá trên một tập dữ liệu (UPB) ở điều kiện tải/tốc độ cố định."
+      }
+    },
+    "originality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 3.1-3.4, Figure 1, Table 1] The paper integrates learnable EMA series decomposition, a Channel-Independent (CI) Mamba backbone, an 8-dimensional time-domain vibration statistical head, and EVT/POT thresholding.",
+        "vi": "[Mục 3.1-3.4, Hình 1, Bảng 1] Bài báo tích hợp phân rã chuỗi thời gian EMA khả huấn, kiến trúc Mamba độc lập kênh (CI), đầu đặc trưng thống kê dao động 8 chiều và kỹ thuật ngưỡng EVT/POT."
+      },
+      "explanation": {
+        "en": "The individual building blocks (Mamba SSM, EMA decomposition, time-domain statistical indicators, EVT/POT) are established techniques in prior literature. The originality lies in their cohesive, lightweight architectural synthesis and leakage-free formulation tailored for edge-oriented bearing anomaly detection.",
+        "vi": "Từng thành phần riêng lẻ (Mamba SSM, phân rã EMA, các chỉ số thống kê miền thời gian, EVT/POT) đều là kỹ thuật đã có trong y văn. Tính mới nằm ở sự kết hợp kiến trúc gọn nhẹ, mạch lạc và quy trình không rò rỉ dữ liệu được tối ưu cho bài toán phát hiện bất thường ổ bi tại biên."
+      }
+    },
+    "quality_of_writing": {
+      "score": 4,
+      "evidence": {
+        "en": "[Sections 1-6, Figures 1-5, Tables 1-5] The manuscript is logically structured, mathematical formulations are clearly defined (Eq. 1-26), and diagrams/tables effectively convey the architectural flow and empirical comparisons.",
+        "vi": "[Mục 1-6, Hình 1-5, Bảng 1-5] Bản thảo có cấu trúc mạch lạc, công thức toán học được định nghĩa rõ ràng (PT 1-26), sơ đồ và bảng biểu truyền tải hiệu quả luồng kiến trúc cùng kết quả so sánh thực nghiệm."
+      },
+      "explanation": {
+        "en": "The presentation is clear, technical terminology is used consistently, and the separation of concerns across sections is well maintained. Minor typographical and stylistic polishing can further enhance readability.",
+        "vi": "Văn phong rõ ràng, thuật ngữ kỹ thuật được sử dụng nhất quán, bố cục giữa các phần rành mạch. Một số chỉnh sửa nhỏ về định dạng và văn phong sẽ giúp tăng tính hoàn thiện của bài viết."
+      }
+    },
+    "topical_suitability": {
+      "score": 5,
+      "evidence": {
+        "en": "[Section 1, Section 2.4] The manuscript focuses on physics-informed deep sequence modeling, selective state space models, and unsupervised industrial anomaly detection.",
+        "vi": "[Mục 1, Mục 2.4] Bài báo tập trung vào mô hình hóa chuỗi sâu kết hợp tri thức vật lý, mô hình không gian trạng thái chọn lọc và phát hiện bất thường công nghiệp không giám sát."
+      },
+      "explanation": {
+        "en": "The topic is an excellent fit for venues covering Prognostics and Health Management (PHM), intelligent industrial IoT, applied machine learning, and time-series anomaly detection.",
+        "vi": "Chủ đề hoàn toàn phù hợp với các hội nghị/tạp chí về Quản lý sức khỏe và dự đoán hư hỏng (PHM), IoT công nghiệp thông minh, học máy ứng dụng và phát hiện bất thường chuỗi thời gian."
+      }
+    },
+    "completeness_of_references": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 6, References 1-21] The paper includes 21 relevant references spanning foundation time-series models (Anomaly Transformer, TimesNet, PatchTST), Mamba architectures (FEMamba, TFG-Mamba, TimeMachine), EVT thresholding, and mechanical vibration diagnostics.",
+        "vi": "[Mục 6, Tài liệu tham khảo 1-21] Bài báo trích dẫn 21 tài liệu liên quan bao gồm các mô hình chuỗi thời gian nền tảng (Anomaly Transformer, TimesNet, PatchTST), kiến trúc Mamba (FEMamba, TFG-Mamba, TimeMachine), ngưỡng EVT và chẩn đoán dao động cơ khí."
+      },
+      "explanation": {
+        "en": "The citation list adequately covers recent advancements in state space models (2024-2026) and classic vibration analysis literature. Coverage is well-balanced for a conference paper.",
+        "vi": "Danh mục trích dẫn bao quát tốt các nghiên cứu mới về mô hình không gian trạng thái (2024-2026) và y văn kinh điển về phân tích dao động. Mức độ bao phủ cân đối cho một bài báo hội nghị."
+      }
+    },
+    "innovation_potential": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 3.4, Section 5.6] Coupling structured state space models with explicit domain-specific statistical/physical feature heads opens avenues for interpretable, lightweight sequence modeling across other mechanical components (gearboxes, pumps, turbines).",
+        "vi": "[Mục 3.4, Mục 5.6] Việc kết hợp mô hình không gian trạng thái với đầu đặc trưng vật lý/thống kê chuyên biệt mở ra hướng nghiên cứu tiềm năng cho mô hình hóa chuỗi gọn nhẹ, có thể giải thích được trên nhiều chi tiết cơ khí khác (hộp số, bơm, tuabin)."
+      },
+      "explanation": {
+        "en": "The combination of linear-time selective scan state space models and explicit physical priors offers high extensibility to diverse industrial condition-monitoring tasks facing severe memory constraints.",
+        "vi": "Sự kết hợp giữa mô hình không gian trạng thái tuyến tính O(N) và tri thức vật lý tường minh có tiềm năng mở rộng cao cho nhiều tác vụ giám sát trạng thái công nghiệp chịu giới hạn bộ nhớ."
+      }
+    },
+    "implementation_viability": {
+      "score": 5,
+      "evidence": {
+        "en": "[Section 4.3, Section 5.4, Table 5] PhyDecoMamba requires ~338k parameters, 215.9 MB peak inference VRAM at batch size 64, 1.01 ms inference latency at batch size 1024, 23.51 ms POT calibration time, and provides an open-source code repository.",
+        "vi": "[Mục 4.3, Mục 5.4, Bảng 5] PhyDecoMamba chỉ cần ~338k tham số, 215.9 MB VRAM suy luận cực đại ở batch size 64, độ trễ suy luận 1.01 ms ở batch size 1024, thời gian hiệu chuẩn POT 23.51 ms và có mã nguồn mở công khai."
+      },
+      "explanation": {
+        "en": "The framework demonstrates outstanding practical viability for industrial edge systems, exhibiting linear memory scaling that avoids out-of-memory crashes observed in attention-based baselines.",
+        "vi": "Mô hình thể hiện tính khả thi vượt trội trong triển khai thực tế trên các hệ thống biên công nghiệp nhờ mức tiêu thụ bộ nhớ tăng tuyến tính, tránh được lỗi tràn bộ nhớ như ở các mô hình chú ý."
+      }
+    },
+    "personal_expertise": {
+      "score": 5,
+      "evidence": {
+        "en": "High confidence in deep learning for time series, selective state space models (Mamba), vibration signal processing, and Extreme Value Theory thresholding.",
+        "vi": "Độ tự tin rất cao về học sâu cho chuỗi thời gian, mô hình không gian trạng thái chọn lọc (Mamba), xử lý tín hiệu dao động và hiệu chuẩn ngưỡng theo Lý thuyết giá trị cực trị (EVT)."
+      },
+      "explanation": {
+        "en": "This score represents AI reviewer domain familiarity and confidence rather than fabricated human professional experience.",
+        "vi": "Điểm này thể hiện mức độ am hiểu miền kiến thức và độ tự tin của AI reviewer khi đánh giá bài báo, không phải kinh nghiệm nghề nghiệp cá nhân của con người."
+      }
+    }
+  },
+  "journal_publication": {
+    "decision": "No",
+    "explanation": {
+      "en": "While the manuscript is well-suited for conference acceptance, journal publication would require substantial extensions, including multi-dataset benchmarking (e.g., CWRU, IMS, or XJTU-SY datasets), evaluation under variable speed and dynamic load regimes, and empirical profiling on physical embedded edge hardware (e.g., Jetson Nano, Raspberry Pi).",
+      "vi": "Mặc dù bài báo đáp ứng tốt tiêu chuẩn hội nghị, việc xuất bản tạp chí đòi hỏi các mở rộng đáng kể bao gồm: thử nghiệm trên nhiều bộ dữ liệu khác nhau (như CWRU, IMS, hoặc XJTU-SY), đánh giá trong điều kiện vận hành thay đổi tốc độ và tải trọng, cùng với việc đo đạc hiệu năng trực tiếp trên phần cứng nhúng thực tế (như Jetson Nano, Raspberry Pi)."
+    }
+  },
+  "overall_recommendation_scale": [
+    "Strong Reject",
+    "Reject",
+    "Borderline",
+    "Accept",
+    "Strong Accept"
+  ],
+  "overall_recommendation": {
+    "decision": "Accept",
+    "rationale": {
+      "en": "The manuscript presents a well-motivated, technically sound, and computationally efficient framework (PhyDecoMamba) for unsupervised bearing anomaly detection. The experimental methodology is rigorous, featuring strict parameter parity (~338k parameters), a leakage-free EVT/POT calibration protocol, and comprehensive ablation and latency/VRAM profiling. The identified weaknesses (evaluation on a single dataset, stationary operational conditions) are typical conference-level limitations explicitly acknowledged by the authors.",
+      "vi": "Bản thảo trình bày một khung làm việc (PhyDecoMamba) có động lực rõ ràng, phương pháp kỹ thuật chuẩn xác và hiệu quả tính toán cao cho bài toán phát hiện bất thường ổ bi không giám sát. Thiết kế thực nghiệm chặt chẽ với việc cân bằng số lượng tham số (~338k), quy trình hiệu chuẩn EVT/POT không rò rỉ dữ liệu, cùng các phân tích triệt tiêu (ablation) và đo đạc VRAM/độ trễ chi tiết. Các hạn chế tồn tại (chỉ thử nghiệm trên một tập dữ liệu, điều kiện vận hành tĩnh) là những hạn chế phổ biến ở cấp độ hội nghị và đã được tác giả thừa nhận rõ ràng."
+    }
+  }
+}

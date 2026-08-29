@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "Static finding indicator C3 measures snapshot warnings and errors rather than introduced-warning deltas between base and PR head commits.",
+      "evidence": "[Page 3, Section 3.2, Equation 3; Page 10, Section 6]",
+      "recommendation": "Maintain the clear disclosure of this limitation and formalize the baseline diagnostic comparison for future work as discussed in Section 6."
+    },
+    {
+      "category": "methodology",
+      "classification": "Potential issue",
+      "severity": "low",
+      "finding": "Author unfamiliarity (C4) does not resolve developer aliases or account merges across commits.",
+      "evidence": "[Page 3, Section 3.1; Page 10, Section 6]",
+      "recommendation": "Note the potential impact of developer alias fragmentation on C4 touch counts in threats to validity."
+    }
+  ]
+}

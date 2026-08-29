@@ -1,0 +1,13 @@
+{
+  "scientific_quality": {"score": 2, "evidence_ids": ["S4-C1", "S4-C2"], "reason": "Promising controlled comparisons are weakened by judge underspecification, graph-derived benchmark bias, absent ablations, and absent uncertainty analysis."},
+  "originality": {"score": 3, "evidence_ids": ["S2-C1", "S3-C2"], "reason": "The integration is useful but appears incremental relative to LightRAG, PPR, and HippoRAG."},
+  "quality_of_writing": {"score": 4, "evidence_ids": ["S1-C1", "S3-C2", "S4-C2"], "reason": "The paper is clear and well organized, with a few unsupported or overly strong formulations."},
+  "topical_suitability": {"score": 4, "reason": "Strong fit for an apparent NLP/IR/AI venue; venue scope was not provided."},
+  "completeness_of_references": {"score": 3, "evidence_ids": ["S2-C1", "S6-C1"], "reason": "Core RAG, graph-RAG, PPR, and BM25 work is cited, but coverage and differentiation are compact."},
+  "journal_publication": {"decision": "No", "reason": "The current empirical validation and reproducibility are not mature enough."},
+  "innovation_potential": {"score": 3, "reason": "Graph-aware routing and structured benchmarks have reasonable extension potential."},
+  "implementation_viability": {"score": 3, "evidence_ids": ["S4-C3"], "reason": "Implemented and measured, but high latency and missing operational details limit readiness."},
+  "personal_expertise": {"score": 4, "reason": "Strong AI reviewer familiarity with RAG, IR evaluation, knowledge graphs, and empirical methodology."},
+  "overall_recommendation_scale": ["Strong Reject", "Reject", "Borderline", "Accept", "Strong Accept"],
+  "overall_recommendation": {"decision": "Reject", "reason": "The central empirical signal is promising, but major evaluation and reproducibility gaps prevent a scientifically reliable acceptance decision."}
+}

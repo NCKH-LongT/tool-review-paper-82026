@@ -1,0 +1,15 @@
+{
+  "assessment": "Moderate and incremental",
+  "strengths": [
+    {"finding": "The paper adapts graph propagation to a concrete cross-course QA setting.", "evidence_ids": ["S3-C2", "S4-C1"]}
+  ],
+  "issues": [
+    {
+      "type": "Confirmed issue",
+      "severity": "medium",
+      "finding": "The manuscript does not isolate what is novel beyond combining established BFS propagation and PPR ideas.",
+      "evidence_ids": ["S2-C1", "S3-C2"],
+      "recommendation": "State the exact algorithmic difference from LightRAG and HippoRAG and add component-level evidence."
+    }
+  ]
+}
