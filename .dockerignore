@@ -1,0 +1,17 @@
+# Allowlist: credentials, manuscripts, database, outputs and .git never enter the build context.
+**
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!requirements-dev.txt
+!run.py
+!AGENTS.md
+!scientific_paper_review_agent_codex_prompt_v2_bilingual.md
+!app/
+!app/**
+!tests/
+!tests/**
+!scripts/
+!scripts/healthcheck.py
+**/__pycache__/**
+**/*.pyc

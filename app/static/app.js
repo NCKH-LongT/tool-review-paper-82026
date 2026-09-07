@@ -61,13 +61,15 @@ function toast(message, type = "success") {
 }
 
 async function showView(name) {
-  if (!['dashboard', 'papers', 'profile', 'wallet', 'admin'].includes(name)) name = 'dashboard';
+  if (!['dashboard', 'papers', 'formats', 'profile', 'wallet', 'admin'].includes(name)) name = 'dashboard';
   state.currentView = name;
   if (state.user) sessionStorage.setItem(`paperscope:view:${state.user.id}`, name);
   $$(".view").forEach(view => view.classList.toggle("active", view.id === `${name}-view`));
   $$(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === name));
-  $("#page-title").textContent = ({dashboard:'Tổng quan nghiên cứu', papers:'Thư viện bài báo', profile:'Hồ sơ & API key', wallet:'Ví credit', admin:'Quản trị hệ thống'})[name];
+  $("#page-title").textContent = ({dashboard:'Tổng quan nghiên cứu', papers:'Thư viện bài báo', formats:'Chuẩn định dạng', profile:'Hồ sơ & API key', wallet:'Ví credit', admin:'Quản trị hệ thống'})[name];
   $(".sidebar").classList.remove("open");
+  $('#mobile-menu').setAttribute('aria-expanded', 'false');
+  $('#nav-backdrop').classList.remove('open');
   if (name === "papers") await loadPapers().catch(error => toast(error.message, 'error'));
   if (window.loadAccountView) await window.loadAccountView(name);
 }
@@ -179,6 +181,7 @@ function renderPaperDetail(paper) {
       <button class="button button-primary" id="start-review" ${running || !state.reviewTypes.length ? "disabled" : ""}>${!state.reviewTypes.length ? 'Chưa có loại review khả dụng' : running ? "Đang review…" : latestCompleted ? "AI review lại" : "AI review"}</button>
     </div>
     <p class="strictness-note" id="strictness-note-${paper.id}"><strong>Balanced:</strong> ${strictnessDescription("balanced")}</p>
+    <section id="paper-format-panel" class="paper-format-panel"><p class="account-muted">Đang tải chuẩn định dạng…</p></section>
     <div class="panel-heading"><div><p class="eyebrow">REVIEW HISTORY</p><h3>Lịch sử đánh giá</h3></div></div>
     <div class="review-history">${history}</div>
     ${comparison}
@@ -198,6 +201,7 @@ function renderPaperDetail(paper) {
     $(`#strictness-note-${paper.id}`).innerHTML = `<strong>${escapeHtml(strictnessLabel(event.target.value))}:</strong> ${escapeHtml(strictnessDescription(event.target.value))}`;
   });
   $$('[data-view-review]').forEach(button => button.addEventListener("click", () => showReview(Number(button.dataset.viewReview))));
+  loadFormatPanel(paper.id);
 }
 
 async function openPaper(id) {
@@ -212,6 +216,7 @@ async function openPaper(id) {
 }
 
 function closeDrawer() {
+  clearTimeout(formatState.timer);
   $("#detail-drawer").classList.remove("open");
   $("#detail-drawer").setAttribute("aria-hidden", "true");
   $("#drawer-backdrop").classList.remove("open");
@@ -397,7 +402,15 @@ async function initialize() {
 
 $$('.nav-item').forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
 $$('[data-go-papers]').forEach(button => button.addEventListener("click", () => showView("papers")));
-$("#mobile-menu").addEventListener("click", () => $(".sidebar").classList.toggle("open"));
+function toggleMobileNav(open) {
+  $('.sidebar').classList.toggle('open', open);
+  $('#nav-backdrop').classList.toggle('open', open);
+  $('#mobile-menu').setAttribute('aria-expanded', String(open));
+  if (open) $('.sidebar .nav-item').focus();
+  else $('#mobile-menu').focus();
+}
+$('#mobile-menu').addEventListener('click', () => toggleMobileNav(!$('.sidebar').classList.contains('open')));
+$('#nav-backdrop').addEventListener('click', () => toggleMobileNav(false));
 $("#open-upload").addEventListener("click", openUpload);
 $$('[data-close-modal]').forEach(button => button.addEventListener("click", closeUpload));
 $("#upload-modal").addEventListener("click", event => { if (event.target === event.currentTarget) closeUpload(); });
@@ -412,4 +425,4 @@ dropzone.addEventListener("drop", event => { const input = $("#pdf-file"); input
 let searchTimer;
 $("#paper-search").addEventListener("input", event => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.search = event.target.value.trim(); loadPapers(); }, 250); });
 $$('#status-filters button').forEach(button => button.addEventListener("click", () => { $$('#status-filters button').forEach(item => item.classList.remove("active")); button.classList.add("active"); state.status = button.dataset.status; loadPapers(); }));
-document.addEventListener("keydown", event => { if (event.key === "Escape") { closeUpload(); closeDrawer(); } });
+document.addEventListener("keydown", event => { if (event.key === "Escape") { closeUpload(); closeDrawer(); if ($('.sidebar').classList.contains('open')) toggleMobileNav(false); } });

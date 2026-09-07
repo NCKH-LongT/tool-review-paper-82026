@@ -10,6 +10,7 @@ from typing import Any, Iterator
 from app.config import DB_PATH
 from app.accounts_db import AccountsMixin
 from app.review_types import ReviewTypesMixin
+from app.format_db import FormatMixin
 
 
 SCHEMA = """
@@ -57,7 +58,7 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-class Database(AccountsMixin, ReviewTypesMixin):
+class Database(AccountsMixin, ReviewTypesMixin, FormatMixin):
     def __init__(self, path: Path | str = DB_PATH) -> None:
         self.path = Path(path)
 
@@ -79,6 +80,7 @@ class Database(AccountsMixin, ReviewTypesMixin):
         self.initialize_accounts()
         self.initialize_review_types()
         self.migrate_credit_pricing()
+        self.initialize_formats()
 
     @staticmethod
     def _paper_dict(row: sqlite3.Row) -> dict[str, Any]:

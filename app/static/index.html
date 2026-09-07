@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Scientific paper review dashboard">
   <title>PaperScope — Review Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20260906-2">
+  <link rel="stylesheet" href="/static/styles.css?v=20260907-1">
+  <link rel="stylesheet" href="/static/studio.css?v=20260907-1">
 </head>
 <body>
   <section id="auth-loading" class="login-screen" role="status" aria-live="polite">
@@ -15,14 +16,14 @@
     <div class="login-card">
       <span class="brand-mark">P</span><p class="eyebrow">PAPERSCOPE / REVIEW STUDIO</p>
       <h1>Không gian nghiên cứu<br>của riêng bạn.</h1>
-      <p>Quản lý bài báo, review khoa học song ngữ và lưu kết quả trong thư viện cá nhân.</p>
+      <p>Quản lý bản thảo, review khoa học song ngữ và kiểm tra định dạng theo chuẩn của nơi bạn muốn xuất bản.</p>
       <div id="google-login"></div>
       <p id="login-status" role="status">Đang tải cấu hình đăng nhập…</p>
       <div class="login-features"><span>Thư viện riêng</span><span>Gemini key cá nhân</span><span>Ví credit & PayOS</span></div>
     </div>
   </section>
   <div class="app-shell hidden" hidden>
-    <aside class="sidebar">
+    <aside class="sidebar" id="workspace-nav">
       <a class="brand" href="#" aria-label="PaperScope home">
         <span class="brand-mark">P</span>
         <span><strong>PaperScope</strong><small>Review Studio</small></span>
@@ -36,6 +37,7 @@
           <span class="nav-icon">▤</span><span>Bài báo</span>
           <span class="nav-count" id="paper-nav-count">0</span>
         </button>
+        <button class="nav-item" data-view="formats"><span class="nav-icon">▧</span><span>Chuẩn định dạng</span></button>
       </nav>
 
       <nav class="main-nav account-nav" aria-label="Tài khoản">
@@ -58,7 +60,7 @@
 
     <main class="main-content">
       <header class="topbar">
-        <button class="mobile-menu" id="mobile-menu" aria-label="Mở menu">☰</button>
+        <button class="mobile-menu" id="mobile-menu" aria-label="Mở menu" aria-expanded="false" aria-controls="workspace-nav">☰</button>
         <div class="page-heading">
           <p class="eyebrow">WORKSPACE / SCIENTIFIC REVIEW</p>
           <h1 id="page-title">Tổng quan nghiên cứu</h1>
@@ -71,18 +73,15 @@
       <section class="view" id="profile-view"></section>
       <section class="view" id="wallet-view"></section>
       <section class="view" id="admin-view"></section>
+      <section class="view" id="formats-view"></section>
       <section class="view active" id="dashboard-view">
         <div class="hero-card">
           <div>
-            <p class="hero-kicker">REVIEW PIPELINE</p>
-            <h2>Từ bản thảo đến quyết định<br><em>có bằng chứng.</em></h2>
-            <p>Quản lý PDF, profile khoa học, đánh giá song ngữ và thống kê hội nghị trong một workspace.</p>
+            <p class="hero-kicker">YOUR RESEARCH, READY FOR REVIEW</p>
+            <h2>Bản thảo tốt hơn.<br><em>Sẵn sàng cho bước tiếp theo.</em></h2>
+            <p>Từ chất lượng nghiên cứu đến chuẩn trình bày. Mọi nhận xét, phiên bản và kết quả trong một không gian làm việc.</p>
           </div>
-          <div class="hero-orbit" aria-hidden="true">
-            <div class="orbit orbit-one"></div>
-            <div class="orbit orbit-two"></div>
-            <div class="orbit-core">AI</div>
-          </div>
+          <div class="hero-document" aria-hidden="true"><span>MANUSCRIPT / 01</span><div class="doc-title"></div><div class="doc-lines"></div><div class="doc-columns"><div></div><div></div></div><strong>✓ Evidence & format</strong></div>
         </div>
 
         <div class="metric-grid" id="metric-grid">
@@ -139,6 +138,8 @@
     </main>
   </div>
 
+  <button class="nav-backdrop" id="nav-backdrop" aria-label="Đóng menu" tabindex="-1"></button>
+
   <div class="drawer-backdrop" id="drawer-backdrop"></div>
   <aside class="detail-drawer" id="detail-drawer" aria-hidden="true">
     <div class="drawer-header">
@@ -174,8 +175,9 @@
   </div>
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
-  <script src="/static/app.js?v=20260906-2" defer></script>
-  <script src="/static/review-types.js?v=20260906-2" defer></script>
-  <script src="/static/accounts.js?v=20260906-2" defer></script>
+  <script src="/static/app.js?v=20260907-1" defer></script>
+  <script src="/static/review-types.js?v=20260907-1" defer></script>
+  <script src="/static/formats.js?v=20260907-1" defer></script>
+  <script src="/static/accounts.js?v=20260907-1" defer></script>
 </body>
 </html>

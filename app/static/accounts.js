@@ -237,6 +237,7 @@ async function loadWallet() {
 }
 
 async function renderAdmin() {
+  $('#admin-view').innerHTML = '<p class="account-muted" role="status">Đang tải cấu hình quản trị…</p>';
   const data = await api('/api/admin'), s = data.settings;
   const input = (name, label, type = 'text') => `<label>${label}<input name="${name}" type="${type}" value="${escapeHtml(s[name])}" required></label>`;
   const secret = (name, label) => `<label>${label}<input name="${name}" type="password" autocomplete="new-password" placeholder="${s[name + '_configured'] ? 'Đã cấu hình — để trống để giữ nguyên' : 'Chưa cấu hình'}"><span class="check-label"><input type="checkbox" name="clear_${name}"> Xóa key đã lưu</span></label>`;
@@ -302,6 +303,7 @@ window.loadAccountView = async name => {
     if (name === 'profile') await renderProfile();
     if (name === 'wallet') await renderWallet();
     if (name === 'admin') await renderAdmin();
+    if (name === 'formats') await renderFormatProfiles();
   } catch (error) { toast(error.message, 'error'); }
 };
 

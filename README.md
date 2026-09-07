@@ -2,6 +2,11 @@
 
 PaperScope quản lý thư viện bài báo riêng theo tài khoản Google, review khoa học song ngữ bằng Gemini và thanh toán credit qua PayOS.
 
+**Mới:** kiểm tra định dạng PDF với các cấu hình IEEE Conference A4 / US Letter, Springer LNCS; admin nạp template PDF, Word `.docx`, LaTeX `.tex` hoặc JSON quy tắc. Giao diện có mục **Chuẩn định dạng** và hỗ trợ desktop, tablet, điện thoại.
+
+- [Cấu hình, quản lý template và sử dụng kiểm tra định dạng](docs/format-checking.md)
+- [Cài đặt Linux, biến môi trường, Docker Compose và Jenkins](docs/deployment.md)
+
 ## Chức năng
 
 - **Đăng ký / đăng nhập Google:** lần đăng nhập đầu tự tạo tài khoản; quản lý tên, tổ chức và giới thiệu trong hồ sơ. Không cần mật khẩu riêng.
@@ -27,6 +32,8 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 ```
 
 Trên Linux / macOS, dùng `.venv/bin/python` thay cho `.venv/Scripts/python.exe`.
+
+Khi cập nhật mã nguồn, chạy lại `python -m pip install -r requirements.txt` trong môi trường `.venv` đang dùng để cài đủ các thư viện mới, rồi khởi động lại server.
 
 Mở **http://localhost:8000**, khớp chính xác với `APP_BASE_URL`. API docs ở `/docs`. Không ghi đè `.env` đang sử dụng; bổ sung các biến mới từ [.env.example](.env.example).
 

@@ -1,0 +1,40 @@
+name: paperscope
+services:
+  app:
+    image: ${PAPERSCOPE_IMAGE:-paperscope:local}
+    build:
+      context: .
+      target: runtime
+    init: true
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Always bind all container interfaces; host exposure is configured below.
+      REVIEW_APP_HOST: 0.0.0.0
+      REVIEW_APP_PORT: '8000'
+      REVIEW_APP_RELOAD: 'false'
+      REVIEW_DB_PATH: /app/data/review_agent.db
+    ports:
+      - '${PAPERSCOPE_BIND_IP:-127.0.0.1}:${PAPERSCOPE_PORT:-8000}:8000'
+    volumes:
+      - paperscope-data:/app/data
+      - paperscope-outputs:/app/outputs
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    mem_limit: 2g
+    cpus: 2
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+volumes:
+  paperscope-data:
+  paperscope-outputs:

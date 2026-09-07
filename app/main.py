@@ -19,6 +19,7 @@ from app.config import (
 )
 from app.db import Database
 from app.account_routes import account_router
+from app.format_routes import format_router
 from app.security import Security, app_origin, production
 from app.server_lock import server_lock
 from app.pdf_utils import extract_pdf
@@ -38,11 +39,13 @@ async def lifespan(_: FastAPI):
         if production() and urlparse(app_origin()).scheme != "https":
             raise RuntimeError("APP_BASE_URL phải dùng HTTPS trong production")
         database.recover_reviews()
+        database.recover_format_checks()
         yield
 
 
 app = FastAPI(title="PaperScope Review Studio", version="1.0.0", lifespan=lifespan)
 app.include_router(account_router(database, security))
+app.include_router(format_router(database, security))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -68,6 +71,8 @@ async def protect_requests(request: Request, call_next):
         limit = MAX_UPLOAD_BYTES + 1024 * 1024 if request.url.path == "/api/papers" else 65536
         if request.url.path.startswith('/api/admin/review-types'):
             limit = 1024 * 1024
+        if request.url.path == '/api/admin/format-profiles/import':
+            limit = 11 * 1024 * 1024
         if not length.isdigit() or int(length) > limit:
             return JSONResponse({"detail": "Yêu cầu vượt quá giới hạn dung lượng"}, status_code=413)
         if request.method not in {"GET", "HEAD", "OPTIONS"} and request.url.path != "/api/payments/payos/webhook":
