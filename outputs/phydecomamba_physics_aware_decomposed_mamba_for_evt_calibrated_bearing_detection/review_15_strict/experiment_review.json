@@ -1,0 +1,28 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "medium",
+      "finding": "Evaluation is restricted to a single bearing dataset (Paderborn University) and bearing IDs B08, B10, B17 overlap between training and testing splits.",
+      "evidence": "[Section 4.1, Page 9] 'Temporal online monitoring is evaluated rather than bearing-independent generalization; thus, bearings B08, B10, B17 overlap across cohorts (train: B02, B05, B08, B10, B11, B17; test: B01, B03, B04, B08, B10, B12, B17).'",
+      "recommendation": "Incorporate cross-bearing evaluation (unseen bearing IDs) and cross-dataset benchmarks (e.g., XJTU-SY, FEMTO) to evaluate domain shift and geometric generalizability."
+    },
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "low",
+      "finding": "The quantitative ablation study in Table 4 does not include an explicit ablation variant isolating the 8-dimensional physical-statistical head.",
+      "evidence": "[Section 5.3, Table 4, Page 12-13] Table 4 compares SimpleMamba, MambaDecomp, MambaDecomp+Patching, and Mamba+CNN+Patching, but does not provide a row/column disabling only the 8-Stats head.",
+      "recommendation": "Add a dedicated ablation row in Table 4 showing performance without the 8-Stats head to complement the discussion in Section 5.6."
+    },
+    {
+      "category": "experiment",
+      "classification": "Potential issue",
+      "severity": "low",
+      "finding": "Edge hardware profiling was simulated on an NVIDIA Tesla T4 server GPU rather than physical low-power microcontrollers or embedded boards.",
+      "evidence": "[Section 5.4, Page 13] 'Resource consumption and latency profiling were evaluated on an NVIDIA Tesla T4 GPU across batch sizes (BS) 64 and 1024. Although these benchmarks were performed on a server-grade GPU...'",
+      "recommendation": "Deploy and measure latency and memory on physical embedded targets like NVIDIA Jetson Nano/Orin or Raspberry Pi."
+    }
+  ]
+}

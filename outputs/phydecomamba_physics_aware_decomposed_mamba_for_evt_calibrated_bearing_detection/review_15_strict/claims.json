@@ -1,0 +1,24 @@
+{
+  "claims": [
+    {
+      "claim": "PhyDecoMamba achieves linear-time complexity and significant VRAM reduction over Transformer baselines.",
+      "evidence": "[Section 5.4, Table 5, Page 13] Peak inference VRAM is 215.9 MB for PhyDecoMamba vs. 1335.4 MB for PatchTST at BS=64 (83.8% reduction); operates at BS=1024 with 1.01 ms latency.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "The threshold calibration avoids future data leakage by fitting EVT-POT strictly on early healthy intervals.",
+      "evidence": "[Section 3.5, Page 7-8; Section 4.1, Page 9] Threshold parameters (t0, GPD fitting) are estimated exclusively on healthy validation data (5%-45% lifecycle) with healthy labels == 0.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "PhyDecoMamba achieves state-of-the-art anomaly detection performance under parameter parity.",
+      "evidence": "[Section 5.2, Table 3, Page 11-12] PhyDecoMamba achieves lowest Test MSE (4.2488 vs 4.2575 for PatchTST), while PatchTST achieves slightly higher POT F1 (76.49% vs 75.65%).",
+      "assessment": "Partially Supported"
+    },
+    {
+      "claim": "The 8-dimensional physical statistical head improves representation stability.",
+      "evidence": "[Section 5.6, Page 14-15] Sensitivity analysis indicates zero-out masking of shape factor and energy features increases MSE by up to +5.32%.",
+      "assessment": "Supported"
+    }
+  ]
+}

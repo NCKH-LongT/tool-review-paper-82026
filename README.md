@@ -1,97 +1,138 @@
 # PaperScope Review Studio
 
-WebUI cục bộ để quản lý và review bài báo khoa học theo `AGENTS.md` và đặc tả song ngữ của project.
+PaperScope quản lý thư viện bài báo riêng theo tài khoản Google, review khoa học song ngữ bằng Gemini và thanh toán credit qua PayOS.
 
 ## Chức năng
 
-- Tự động nhập các PDF trong thư mục project và ba báo cáo đã có trong `outputs/`.
-- Upload PDF tối đa 30 MB và trích xuất profile: tiêu đề, tác giả, abstract, keywords, số trang.
-- Lưu paper profile, lịch sử review, điểm số và trạng thái job trong SQLite.
-- Chạy AI review nền với `lenient`, `balanced` hoặc `strict`.
-- Lưu riêng từng lần review theo chế độ; có thể mở lại và so sánh điểm/recommendation giữa các lần chạy.
-- Khóa `Overall recommendation` vào đúng năm giá trị: `Strong Reject`, `Reject`, `Borderline`, `Accept`, `Strong Accept`.
-- Sinh báo cáo Anh–Việt và đủ chín artifact JSON/Markdown theo project agent.
-- Dashboard thống kê số bài, trạng thái, điểm trung bình và phân bố quyết định.
-- Xem PDF, profile, lịch sử và toàn bộ báo cáo ngay trong WebUI.
+- **Đăng ký / đăng nhập Google:** lần đăng nhập đầu tự tạo tài khoản; quản lý tên, tổ chức và giới thiệu trong hồ sơ. Không cần mật khẩu riêng.
+- **Thư viện riêng:** PDF, lịch sử review, báo cáo và dashboard chỉ truy cập được bởi chủ tài khoản, kể cả khi người truy cập khác là admin.
+- **Gemini cá nhân:** mở Google AI Studio để tạo key rồi lưu key mã hóa trong profile. Review dùng **3 credit PaperScope / lần**; chi phí / quota Gemini thuộc tài khoản Google của người dùng. PaperScope không phát hành API key Google.
+- **Gemini hệ thống:** **10 credit / lần review**; mặc định **10 credit = 1.000 VNĐ** (100đ / credit), nạp tối thiểu **10.000 VNĐ = 100 credit**. Mỗi lần review lại là một lần tính phí mới.
+- **PayOS:** tạo link thanh toán, lịch sử đơn nạp, đối soát, webhook có xác minh chữ ký, sổ biến động credit. Số tiền phải là bội số nguyên của giá credit.
+- **Admin:** quản lý giá credit, mức nạp tối thiểu, model / key Gemini, Google Client ID, CAPTCHA, PayOS, khóa / mở khóa và cấp quyền tài khoản, đối soát đơn. Thay đổi cấu hình và quyền được ghi nhật ký; giá mới không thay đổi số credit của đơn cũ.
+- **Chống spam:** Cloudflare Turnstile xác minh phía server cho đăng nhập, upload, review, nạp tiền; rate limit theo IP và tài khoản; tối đa 2 review đang xử lý / tài khoản.
+- **Review khoa học:** PDF tối đa 30 MB, ba mức `lenient / balanced / strict`, báo cáo Anh–Việt, so sánh các lần review và chín artifact theo quy tắc của project.
+- **Nhiều loại review:** admin thêm / sửa / bật tắt loại review bằng hướng dẫn Markdown. User chọn loại trước khi review; mỗi kết quả giữ phiên bản hướng dẫn đã sử dụng.
 
-## Cài đặt
+## Cài đặt trên Windows
 
-Yêu cầu Python 3.11 trở lên.
+Python 3.10 trở lên. Trong PowerShell:
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
+```powershell
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements-dev.txt
+# Chỉ sao chép nếu chưa có .env; giữ nguyên key hiện có khi nâng cấp.
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+.venv/Scripts/python.exe run.py
 ```
 
-Nếu project đã được cài trước khi chuyển sang Gemini Interactions API mới, nâng cấp SDK:
+Trên Linux / macOS, dùng `.venv/bin/python` thay cho `.venv/Scripts/python.exe`.
 
-```bash
-python -m pip install --upgrade "google-genai>=2.0,<3"
+Mở **http://localhost:8000**, khớp chính xác với `APP_BASE_URL`. API docs ở `/docs`. Không ghi đè `.env` đang sử dụng; bổ sung các biến mới từ [.env.example](.env.example).
+
+Trang chủ chuyển về hostname được cấu hình trong `APP_BASE_URL` để không đổi miền cookie giữa `127.0.0.1` và `localhost` khi quay lại từ PayOS. Lần tải trang hiển thị trạng thái chờ xác thực; chỉ hiện login khi máy chủ xác nhận chưa đăng nhập. F5 khôi phục mục đang mở theo từng tài khoản; PayOS quay lại trực tiếp Ví credit.
+
+## Quản lý loại review
+
+1. Trong **Quản trị → Loại review**, chọn **Thêm loại review**.
+2. Điền tên / mô tả và nhập hướng dẫn, hoặc chọn file `.md` UTF-8 tối đa 128 KB. File có thể mô tả tiêu chí, cấu trúc báo cáo, thang điểm và ngôn ngữ riêng.
+3. Bấm **Tạo loại review**. Loại đang bật xuất hiện trong danh sách lựa chọn trên bài báo của user.
+4. Chọn một loại đã có để sửa nội dung, tải lại `.md`, hoặc bỏ chọn “Cho phép người dùng chọn” và lưu để tắt.
+
+**Review hội nghị** (ID 1) được tạo một lần từ đặc tả hiện tại; giữ cấu trúc điểm, khuyến nghị và bản Anh–Việt. Những loại thêm mới trả về báo cáo Markdown theo mẫu riêng, không áp đặt phiếu hội nghị. Thống kê điểm / khuyến nghị và bảng so sánh điểm chỉ sử dụng review hội nghị; tổng số bài đã review bao gồm tất cả loại.
+
+Mỗi lần nhận review chụp lại tên loại, phiên bản, nội dung hướng dẫn, định dạng báo cáo và phí. Sửa hoặc tắt loại review không làm thay đổi job đã nhận / báo cáo cũ. Bản chụp nằm trong database và các artifact `review_template.md`, `review_metadata.json`; báo cáo tùy chỉnh nằm ở `final_review.md`. Báo cáo hội nghị giữ các artifact song ngữ cũ.
+
+## Cấu hình đăng nhập và admin
+
+1. Tạo OAuth Client ID loại **Web application** trong Google Cloud, cấu hình consent screen, thêm người thử nghiệm nếu ứng dụng còn ở chế độ testing.
+2. Authorized JavaScript origins phải chứa `APP_BASE_URL`, ví dụ `http://localhost:8000` hoặc `https://paperscope.example.com`. Ứng dụng dùng Google Identity Services popup + ID token; không dùng OAuth client secret hay redirect callback của ứng dụng.
+3. Đặt `GOOGLE_CLIENT_ID` trong `.env`.
+4. **Trước lần đăng nhập đầu của admin**, thêm email Gmail / Google Workspace vào `ADMIN_EMAILS` (nhiều email phân tách bằng dấu phẩy). Với Google account dùng miền email khác, dùng Google subject ID tin cậy trong `ADMIN_GOOGLE_SUBS`.
+5. Khi đã có admin, cấp / thu quyền tài khoản khác trong **Quản trị**. Thay `ADMIN_EMAILS` không tự nâng quyền một tài khoản đã tồn tại. Không tự cấp admin cho tài khoản đầu tiên bất kỳ.
+
+Google token được kiểm tra chữ ký, audience, issuer, hạn dùng, email verified và nonce dùng một lần. Phiên đăng nhập kéo dài 7 ngày, lưu cookie HttpOnly; các yêu cầu ghi cần CSRF token. Xem [hướng dẫn xác minh ID token của Google](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+
+## CAPTCHA
+
+- Tạo widget Cloudflare Turnstile, cho phép hostname của `APP_BASE_URL`.
+- Mặc định `CAPTCHA_ENABLED=false`: không tải widget và không gọi Turnstile; đăng nhập, upload, review và nạp credit không cần token CAPTCHA. Rate limit vẫn hoạt động.
+- Khi muốn bật, điền `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` rồi đặt `CAPTCHA_ENABLED=true`, hoặc bật trong trang quản trị.
+- Nếu đã bật nhưng thiếu key thì các thao tác yêu cầu CAPTCHA bị chặn. Kiểm tra cả `success`, `action`, `hostname` từ Siteverify; token hết hạn / dùng lại không được chấp nhận.
+- Site key đưa ra trình duyệt; secret key chỉ ở server. Xem [Turnstile server-side validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
+
+## PayOS
+
+1. Tạo kênh thanh toán trên PayOS, điền `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`.
+2. Đặt `APP_BASE_URL` thành URL HTTPS công khai của PaperScope.
+3. Trên PayOS, cấu hình webhook tới **`https://your-domain/api/payments/payos/webhook`**. Webhook cần truy cập được từ Internet. Payload kiểm tra có chữ ký hợp lệ nhưng không khớp đơn nội bộ chỉ được xác nhận, không cộng tiền.
+4. User mở **Ví credit**, nhập số tiền, bấm tạo link và chuyển sang trang PayOS thanh toán.
+5. Khi quay lại, server đối soát với PayOS; tham số URL do trình duyệt gửi không được dùng để cộng credit. Có thể bấm **Kiểm tra** trong lịch sử khi webhook chưa đến.
+
+Webhook phải có chữ ký hợp lệ, mã giao dịch thành công, tiền tệ VND, mã đơn / số tiền / payment link khớp. Cộng credit và ghi sổ nằm trong một transaction; webhook lặp không cộng thêm. Đối soát qua API chỉ nhận thanh toán đủ tiền, không còn số dư phải trả. Quy đổi credit được chốt lúc tạo đơn.
+
+Timeout tạo link được giữ lại dưới trạng thái `creating` để tránh mất một giao dịch đã tạo bên PayOS. Kiểm tra đơn trước khi tạo đơn mới; admin có nút đối soát. Không cho đổi thông tin kênh PayOS khi còn đơn `creating/pending`. Không gửi thanh toán thật trong bộ kiểm thử.
+
+Tích hợp dùng [PayOS Python SDK](https://payos.vn/docs/sdks/back-end/python/) và [PayOS API](https://payos.vn/docs/api/). Việc đăng ký kênh, xác nhận webhook và kiểm thử thanh toán thật cần thực hiện với tài khoản PayOS của người vận hành.
+
+## Gemini và lưu key
+
+`GEMINI_API_KEY` là key hệ thống; `GEMINI_MODEL` là model cho cả hai cách review. Giữ model hiện có hoặc chọn model Gemini Interactions khả dụng trong project Google của bạn. Các request của user dùng key truyền trực tiếp vào provider, không thay biến môi trường toàn cục. Luồng web dùng Gemini; provider OpenAI cũ còn trong mã nguồn để dùng riêng.
+
+Key cá nhân và secret cấu hình trong SQLite được mã hóa Fernet. Admin chỉ thấy trạng thái đã cấu hình; để trống ô secret khi lưu nghĩa là giữ key hiện tại, checkbox xóa sẽ xóa key. Cấu hình đã lưu trong trang quản trị ưu tiên hơn `.env`, kể cả giá trị đã xóa; `APP_BASE_URL`, `APP_ENV`, khóa mã hóa và bootstrap admin chỉ quản lý qua môi trường triển khai.
+
+Sinh khóa mã hóa cho production bằng:
+
+```powershell
+.venv/Scripts/python.exe -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Điền Gemini API key trong `.env`:
+Đặt kết quả vào `APP_ENCRYPTION_KEY` và `APP_ENV=production`; dùng HTTPS cho `APP_BASE_URL` để cookie được đặt `Secure`. Không đưa khóa này vào Git. Local development tự tạo `data/.encryption-key` nếu chưa cấu hình. **Sao lưu và giữ khóa đang dùng cùng bản sao database**; khi chuyển local sang production, dùng chính khóa cũ để giải mã dữ liệu đã lưu. Không thay khóa tùy ý khi còn dữ liệu mã hóa.
 
-```dotenv
-AI_PROVIDER=gemini
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-3.7-flash
-```
+## Tính phí và vận hành
 
-Không có API key, WebUI vẫn dùng được để upload, quản lý và xem các review cũ; nút AI Review sẽ trả về lỗi cấu hình rõ ràng.
+- Khi nhận review: kiểm tra quyền sở hữu và loại review đang bật, chống trùng job, kiểm tra credit, trừ **10 credit với key hệ thống / 3 credit với key cá nhân** và tạo job trong cùng transaction SQLite.
+- Review hoàn tất giữ khoản trừ. Review lỗi hoặc job gián đoạn khi máy chủ khởi động lại được đánh dấu thất bại và hoàn đúng khoản đã trừ một lần, kể cả key cá nhân.
+- Frontend gắn UUID cho yêu cầu review và nạp tiền. Retry cùng UUID không tạo thêm khoản trừ / đơn nạp; UUID review được lưu cả khi job đã hoàn tất.
+- **Chạy một API worker cho mỗi database**, không dùng nhiều replica chia sẻ database này. Khóa tiến trình ngăn worker thứ hai chạy nhầm quy trình phục hồi. Tắt `REVIEW_APP_RELOAD` khi vận hành thực tế. Kiến trúc hiện dùng tác vụ nền trong tiến trình, chưa có hàng đợi worker phân tán.
+- Chạy sau reverse proxy HTTPS, đặt giới hạn request body khoảng 31 MB. Backend cũng kiểm tra tổng dung lượng, gồm request chunked. Chỉ tin forwarded headers từ reverse proxy được chỉ định, ví dụ `uvicorn app.main:app --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1`; không dùng `*` trên server có thể truy cập trực tiếp.
+- Rate limit lưu trong SQLite nên không mất khi reload. Không lấy IP từ header tùy ý do client gửi.
+- Ví hiển thị 100 đơn / biến động gần nhất; trang admin hiển thị 200 tài khoản / đơn gần nhất và 100 thay đổi cấu hình gần nhất. Dữ liệu đầy đủ vẫn lưu trong database.
 
-Nếu cần quay lại OpenAI, đổi cấu hình thành:
+## Nâng cấp dữ liệu cũ
 
-```dotenv
-AI_PROVIDER=openai
-OPENAI_API_KEY=your_openai_api_key_here
-OPENAI_MODEL=gpt-5.5
-```
+Nâng cấp sang đơn vị credit mới chạy đúng một lần, có ghi nhận tại `app_migrations.credit_unit_v2`: giữ giá trị tiền bằng cách nhân số dư, biến động credit, số credit của đơn cũ và phí review cũ với `giá credit cũ / 100`. Với cấu hình cũ mặc định, **1 credit cũ → 50 credit mới**; đơn 50.000đ / 10 credit cũ trở thành 500 credit mới. Số tiền VNĐ và trạng thái thanh toán không thay đổi; webhook đến muộn và hoàn phí review cũ vẫn dùng snapshot đã quy đổi. Giá nạp được đặt thành 100đ / credit và mức nạp tối thiểu 10.000đ; thay đổi sau đó qua admin được giữ khi khởi động lại.
 
-## Chạy ứng dụng
+Nếu giá credit cũ không chia hết cho 100đ, ứng dụng yêu cầu đối soát quy đổi thay vì tự làm tròn tiền. Sao lưu database trước khi nâng cấp bản có số dư thật.
 
-```bash
-source .venv/bin/activate
-python run.py
-```
+Schema được bổ sung tự động, không xóa bài báo hoặc review cũ. Các bài chưa có chủ sở hữu không hiển thị với người dùng. Admin dùng **Nhận vào thư viện của tôi** để gán các bài cũ; thao tác ghi nhật ký. Không tự nhập toàn bộ thư mục `outputs/` khi server khởi động để tránh gán nhầm báo cáo của tài khoản khác.
 
-Mở [http://127.0.0.1:8000](http://127.0.0.1:8000).
-
-API documentation có tại [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
-
-## Luồng sử dụng
-
-1. Chọn **Upload bài báo** và tải PDF lên.
-2. Mở paper card để kiểm tra profile tự động.
-3. Chọn strictness, sau đó bấm **AI review**.
-4. WebUI theo dõi job nền và cập nhật khi hoàn tất.
-5. Mở báo cáo trong lịch sử review hoặc so sánh các chế độ ngay trên paper profile.
-6. Artifact của mỗi lần chạy nằm tại `outputs/<paper_slug>/review_<id>_<strictness>/` nên không bị ghi đè.
-
-## Dữ liệu
-
-- SQLite: `data/review_agent.db`
-- PDF upload: `data/uploads/`
-- Review artifacts: `outputs/<paper_slug>/`
-
-Database và PDF upload được bỏ qua bởi Git. Các PDF đã có ở thư mục gốc không bị sao chép hoặc thay đổi.
-
-## AI review
-
-Backend mặc định dùng Gemini Interactions API qua SDK `google-genai` với Structured Outputs. OpenAI Responses API vẫn được giữ như provider tùy chọn. Toàn văn PDF được trích xuất cục bộ rồi gửi cùng project instructions tới model đã cấu hình. Không upload bài báo nhạy cảm nếu chính sách dữ liệu của bạn không cho phép gửi nội dung tới nhà cung cấp AI.
-
-Các review được kiểm tra trước khi lưu:
-
-- Mọi điểm số nằm trong 1–5.
-- Recommendation thuộc đúng năm nhãn hợp lệ.
-- Số lượng strengths/changes Anh–Việt khớp nhau.
-- `review_scores.json` được tạo từ cùng structured result dùng để render Markdown.
+Trước khi nâng cấp bản đang chạy, dừng server và sao lưu database, file PDF, artifact, khóa mã hóa. Việc khởi động lại sẽ hoàn credit cho review đang gián đoạn; người dùng cần chạy lại review đó.
 
 ## Kiểm thử
 
-```bash
-source .venv/bin/activate
-pip install -r requirements-dev.txt
-python -m pytest -q
+```powershell
+.venv/Scripts/python.exe -m pytest -q
+node --check app/static/app.js
+node --check app/static/accounts.js
 ```
+
+Bộ kiểm thử sử dụng database tạm, Google / Turnstile / API thanh toán giả lập; kiểm tra chữ ký webhook qua PayOS SDK thật với khóa test, chống trùng và số dư khi chạy đồng thời. Không gọi Gemini tính phí, đăng nhập Google thật hay chuyển khoản thật. Cần kiểm thử cuối với thông tin tích hợp thật trên tên miền triển khai.
+
+Kiểm thử giao diện tùy chọn (Chromium, desktop và mobile; request chuyển vào server test dùng database tạm):
+
+```powershell
+.venv/Scripts/python.exe -m pip install playwright
+.venv/Scripts/python.exe -m playwright install chromium
+$env:PAPERSCOPE_BROWSER_TEST='1'
+.venv/Scripts/python.exe -m pytest -q
+```
+
+## Vị trí dữ liệu
+
+- SQLite: `data/review_agent.db` (đổi bằng `REVIEW_DB_PATH`).
+- PDF upload: `data/uploads/`.
+- Artifact: `outputs/<paper_slug>/review_<id>_<strictness>/`.
+- Khóa local: `data/.encryption-key` (không dùng khi đã có `APP_ENCRYPTION_KEY`).
+
+Chỉ public thư mục `app/static/`; không public trực tiếp `data/` hoặc `outputs/`. API đọc PDF / báo cáo luôn yêu cầu phiên và chủ sở hữu. Toàn văn bản thảo được gửi tới Gemini khi người dùng chạy review.

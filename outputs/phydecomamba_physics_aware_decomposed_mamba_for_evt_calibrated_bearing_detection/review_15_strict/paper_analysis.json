@@ -1,0 +1,28 @@
+{
+  "title": "PhyDecoMamba: Physics-Aware Decomposed Mamba for EVT-Calibrated Bearing Detection",
+  "authors": "Long Truong, Binh Thuan Truong, Hung Lam Ly, and Phu Le Nguyen",
+  "paper_type": "Deep Learning / Prognostics and Health Management (PHM) / IoT / Industrial Anomaly Detection",
+  "research_problem": "Unsupervised vibration-based bearing anomaly detection facing non-stationary signal dynamics, quadratic memory bottlenecks of attention architectures on resource-constrained edge hardware, uninterpretable latent representations, and threshold calibration data leakage.",
+  "research_gap": "Existing deep learning diagnostic networks decouple sequence forecasting from threshold calibration, treat models as black boxes without physical-mechanical grounding, suffer from quadratic O(N^2) memory scaling, and frequently induce future data leakage during validation threshold tuning.",
+  "contributions": [
+    "Lightweight forecasting architecture combining learnable recursive EMA series decomposition with a linear-complexity O(N) channel-independent Mamba selective state space backbone under strict parameter parity (~338k parameters).",
+    "Latent space physics reinforcement via an eight-dimensional physical-statistical descriptor head computed from the raw lookback window to bridge data-driven representations with explicit mechanical indicators.",
+    "Leakage-free threshold calibration workflow leveraging Extreme Value Theory (EVT) and Peak Over Threshold (POT) derived strictly from early-stage healthy operating intervals."
+  ],
+  "datasets": [
+    "Paderborn University (UPB) ball bearing run-to-failure dataset (61806-2RS, 64 kHz / 128 kHz decimated to 12.8 kHz; bearings B01, B02, B03, B04, B05, B08, B10, B11, B12, B17)"
+  ],
+  "baselines": [
+    "LSTM",
+    "SimpleMamba",
+    "PatchTST"
+  ],
+  "metrics": [
+    "F1-Score (POT and Robust)",
+    "False Alarm Rate (FAR)",
+    "Validation / Test Mean Squared Error (MSE)",
+    "Validation / Test Mean Absolute Error (MAE)",
+    "Peak VRAM Footprint (MB)",
+    "Inference Latency (ms/sample)"
+  ]
+}

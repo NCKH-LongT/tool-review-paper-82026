@@ -5,10 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Scientific paper review dashboard">
   <title>PaperScope — Review Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20260829-2">
+  <link rel="stylesheet" href="/static/styles.css?v=20260906-2">
 </head>
 <body>
-  <div class="app-shell">
+  <section id="auth-loading" class="login-screen" role="status" aria-live="polite">
+    <div class="auth-loading-card"><span class="brand-mark">P</span><p id="auth-loading-message">Đang mở PaperScope…</p><button id="retry-bootstrap" class="button button-ghost hidden">Thử lại</button></div>
+  </section>
+  <section id="login-screen" class="login-screen hidden" hidden>
+    <div class="login-card">
+      <span class="brand-mark">P</span><p class="eyebrow">PAPERSCOPE / REVIEW STUDIO</p>
+      <h1>Không gian nghiên cứu<br>của riêng bạn.</h1>
+      <p>Quản lý bài báo, review khoa học song ngữ và lưu kết quả trong thư viện cá nhân.</p>
+      <div id="google-login"></div>
+      <p id="login-status" role="status">Đang tải cấu hình đăng nhập…</p>
+      <div class="login-features"><span>Thư viện riêng</span><span>Gemini key cá nhân</span><span>Ví credit & PayOS</span></div>
+    </div>
+  </section>
+  <div class="app-shell hidden" hidden>
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="PaperScope home">
         <span class="brand-mark">P</span>
@@ -24,6 +37,13 @@
           <span class="nav-count" id="paper-nav-count">0</span>
         </button>
       </nav>
+
+      <nav class="main-nav account-nav" aria-label="Tài khoản">
+        <button class="nav-item" data-view="profile"><span class="nav-icon">◎</span><span>Hồ sơ & API key</span></button>
+        <button class="nav-item" data-view="wallet"><span class="nav-icon">◈</span><span>Ví credit</span><span class="nav-count" id="account-credit">0 credit</span></button>
+        <button class="nav-item hidden" id="admin-nav" data-view="admin"><span class="nav-icon">⚙</span><span>Quản trị</span></button>
+      </nav>
+      <div class="sidebar-account"><strong id="account-name"></strong><button id="logout" type="button">Đăng xuất</button></div>
 
       <div class="sidebar-note">
         <span class="pulse-dot" id="ai-dot"></span>
@@ -48,6 +68,9 @@
         </button>
       </header>
 
+      <section class="view" id="profile-view"></section>
+      <section class="view" id="wallet-view"></section>
+      <section class="view" id="admin-view"></section>
       <section class="view active" id="dashboard-view">
         <div class="hero-card">
           <div>
@@ -72,7 +95,7 @@
         <div class="dashboard-grid">
           <article class="panel score-panel">
             <div class="panel-heading">
-              <div><p class="eyebrow">SCORE PROFILE</p><h3>Điểm trung bình</h3></div>
+              <div><p class="eyebrow">REVIEW HỘI NGHỊ</p><h3>Điểm trung bình</h3></div>
               <span class="panel-badge">1–5</span>
             </div>
             <div id="score-bars" class="score-bars"></div>
@@ -151,6 +174,8 @@
   </div>
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
-  <script src="/static/app.js?v=20260829-2" defer></script>
+  <script src="/static/app.js?v=20260906-2" defer></script>
+  <script src="/static/review-types.js?v=20260906-2" defer></script>
+  <script src="/static/accounts.js?v=20260906-2" defer></script>
 </body>
 </html>

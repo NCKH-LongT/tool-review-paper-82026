@@ -1,0 +1,115 @@
+{
+  "strictness": "strict",
+  "review_id": 15,
+  "criteria": {
+    "scientific_quality": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 3.1-3.5, Page 4-8; Section 4.1-4.3, Page 8-10; Section 5.2, Table 3, Page 11-12] The paper formulates an unsupervised forecasting-based anomaly detection problem, introduces an end-to-end learnable EMA decomposition (lambda ≈ 0.03), and enforces strict parameter parity (~338k parameters) across all baselines (LSTM, PatchTST, SimpleMamba). Threshold calibration strictly utilizes early-stage healthy data (5%-45% lifecycle) via EVT-POT, avoiding future test-set leakage. Results are averaged across 5 independent runs.",
+        "vi": "[Mục 3.1-3.5, Trang 4-8; Mục 4.1-4.3, Trang 8-10; Mục 5.2, Bảng 3, Trang 11-12] Bài báo xây dựng bài toán phát hiện bất thường không giám sát dựa trên dự báo, áp dụng phân rã chuỗi EMA khả học (lambda ≈ 0.03) và tuân thủ giao thức đồng nhất ngân sách tham số (~338k tham số) cho tất cả baseline (LSTM, PatchTST, SimpleMamba). Hiệu chuẩn ngưỡng được thực hiện chặt chẽ trên dữ liệu khỏe mạnh giai đoạn đầu (5%-45% vòng đời) bằng EVT-POT nhằm triệt tiêu rò rỉ dữ liệu tương lai. Kết quả được tính trung bình qua 5 lần chạy độc lập."
+      },
+      "explanation": {
+        "en": "The methodological and experimental design is scientifically rigorous. Parameter budgeting ensures fair baseline comparisons, and the leakage-free POT calibration is mathematically grounded. However, evaluation is restricted to a single experimental benchmark (Paderborn dataset) and bearings B08, B10, B17 overlap temporally between train and test splits, limiting validation to temporal online monitoring rather than cross-bearing generalization.",
+        "vi": "Thiết kế phương pháp luận và thực nghiệm rất chặt chẽ. Việc đồng nhất ngân sách tham số đảm bảo so sánh công bằng và quy trình hiệu chuẩn ngưỡng POT phi rò rỉ có cơ sở toán học vững chắc. Tuy nhiên, đánh giá chỉ giới hạn trên một tập dữ liệu (Paderborn) và các vòng bi B08, B10, B17 bị trùng lặp giữa tập huấn luyện và kiểm thử theo phân chia thời gian, chỉ đánh giá được giám sát trực tuyến theo thời gian thay vì khả năng tổng quát hóa trên vòng bi độc lập."
+      }
+    },
+    "originality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 1-2, Page 2-4; Section 3.2-3.4, Page 5-7] The work synthesizes existing building blocks: Mamba selective state space models (Gu & Dao, 2024), recursive EMA series decomposition, an 8-dimensional time-domain vibration statistical head (Liu et al., 2018), and POT-based EVT thresholding (Yu et al., 2022).",
+        "vi": "[Mục 1-2, Trang 2-4; Mục 3.2-3.4, Trang 5-7] Công trình tổng hợp các khối thành phần kỹ thuật đã có: mô hình không gian trạng thái chọn lọc Mamba (Gu & Dao, 2024), phân rã chuỗi thời gian đệ quy EMA, đầu thống kê dao động 8 chiều miền thời gian (Liu et al., 2018), và hiệu chuẩn ngưỡng EVT dựa trên POT (Yu et al., 2022)."
+      },
+      "explanation": {
+        "en": "While the core components (Mamba SSM, EMA decomposition, EVT-POT, 8 standard vibration features) are established techniques, their specific integration into an end-to-end physics-guided, linear-complexity forecasting and leakage-free calibration framework for bearing anomaly detection represents a solid, technically competent incremental synthesis.",
+        "vi": "Mặc dù các khối thành phần cốt lõi (Mamba SSM, phân rã EMA, EVT-POT, 8 đặc trưng thống kê dao động tiêu chuẩn) là các kỹ thuật đã được công bố, việc tích hợp đồng bộ chúng thành một khung dự báo có hướng dẫn vật lý với độ phức tạp tuyến tính và quy trình hiệu chuẩn phi rò rỉ thể hiện sự đổi mới cải tiến vững chắc và có giá trị kỹ thuật rõ ràng."
+      }
+    },
+    "quality_of_writing": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 1-6, Pages 1-16; Figures 1-5; Tables 1-5] The manuscript is logically structured, clearly written, and provides thorough mathematical formulations for the decomposition, Mamba scanning, statistical feature matrix, and POT derivations. Figures and tables are informative and well referenced.",
+        "vi": "[Mục 1-6, Trang 1-16; Hình 1-5; Bảng 1-5] Bản thảo có cấu trúc mạch lạc, văn phong rõ ràng, cung cấp công thức toán học đầy đủ cho phân rã chuỗi, cơ chế quét Mamba, ma trận đặc trưng thống kê và suy diễn toán học của POT. Các hình vẽ và bảng biểu trực quan, rõ ràng và được trích dẫn nhất quán."
+      },
+      "explanation": {
+        "en": "The presentation is clear and accessible. Minor improvements could include expanding the ablation table (Table 4) to explicitly isolate the statistical head's contribution alongside patching and CNN layers, rather than reporting its impact solely in the discussion text.",
+        "vi": "Chất lượng trình bày tốt và dễ theo dõi. Điểm có thể cải thiện là mở rộng bảng phân tích thành phần (Bảng 4) để định lượng rõ ràng đóng góp riêng lẻ của đầu thống kê vật lý thay vì chỉ đề cập tác động của nó trong phần thảo luận."
+      }
+    },
+    "topical_suitability": {
+      "score": 5,
+      "evidence": {
+        "en": "[Title, Abstract, Section 1, Page 1-3] The manuscript focuses on vibration signal processing, selective state space models, and edge-friendly anomaly detection for industrial equipment reliability.",
+        "vi": "[Tiêu đề, Tóm tắt, Mục 1, Trang 1-3] Bài báo tập trung vào xử lý tín hiệu dao động, mô hình không gian trạng thái chọn lọc và phát hiện bất thường thời gian thực cho độ tin cậy thiết bị công nghiệp."
+      },
+      "explanation": {
+        "en": "The topic is an excellent fit for AI, machine learning, PHM, IoT, and industrial informatics venues focusing on edge computing, time-series forecasting, and structural health monitoring.",
+        "vi": "Chủ đề hoàn toàn phù hợp với các hội nghị/tạp chí về AI, máy học, PHM, IoT và tin học công nghiệp tập trung vào tính toán biên, dự báo chuỗi thời gian và giám sát sức khỏe kết cấu."
+      }
+    },
+    "completeness_of_references": {
+      "score": 4,
+      "evidence": {
+        "en": "[References 1-21, Pages 16-17] The paper cites 21 relevant and recent references spanning foundational Transformer/Mamba architectures (ICLR, COLM), PHM Mamba adaptations (2024-2026), classical reconstruction anomaly detection baselines (KDD, VLDB), and vibration statistical features (TIM).",
+        "vi": "[Tài liệu tham khảo 1-21, Trang 16-17] Bài báo trích dẫn 21 tài liệu cập nhật từ các kiến trúc Transformer/Mamba nền tảng (ICLR, COLM), các biến thể Mamba trong PHM (2024-2026), các mô hình phát hiện bất thường dựa trên tái tạo (KDD, VLDB), đến đặc trưng thống kê dao động (TIM)."
+      },
+      "explanation": {
+        "en": "The literature review is relevant and well-curated. Coverage could be made even more comprehensive by citing additional industrial benchmark datasets (e.g., XJTU-SY, FEMTO/PRONOSTIA) and cross-domain industrial PHM validation literature.",
+        "vi": "Danh mục tài liệu tham khảo có chất lượng tốt và bám sát chủ đề. Có thể bổ sung thêm các trích dẫn liên quan đến các tập dữ liệu chuẩn công nghiệp khác (như XJTU-SY, FEMTO/PRONOSTIA) và các nghiên cứu tổng quát hóa liên miền trong PHM."
+      }
+    },
+    "innovation_potential": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 3.1-3.4, Page 4-7; Section 5.4, Table 5, Page 13-14] Linear-time O(N) sequence modeling paired with explicit mechanical statistical features and dynamic EVT boundaries provides a practical blueprint for memory-bounded industrial edge deployments.",
+        "vi": "[Mục 3.1-3.4, Trang 4-7; Mục 5.4, Bảng 5, Trang 13-14] Mô hình tuần tự thời gian tuyến tính O(N) kết hợp với các đặc trưng thống kê cơ khí tường minh và ngưỡng động EVT cung cấp giải pháp thiết thực cho triển khai trên thiết bị biên công nghiệp bị giới hạn bộ nhớ."
+      },
+      "explanation": {
+        "en": "The proposed fusion of selective state space representations with physical vibration descriptors has strong transferability to other rotary machinery monitoring tasks (e.g., wind turbines, gearboxes, pumps) where memory constraints and physical interpretability are paramount.",
+        "vi": "Ý tưởng kết hợp biểu diễn không gian trạng thái chọn lọc với các bộ mô tả dao động vật lý có tiềm năng ứng dụng cao cho nhiều bài toán giám sát máy móc quay khác (như tuabin gió, hộp số, máy bơm) vốn yêu cầu tối ưu bộ nhớ và tính diễn giải vật lý."
+      }
+    },
+    "implementation_viability": {
+      "score": 5,
+      "evidence": {
+        "en": "[Section 4.3, Page 10; Section 5.4, Table 5, Page 13-14] The model uses ~338k parameters, achieves 215.9 MB peak inference VRAM at batch size 64 (1.01 ms latency at batch size 1024), and the authors provide a public GitHub repository link (https://github.com/sunbv56/mamba-forecast-ad).",
+        "vi": "[Mục 4.3, Trang 10; Mục 5.4, Bảng 5, Trang 13-14] Mô hình chỉ sử dụng ~338k tham số, đạt mức tiêu thụ VRAM suy luận 215.9 MB ở batch size 64 (độ trễ 1.01 ms ở batch size 1024), và tác giả cung cấp mã nguồn công khai tại GitHub (https://github.com/sunbv56/mamba-forecast-ad)."
+      },
+      "explanation": {
+        "en": "The low memory footprint, sub-millisecond per-sample execution times, and open-source implementation make the system immediately viable and practical for resource-constrained edge computing environments.",
+        "vi": "Dung lượng bộ nhớ nhỏ, thời gian xử lý dưới mili-giây trên mỗi mẫu và mã nguồn mở giúp phương pháp có tính khả thi và sẵn sàng triển khai thực tế trên các môi trường biên giới hạn phần cứng."
+      }
+    },
+    "personal_expertise": {
+      "score": 5,
+      "evidence": {
+        "en": "High domain familiarity with deep sequence modeling, selective state space models (Mamba), time-series anomaly detection, Extreme Value Theory (EVT-POT), and vibration diagnostics in PHM.",
+        "vi": "Mức độ am hiểu chuyên sâu về mô hình hóa chuỗi sâu, mô hình không gian trạng thái chọn lọc (Mamba), phát hiện bất thường chuỗi thời gian, Lý thuyết Giá trị Cực hạn (EVT-POT) và chẩn đoán dao động trong PHM."
+      },
+      "explanation": {
+        "en": "This score represents AI reviewer domain familiarity and assessment confidence rather than fabricated human professional experience.",
+        "vi": "Điểm này thể hiện mức độ am hiểu miền kiến thức và độ tự tin của AI reviewer khi đánh giá bài báo, không phải kinh nghiệm nghề nghiệp cá nhân của con người."
+      }
+    }
+  },
+  "journal_publication": {
+    "decision": "No",
+    "explanation": {
+      "en": "While the paper is well-executed for a conference presentation, journal publication requires extending empirical validation to multiple benchmark datasets (e.g., XJTU-SY, FEMTO), evaluating cross-bearing / variable operating condition transferability, conducting full ablation on the physical stats head, and performing physical on-device edge hardware profiling (e.g., Jetson, Raspberry Pi).",
+      "vi": "Mặc dù bài báo đạt chất lượng tốt cho cấp hội nghị, việc xuất bản tạp chí đòi hỏi mở rộng thực nghiệm trên nhiều bộ dữ liệu chuẩn (như XJTU-SY, FEMTO), đánh giá khả năng chuyển giao liên vòng bi dưới điều kiện tải/tốc độ biến thiên, phân tích ablation chi tiết hơn cho đầu thống kê vật lý và thử nghiệm trực tiếp trên phần cứng nhúng thực tế (như Jetson, Raspberry Pi)."
+    }
+  },
+  "overall_recommendation_scale": [
+    "Strong Reject",
+    "Reject",
+    "Borderline",
+    "Accept",
+    "Strong Accept"
+  ],
+  "overall_recommendation": {
+    "decision": "Accept",
+    "rationale": {
+      "en": "PhyDecoMamba presents a well-formulated, lightweight, linear-complexity forecasting architecture for unsupervised bearing anomaly detection. The combination of learnable EMA series decomposition, channel-independent Mamba backbone, physical statistical head, and leakage-free EVT-POT threshold calibration is sound and rigorously benchmarked under strict parameter budget parity (~338k parameters). The substantial VRAM reduction (83.8% vs. PatchTST at BS=64) and sub-millisecond latency demonstrate clear practical value for industrial edge monitoring. The remaining limitations (single dataset, temporal-only split) are acknowledged by the authors and do not undermine the paper's core contributions.",
+      "vi": "PhyDecoMamba đề xuất một kiến trúc dự báo gọn nhẹ, độ phức tạp tuyến tính vững chắc cho phát hiện bất thường vòng bi không giám sát. Sự kết hợp giữa phân rã chuỗi EMA khả học, backbone Mamba độc lập kênh, đầu thống kê vật lý và hiệu chuẩn ngưỡng EVT-POT phi rò rỉ là hoàn toàn hợp lý và được đánh giá thực nghiệm nghiêm túc dưới giao thức đồng nhất ngân sách tham số (~338k tham số). Mức giảm VRAM ấn tượng (83.8% so với PatchTST ở BS=64) và độ trễ dưới mili-giây chứng minh giá trị thực tiễn cao cho giám sát biên công nghiệp. Các hạn chế còn lại (một tập dữ liệu, phân chia theo thời gian) đã được tác giả thừa nhận thỏa đáng và không làm suy giảm đóng góp cốt lõi của bài báo."
+    }
+  }
+}

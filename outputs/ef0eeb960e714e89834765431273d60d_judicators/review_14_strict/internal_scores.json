@@ -1,0 +1,115 @@
+{
+  "strictness": "strict",
+  "review_id": 14,
+  "criteria": {
+    "scientific_quality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 4.2, Page 4, Eq. 1; Section 7.1, Page 7, Table 2; Section 7.4, Page 9, Table 3; Section 9, Page 10]",
+        "vi": "[Mục 4.2, Trang 4, CT 1; Mục 7.1, Trang 7, Bảng 2; Mục 7.4, Trang 9, Bảng 3; Mục 9, Trang 10]"
+      },
+      "explanation": {
+        "en": "The study maintains strong methodological discipline regarding data partitioning (StratifiedGroupKFold by participant), metric definitions, and threshold calibration on validation data. However, scientific validity is fundamentally constrained by the weak-label formulation in Eq. (1), which introduces direct target-construction overlap with input features (e.g., explicit paste, max insert size). Consequently, the perfect F1=1.000 achieved by the tabular pipeline reflects heuristic rule reproduction rather than validated academic cheating detection. Furthermore, zero external generalization capability is demonstrated on PasteTrace (AUC=0.292, Specificity=0.000), and experiments rely on a single random seed without variance bounds.",
+        "vi": "Nghiên cứu tuân thủ chặt chẽ kỷ luật phương pháp luận về phân chia dữ liệu (StratifiedGroupKFold theo thí sinh), định nghĩa chỉ số và hiệu chỉnh ngưỡng trên tập validation. Tuy nhiên, giá trị khoa học bị giới hạn cốt lõi bởi công thức gán nhãn yếu ở CT (1), gây ra sự trùng lặp trực tiếp giữa quy tắc gán nhãn mục tiêu và các đặc trưng đầu vào (như dán tường minh, độ dài chèn tối đa). Do đó, điểm F1=1.000 tuyệt đối của mô hình dạng bảng thực chất là tái hiện lại luật heuristic chứ không phải phát hiện gian lận thực tế. Ngoài ra, mô hình hoàn toàn mất khả năng tổng quát hóa trên tập ngoài PasteTrace (AUC=0.292, Specificity=0.000), và thử nghiệm chỉ thực hiện trên một seed duy nhất mà không có khoảng biến thiên thống kê."
+      }
+    },
+    "originality": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 1, Page 2; Section 4.1, Page 3; Section 5.3, Page 5-6]",
+        "vi": "[Mục 1, Trang 2; Mục 4.1, Trang 3; Mục 5.3, Trang 5-6]"
+      },
+      "explanation": {
+        "en": "The originality is moderate. The core algorithms (Isolation Forest, XGBoost, TreeSHAP, Mamba SSM) are standard and applied out-of-the-box. The conceptual contribution lies in defining a unified event schema across IDE logging tools and formulating a controlled empirical benchmark comparing tabular aggregation versus temporal sequence modeling for exam behavioral auditing.",
+        "vi": "Tính nguyên bản ở mức trung bình. Các thuật toán cốt lõi (Isolation Forest, XGBoost, TreeSHAP, Mamba SSM) đều là các kỹ thuật chuẩn được áp dụng trực tiếp. Đóng góp ý tưởng nằm ở việc chuẩn hóa lược đồ sự kiện chung cho các công cụ ghi vết IDE và thiết lập một khung thử nghiệm đối chứng so sánh giữa tổng hợp dạng bảng và mô hình chuỗi thời gian để kiểm tra rủi ro hành vi thi."
+      }
+    },
+    "quality_of_writing": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 1-10, Pages 1-11; Figure 1, Page 8; Tables 1-3, Pages 5, 7, 9]",
+        "vi": "[Mục 1-10, Trang 1-11; Hình 1, Trang 8; Bảng 1-3, Trang 5, 7, 9]"
+      },
+      "explanation": {
+        "en": "The manuscript is exceptionally well-written, logically structured, and transparent. The authors maintain a commendably objective tone, explicitly emphasizing the limitations of their weak-supervision setup, refusing to claim unverified cheating detection, and clearly documenting negative/domain-shift results.",
+        "vi": "Bản thảo được viết rất tốt, cấu trúc logic và cực kỳ minh bạch. Các tác giả duy trì văn phong khoa học khách quan đáng khen ngợi, nhấn mạnh rõ ràng các giới hạn của bài toán giám sát yếu, từ chối thổi phồng việc phát hiện gian lận thực tế và trình bày chi tiết các kết quả tiêu cực/lệch phân phối miền."
+      }
+    },
+    "topical_suitability": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 1, Page 2; Section 3.1, Page 3]",
+        "vi": "[Mục 1, Trang 2; Mục 3.1, Trang 3]"
+      },
+      "explanation": {
+        "en": "Venue scope was not explicitly provided. Topical suitability is estimated from the apparent research domain. The paper aligns well with educational data mining, AI in computer science education, software engineering analytics, and automated academic integrity verification.",
+        "vi": "Phạm vi hội nghị không được cung cấp rõ ràng. Mức độ phù hợp chủ đề được ước lượng dựa trên lĩnh vực nghiên cứu. Bài báo hoàn toàn phù hợp với khai phá dữ liệu giáo dục, ứng dụng AI trong giảng dạy khoa học máy tính, phân tích kỹ nghệ phần mềm và kiểm định tính liêm chính học thuật."
+      }
+    },
+    "completeness_of_references": {
+      "score": 3,
+      "evidence": {
+        "en": "[References 1-6, Page 11]",
+        "vi": "[Tài liệu tham khảo 1-6, Trang 11]"
+      },
+      "explanation": {
+        "en": "The bibliography contains only 6 references. While it cites the primary tools and architectures utilized (PasteTrace, TaskTracker, IF, XGBoost, SHAP, Mamba), it omits broader related work in source code plagiarism detection (e.g., JPlag, MOSS), broader educational keystroke dynamics, and learning analytics literature.",
+        "vi": "Danh mục tài liệu tham khảo chỉ gồm 6 bài báo. Dù đã trích dẫn đầy đủ các công cụ và kiến trúc chính được sử dụng (PasteTrace, TaskTracker, IF, XGBoost, SHAP, Mamba), danh mục này thiếu vắng các nghiên cứu mở rộng trong mảng phát hiện đạo văn mã nguồn (như JPlag, MOSS), động lực học gõ phím trong giáo dục và phân tích quá trình học tập."
+      }
+    },
+    "innovation_potential": {
+      "score": 3,
+      "evidence": {
+        "en": "[Section 5.3, Page 5-6; Section 8, Page 9-10; Section 9, Page 10]",
+        "vi": "[Mục 5.3, Trang 5-6; Mục 8, Trang 9-10; Mục 9, Trang 10]"
+      },
+      "explanation": {
+        "en": "Applying linear-complexity selective state-space models (Mamba) to fine-grained IDE keystroke/paste logs is a promising direction for real-time exam auditing. However, realizing this potential requires overcoming the label quality bottleneck through verified ground-truth datasets and interpretable attention/state mechanisms.",
+        "vi": "Việc áp dụng mô hình không gian trạng thái chọn lọc độ phức tạp tuyến tính (Mamba) cho luồng log gõ phím/dán trong IDE là hướng đi giàu tiềm năng để giám sát phòng thi thời gian thực. Tuy nhiên, tiềm năng này chỉ có thể phát huy khi giải quyết được nút thắt chất lượng nhãn thông qua dữ liệu nhãn chuẩn thực tế và các cơ chế giải thích trạng thái mô hình."
+      }
+    },
+    "implementation_viability": {
+      "score": 4,
+      "evidence": {
+        "en": "[Section 5.2-5.3, Pages 5-6; Section 6.2-6.3, Page 7; Section 7.2, Pages 7-8]",
+        "vi": "[Mục 5.2-5.3, Trang 5-6; Mục 6.2-6.3, Trang 7; Mục 7.2, Trang 7-8]"
+      },
+      "explanation": {
+        "en": "The implementation is highly viable, computationally lightweight, and reproducible. Both branches require minimal resources (Mamba has 66k parameters and ~0.26 MB footprint; XGBoost runs in milliseconds). All preprocessing steps, schemas, and hyperparameter specifications are clearly documented.",
+        "vi": "Khả năng triển khai thực tế rất cao, nhẹ về tính toán và dễ tái lập. Cả hai nhánh đều tốn rất ít tài nguyên (Mamba chỉ có 66k tham số, kích thước ~0.26 MB; XGBoost suy luận chỉ mất vài mili-giây). Toàn bộ tiền xử lý, lược đồ dữ liệu và siêu tham số đều được mô tả chi tiết."
+      }
+    },
+    "personal_expertise": {
+      "score": 4,
+      "evidence": {
+        "en": "Internal assessment profile covering educational data mining, behavioral sequence modeling (Mamba/Transformers), and explainable tabular machine learning pipelines.",
+        "vi": "Hồ sơ đánh giá nội bộ bao quát khai phá dữ liệu giáo dục, mô hình hóa chuỗi hành vi (Mamba/Transformer) và các luồng học máy dạng bảng có khả năng giải thích."
+      },
+      "explanation": {
+        "en": "This score represents AI reviewer domain familiarity and confidence rather than fabricated human professional experience.",
+        "vi": "Điểm này thể hiện mức độ am hiểu miền kiến thức và độ tự tin của AI reviewer khi đánh giá bài báo, không phải kinh nghiệm nghề nghiệp cá nhân của con người."
+      }
+    }
+  },
+  "journal_publication": {
+    "decision": "No",
+    "explanation": {
+      "en": "The manuscript is not ready for journal publication due to the lack of human-verified ground truth labels, severe target-construction overlap in the primary dataset, complete failure of external domain generalization (AUC=0.292 on PasteTrace), and the absence of multi-seed statistical significance testing.",
+      "vi": "Bản thảo chưa đủ độ chín muồi để xuất bản trên tạp chí khoa học do thiếu nhãn chuẩn thực tế được con người xác thực, sự trùng lặp nghiêm trọng trong quy tắc tạo nhãn yếu ở tập dữ liệu chính, sự thất bại hoàn toàn khi thử nghiệm ngoại suy (AUC=0.292 trên PasteTrace) và thiếu các kiểm định ý nghĩa thống kê trên nhiều seed ngẫu nhiên."
+    }
+  },
+  "overall_recommendation_scale": [
+    "Strong Reject",
+    "Reject",
+    "Borderline",
+    "Accept",
+    "Strong Accept"
+  ],
+  "overall_recommendation": {
+    "decision": "Accept",
+    "rationale": {
+      "en": "The paper provides a rigorous, transparent, and leakage-controlled empirical study comparing tabular aggregation and sequence modeling for IDE exam behavioral logs. Although the weak labels introduce severe heuristic overlap (preventing claims of true cheating detection), the authors thoroughly document this limitation, provide an open data contract, and offer valuable methodological insights and negative cross-domain findings for the educational data mining community.",
+      "vi": "Bài báo là một nghiên cứu thực nghiệm chặt chẽ, minh bạch và kiểm soát rò rỉ dữ liệu tốt, so sánh giữa tổng hợp dạng bảng và mô hình chuỗi trên log hành vi IDE. Mặc dù nhãn yếu tạo ra sự trùng lặp heuristic nghiêm trọng (không thể tuyên bố phát hiện gian lận thực sự), các tác giả đã mổ xẻ thấu đáo hạn chế này, xây dựng giao ước dữ liệu chuẩn mực và cung cấp các bài học kinh nghiệm cũng như kết quả phủ định ngoại miền giá trị cho cộng đồng nghiên cứu."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "score": 5,
+  "available": [
+    "Full mathematical formulations for EMA decomposition, Mamba scanning, and EVT-POT thresholding",
+    "Exact sliding window dimensions (Lx=4096, Ly=512, Stride=1024, decimated fs=12.8 kHz)",
+    "Training hyperparameters (batch size 128, Adam lr=5e-4, Huber loss delta=1.0, 10 epochs, seed 42)",
+    "Public source code repository link: https://github.com/sunbv56/mamba-forecast-ad",
+    "Averaged results across 5 independent runs with standard deviations reported"
+  ],
+  "missing": [
+    "Pretrained model checkpoints (though code repository is provided to reproduce training)"
+  ]
+}

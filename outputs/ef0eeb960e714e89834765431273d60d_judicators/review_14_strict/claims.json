@@ -1,0 +1,24 @@
+{
+  "claims": [
+    {
+      "claim": "Features derived from behavioral logs can reproduce the TaskTracker weak-label policy with high accuracy.",
+      "evidence": "Section 7.1, Page 7, Table 2 & Section 7.4, Page 9, Table 3: IF + XGBoost + SHAP achieves F1=1.000, AUC=1.000 on the held-out test split.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "Mamba sequence modeling provides competitive ranking capability on fine-grained event sequences.",
+      "evidence": "Section 7.4, Page 9, Table 3: Mamba achieves AUC=0.979 and PR-AUC=0.949 with 1 false positive on the test set.",
+      "assessment": "Supported"
+    },
+    {
+      "claim": "High test metrics indicate detection of confirmed student cheating.",
+      "evidence": "Section 4.2, Page 4 & Section 8, Page 9: Authors explicitly disclaim this, proving that results measure weak-label heuristic reproduction due to target-construction overlap.",
+      "assessment": "Unsupported"
+    },
+    {
+      "claim": "The tabular behavioral pipeline generalizes reliably across different exam collection platforms.",
+      "evidence": "Section 7.1, Page 7, Table 2: On PasteTrace, the model achieves AUC=0.292, Balanced Accuracy=0.406, and Specificity=0.000.",
+      "assessment": "Unsupported"
+    }
+  ]
+}

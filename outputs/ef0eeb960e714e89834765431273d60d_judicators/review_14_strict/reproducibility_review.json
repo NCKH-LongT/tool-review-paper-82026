@@ -1,0 +1,14 @@
+{
+  "score": 4,
+  "available": [
+    "Explicit unified event schema definition (t, type, text, paste_source)",
+    "Exact participant counts per split in Table 1 (333 train, 68 val, 69 test)",
+    "Detailed hyperparameters for Isolation Forest, XGBoost, and Mamba (d_model=64, d_state=16, d_conv=4)",
+    "Standardized data manifests and output formats (predictions.csv, metrics.json)",
+    "Specified package versions (Python 3.12.13, PyTorch 2.10.0, mamba-ssm 2.3.2.post1)"
+  ],
+  "missing": [
+    "Direct public code repository URL",
+    "Raw or anonymized download links for the unified TaskTracker converted dataset"
+  ]
+}

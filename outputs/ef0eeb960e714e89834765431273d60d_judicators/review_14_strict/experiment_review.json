@@ -1,0 +1,28 @@
+{
+  "issues": [
+    {
+      "category": "experiment",
+      "classification": "Confirmed issue",
+      "severity": "high",
+      "finding": "Failure of external domain transfer on PasteTrace with complete loss of specificity.",
+      "evidence": "Section 7.1, Page 7, Table 2: On PasteTrace (16 positive, 3 negative), the tabular pipeline misclassifies all 3 negative sessions (TN=0, FP=3), yielding Specificity=0.000, Balanced Accuracy=0.406, and AUC=0.292.",
+      "recommendation": "Investigate feature alignment and threshold recalibration across different IDE collection schemas, and evaluate Mamba on PasteTrace."
+    },
+    {
+      "category": "experiment",
+      "classification": "Potential issue",
+      "severity": "medium",
+      "finding": "Single random seed and lack of statistical variance reporting on small positive test sample.",
+      "evidence": "Section 4.4, Page 4-5, Table 1: StratifiedGroupKFold uses seed 42 with only 15 positive sessions in the test set. No standard deviations or cross-seed runs are reported.",
+      "recommendation": "Run 5-fold cross-validation or repeat experiments across multiple random seeds to provide confidence intervals."
+    },
+    {
+      "category": "experiment",
+      "classification": "Missing information",
+      "severity": "low",
+      "finding": "Incomparable hardware environments for computational benchmarking.",
+      "evidence": "Section 7.2, Page 7-8: Mamba was benchmarked on a Tesla T4 GPU while the tabular model was run on a different development machine CPU.",
+      "recommendation": "Re-run both pipelines on identical hardware under uniform timing scopes to enable fair computational comparisons."
+    }
+  ]
+}

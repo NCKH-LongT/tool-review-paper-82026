@@ -3,11 +3,13 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
 from app.config import DB_PATH
+from app.accounts_db import AccountsMixin
+from app.review_types import ReviewTypesMixin
 
 
 SCHEMA = """
@@ -52,10 +54,10 @@ CREATE INDEX IF NOT EXISTS idx_reviews_status ON reviews(status);
 
 
 def utc_now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-class Database:
+class Database(AccountsMixin, ReviewTypesMixin):
     def __init__(self, path: Path | str = DB_PATH) -> None:
         self.path = Path(path)
 
@@ -74,6 +76,9 @@ class Database:
     def initialize(self) -> None:
         with self.connect() as connection:
             connection.executescript(SCHEMA)
+        self.initialize_accounts()
+        self.initialize_review_types()
+        self.migrate_credit_pricing()
 
     @staticmethod
     def _paper_dict(row: sqlite3.Row) -> dict[str, Any]:
@@ -119,16 +124,19 @@ class Database:
                 """
                 INSERT INTO papers (
                     title, authors, abstract, keywords, paper_type, filename, file_path,
-                    file_size, page_count, status, uploaded_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+                    file_size, page_count, status, uploaded_at, updated_at, owner_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
                 """,
-                values[:-1] + (now, now),
+                values[:-1] + (now, now, profile.get("owner_id")),
             )
             return int(cursor.lastrowid)
 
-    def list_papers(self, query: str = "", status: str = "") -> list[dict[str, Any]]:
+    def list_papers(self, query: str = "", status: str = "", owner_id: int | None = None) -> list[dict[str, Any]]:
         where: list[str] = []
         params: list[Any] = []
+        if owner_id is not None:
+            where.append("p.owner_id = ?")
+            params.append(owner_id)
         if query:
             where.append("(p.title LIKE ? OR p.authors LIKE ? OR p.filename LIKE ?)")
             pattern = f"%{query}%"
@@ -162,10 +170,10 @@ class Database:
             items.append(item)
         return items
 
-    def get_paper(self, paper_id: int) -> dict[str, Any] | None:
+    def get_paper(self, paper_id: int, owner_id: int | None = None) -> dict[str, Any] | None:
         with self.connect() as connection:
             row = connection.execute("SELECT * FROM papers WHERE id=?", (paper_id,)).fetchone()
-            if not row:
+            if not row or (owner_id is not None and row["owner_id"] != owner_id):
                 return None
             paper = self._paper_dict(row)
             review_rows = connection.execute(
@@ -238,8 +246,8 @@ class Database:
                 WHERE id=?
                 """,
                 (
-                    scores["overall_recommendation"],
-                    scores["journal_publication"],
+                    scores.get("overall_recommendation"),
+                    scores.get("journal_publication"),
                     json.dumps(scores, ensure_ascii=False),
                     report,
                     output_dir,
@@ -265,6 +273,8 @@ class Database:
             connection.execute(
                 "UPDATE papers SET status=?, updated_at=? WHERE id=?", (status, utc_now(), paper_id)
             )
+
+        self.refund_review(review_id)
 
     def get_review(self, review_id: int) -> dict[str, Any] | None:
         with self.connect() as connection:
@@ -309,7 +319,7 @@ class Database:
             )
             return int(cursor.lastrowid)
 
-    def dashboard(self) -> dict[str, Any]:
+    def dashboard(self, owner_id: int | None = None) -> dict[str, Any]:
         with self.connect() as connection:
             counts = connection.execute(
                 """
@@ -317,23 +327,23 @@ class Database:
                     SUM(status='reviewed') reviewed,
                     SUM(status='reviewing') reviewing,
                     SUM(status IN ('pending','failed')) pending
-                FROM papers
-                """
+                FROM papers WHERE (? IS NULL OR owner_id=?)
+                """, (owner_id, owner_id)
             ).fetchone()
             recommendations = connection.execute(
                 """
                 SELECT recommendation, COUNT(*) count FROM reviews
-                WHERE status='completed' AND id IN (
-                    SELECT MAX(id) FROM reviews WHERE status='completed' GROUP BY paper_id
+                WHERE status='completed' AND output_format='conference' AND paper_id IN (SELECT id FROM papers WHERE (? IS NULL OR owner_id=?)) AND id IN (
+                    SELECT MAX(id) FROM reviews WHERE status='completed' AND output_format='conference' GROUP BY paper_id
                 ) GROUP BY recommendation ORDER BY count DESC
-                """
+                """, (owner_id, owner_id)
             ).fetchall()
             score_rows = connection.execute(
                 """
-                SELECT scores_json FROM reviews WHERE status='completed' AND id IN (
-                    SELECT MAX(id) FROM reviews WHERE status='completed' GROUP BY paper_id
+                SELECT scores_json FROM reviews WHERE status='completed' AND output_format='conference' AND paper_id IN (SELECT id FROM papers WHERE (? IS NULL OR owner_id=?)) AND id IN (
+                    SELECT MAX(id) FROM reviews WHERE status='completed' AND output_format='conference' GROUP BY paper_id
                 )
-                """
+                """, (owner_id, owner_id)
             ).fetchall()
         numeric_keys = [
             "scientific_quality", "originality", "quality_of_writing",

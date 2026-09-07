@@ -1,0 +1,34 @@
+{
+  "title": "Behavioral Risk Detection in Programming Exams: Comparing an IF + XGBoost + SHAP Pipeline with a Mamba Sequence Model",
+  "authors": "Cao Minh Hiếu, Lê Quốc Việt, Dương Gia Bảo, Đặng Nguyễn Thảo Nhi",
+  "paper_type": "Application Paper",
+  "research_problem": "Detecting suspicious behavioral risk during programming exams directly from fine-grained IDE interaction logs rather than relying solely on static post-submission source code similarity.",
+  "research_gap": "Lack of controlled, leakage-aware comparative evaluations between lightweight explainable tabular pipelines and temporally ordered sequence models (such as Mamba) on fine-grained IDE behavioral event streams, alongside the confounding issue of weak-label target construction overlap.",
+  "contributions": [
+    "A unified behavioral-event schema reconciling disparate event definitions across PasteTrace and TaskTracker datasets.",
+    "A strict participant-grouped data partition protocol (StratifiedGroupKFold) preventing participant-level data leakage across train, validation, and test splits.",
+    "A lightweight, interpretable tabular detection pipeline integrating Isolation Forest anomaly scores, XGBoost classification, and SHAP feature attributions.",
+    "A selective state-space sequence model (Mamba) operating directly on padded, chronologically ordered event streams.",
+    "An empirical comparison and transparent limitation analysis exposing target-construction overlap in weak supervision and catastrophic domain shift during external transfer to PasteTrace."
+  ],
+  "datasets": [
+    "TaskTracker (470 sessions: 333 train, 68 validation, 69 test; weakly labeled via rule heuristic)",
+    "PasteTrace (19 sessions: 16 positive, 3 negative; human-assessed external reference dataset)"
+  ],
+  "baselines": [
+    "IF + XGBoost + SHAP (Tabular feature aggregation baseline with unsupervised anomaly score integration)",
+    "Mamba (Selective state-space event sequence model with masked dual pooling)"
+  ],
+  "metrics": [
+    "Precision",
+    "Recall",
+    "F1-score",
+    "AUC (ROC-AUC)",
+    "PR-AUC",
+    "Balanced Accuracy",
+    "Specificity",
+    "Confusion Matrix",
+    "Training/Inference Runtime",
+    "Model/Artifact Size"
+  ]
+}

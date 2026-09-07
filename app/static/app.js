@@ -1,17 +1,23 @@
 const state = {
   papers: [], dashboard: null, selectedPaper: null, status: "", search: "",
-  poller: null, watchedReviews: new Set(),
+  poller: null, watchedReviews: new Set(), user: null, csrf: '',
+  reviewRequests: new Map(),
+  reviewTypes: [], reviewSelections: new Map(),
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 async function api(url, options = {}) {
+  options = {...options, headers: {...options.headers, ...(state.csrf ? {'X-CSRF-Token': state.csrf} : {})}};
   const response = await fetch(url, options);
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
     try { message = (await response.json()).detail || message; } catch (_) {}
-    throw new Error(message);
+    if (Array.isArray(message)) message = message.map(item => item.msg).join('; ');
+    const error = new Error(message); error.status = response.status;
+    if (response.status === 401 && state.user) location.reload();
+    throw error;
   }
   return response.json();
 }
@@ -54,23 +60,27 @@ function toast(message, type = "success") {
   setTimeout(() => node.remove(), 4200);
 }
 
-function showView(name) {
+async function showView(name) {
+  if (!['dashboard', 'papers', 'profile', 'wallet', 'admin'].includes(name)) name = 'dashboard';
+  state.currentView = name;
+  if (state.user) sessionStorage.setItem(`paperscope:view:${state.user.id}`, name);
   $$(".view").forEach(view => view.classList.toggle("active", view.id === `${name}-view`));
   $$(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === name));
-  $("#page-title").textContent = name === "dashboard" ? "Tổng quan nghiên cứu" : "Thư viện bài báo";
+  $("#page-title").textContent = ({dashboard:'Tổng quan nghiên cứu', papers:'Thư viện bài báo', profile:'Hồ sơ & API key', wallet:'Ví credit', admin:'Quản trị hệ thống'})[name];
   $(".sidebar").classList.remove("open");
-  if (name === "papers") loadPapers();
+  if (name === "papers") await loadPapers().catch(error => toast(error.message, 'error'));
+  if (window.loadAccountView) await window.loadAccountView(name);
 }
 
 function paperCard(paper) {
-  const decision = paper.recommendation || "Chưa có quyết định";
+  const decision = paper.recommendation || (paper.latest_review_id ? 'Đã có báo cáo' : 'Chưa có báo cáo');
   return `
     <article class="paper-card">
       <div class="paper-card-top"><span class="file-type">PDF · ${paper.page_count || "?"} TRANG</span><span class="status-chip ${paper.status}">${statusLabel(paper.status)}</span></div>
       <h3>${escapeHtml(paper.title)}</h3>
       <p class="authors">${escapeHtml(shortText(paper.authors))}</p>
       <div class="paper-meta"><span>${escapeHtml(paper.paper_type || "Other")}</span><span>${formatDate(paper.updated_at)}</span></div>
-      <div class="paper-decision"><span>Overall recommendation</span><strong>${escapeHtml(decision)}</strong></div>
+      <div class="paper-decision"><span>Kết quả review</span><strong>${escapeHtml(decision)}</strong></div>
       <button class="paper-open" data-paper-id="${paper.id}" aria-label="Mở ${escapeHtml(paper.title)}">Mở</button>
     </article>`;
 }
@@ -125,12 +135,13 @@ async function loadDashboard() {
 function renderPaperDetail(paper) {
   const latestCompleted = paper.reviews.find(review => review.status === "completed");
   const running = paper.reviews.find(review => ["queued", "running"].includes(review.status));
-  const completedReviews = paper.reviews.filter(review => review.status === "completed");
+  const completedReviews = paper.reviews.filter(review => review.status === "completed" && review.output_format !== 'markdown');
   const history = paper.reviews.length ? paper.reviews.map(review => `
     <article class="review-row">
       <div>
         <div class="review-title-line"><span class="strictness-chip ${escapeHtml(review.strictness)}">${escapeHtml(strictnessLabel(review.strictness))}</span><h4>${review.status === "completed" ? escapeHtml(review.recommendation || "Review") : `Review #${review.id}`}</h4></div>
-        <p>${escapeHtml(review.model || "—")} · ${formatDate(review.completed_at || review.created_at)}</p>
+        <p>${escapeHtml(review.review_type_name || 'Review hội nghị')} · v${review.review_type_revision || 1} · ${escapeHtml(review.model || "—")} · ${formatDate(review.completed_at || review.created_at)}</p>
+        <p>${review.credit_cost || 0} credit${review.refunded ? ' · Đã hoàn credit' : ''}</p>
         ${review.status === "completed" && review.scores ? `<div class="review-score-preview"><span>Khoa học <b>${review.scores.scientific_quality || "—"}</b></span><span>Tính mới <b>${review.scores.originality || "—"}</b></span><span>Trình bày <b>${review.scores.quality_of_writing || "—"}</b></span></div>` : ""}
         ${review.error ? `<div class="error-box">${escapeHtml(review.error)}</div>` : ""}
       </div>
@@ -161,9 +172,11 @@ function renderPaperDetail(paper) {
     </div>
     <div class="abstract-card"><h4>Abstract</h4><p>${escapeHtml(paper.abstract || "Không trích xuất được abstract từ bản thảo.")}</p></div>
     <div class="detail-actions">
+      <div class="review-config review-type-config"><label for="review-type-${paper.id}">Loại review</label><select id="review-type-${paper.id}">${state.reviewTypes.map(type => `<option value="${type.id}">${escapeHtml(type.name)}</option>`).join('')}</select></div>
       <a class="button button-ghost" href="/api/papers/${paper.id}/file" target="_blank" rel="noopener">Mở PDF ↗</a>
       <div class="review-config"><label for="strictness-${paper.id}">Strictness</label><select id="strictness-${paper.id}"><option value="balanced">Balanced</option><option value="strict">Strict</option><option value="lenient">Lenient</option></select></div>
-      <button class="button button-primary" id="start-review" ${running ? "disabled" : ""}>${running ? "Đang review…" : latestCompleted ? "AI review lại" : "AI review"}</button>
+      <div class="review-config"><label for="billing-${paper.id}">Sử dụng</label><select id="billing-${paper.id}"><option value="system">Hệ thống · ${publicConfig.system_review_cost} credit</option><option value="personal" ${state.user?.has_gemini_key ? '' : 'disabled'}>Key cá nhân · ${publicConfig.personal_review_cost} credit</option></select></div>
+      <button class="button button-primary" id="start-review" ${running || !state.reviewTypes.length ? "disabled" : ""}>${!state.reviewTypes.length ? 'Chưa có loại review khả dụng' : running ? "Đang review…" : latestCompleted ? "AI review lại" : "AI review"}</button>
     </div>
     <p class="strictness-note" id="strictness-note-${paper.id}"><strong>Balanced:</strong> ${strictnessDescription("balanced")}</p>
     <div class="panel-heading"><div><p class="eyebrow">REVIEW HISTORY</p><h3>Lịch sử đánh giá</h3></div></div>
@@ -171,6 +184,16 @@ function renderPaperDetail(paper) {
     ${comparison}
     <div id="report-slot"></div>`;
   $("#start-review").addEventListener("click", () => startReview(paper.id));
+  const controls = ['strictness', 'billing', 'review-type'];
+  const selection = state.reviewSelections.get(paper.id) || {};
+  controls.forEach(key => {
+    const control = $(`#${key}-${paper.id}`);
+    if ([...control.options].some(option => option.value === selection[key] && !option.disabled)) control.value = selection[key];
+    control.addEventListener('change', () => state.reviewSelections.set(paper.id,
+      Object.fromEntries(controls.map(name => [name, $(`#${name}-${paper.id}`).value]))));
+  });
+  const chosenStrictness = $(`#strictness-${paper.id}`).value;
+  $(`#strictness-note-${paper.id}`).textContent = `${strictnessLabel(chosenStrictness)}: ${strictnessDescription(chosenStrictness)}`;
   $(`#strictness-${paper.id}`).addEventListener("change", event => {
     $(`#strictness-note-${paper.id}`).innerHTML = `<strong>${escapeHtml(strictnessLabel(event.target.value))}:</strong> ${escapeHtml(strictnessDescription(event.target.value))}`;
   });
@@ -197,21 +220,30 @@ function closeDrawer() {
 async function startReview(paperId) {
   const strictness = $(`#strictness-${paperId}`).value;
   const form = new FormData(); form.append("strictness", strictness);
+  form.append('billing_mode', $(`#billing-${paperId}`).value);
+  form.append('review_type_id', $(`#review-type-${paperId}`).value);
+  const requestKey = `${paperId}:${strictness}:${form.get('billing_mode')}:${form.get('review_type_id')}`;
+  if (!state.reviewRequests.has(requestKey)) state.reviewRequests.set(requestKey, crypto.randomUUID());
+  form.append('request_id', state.reviewRequests.get(requestKey));
+  const button = $('#start-review'); button.disabled = true;
   try {
-    const result = await api(`/api/papers/${paperId}/review`, {method:"POST", body:form});
+    const captcha = await captchaToken('review');
+    const result = await api(`/api/papers/${paperId}/review`, {method:"POST", body:form, headers:{'X-Captcha-Token':captcha}});
+    state.reviewRequests.delete(requestKey);
     toast("Đã đưa bài báo vào hàng đợi AI review.");
     await openPaper(paperId);
     state.watchedReviews.add(result.review_id);
     startWorkspacePolling();
-    await Promise.all([loadDashboard(), loadPapers()]);
+    await Promise.all([loadDashboard(), loadPapers(), refreshAccount()]);
   } catch (error) { toast(error.message, "error"); }
+  finally { button.disabled = false; }
 }
 
 function startWorkspacePolling() {
   if (state.poller) return;
   state.poller = setInterval(async () => {
     try {
-      await Promise.all([loadDashboard(), loadPapers()]);
+      await Promise.all([loadDashboard(), loadPapers(), refreshAccount()]);
       for (const reviewId of [...state.watchedReviews]) {
         const review = await api(`/api/reviews/${reviewId}`);
         if (["completed", "failed"].includes(review.status)) {
@@ -239,22 +271,38 @@ function startWorkspacePolling() {
 function markdownToHtml(markdown) {
   const safe = escapeHtml(markdown);
   const lines = safe.split("\n");
-  let html = "", inList = false;
+  let html = "", inList = '', inCode = false;
   const inline = text => text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
-  for (const line of lines) {
-    const list = line.match(/^\d+\.\s+(.+)/);
-    if (list) {
-      if (!inList) { html += "<ol>"; inList = true; }
-      html += `<li>${inline(list[1])}</li>`; continue;
+  const closeList = () => { if (inList) { html += `</${inList}>`; inList = ''; } };
+  const cells = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => inline(cell.trim()));
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) {
+      closeList(); html += inCode ? '</code></pre>' : '<pre><code>'; inCode = !inCode; continue;
     }
-    if (inList) { html += "</ol>"; inList = false; }
-    if (/^### /.test(line)) html += `<h3>${inline(line.slice(4))}</h3>`;
-    else if (/^## /.test(line)) html += `<h2>${inline(line.slice(3))}</h2>`;
-    else if (/^# /.test(line)) html += `<h1>${inline(line.slice(2))}</h1>`;
+    if (inCode) { html += line + '\n'; continue; }
+    if (line.includes('|') && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i + 1] || '')) {
+      closeList();
+      html += `<div class="comparison-scroll"><table><thead><tr>${cells(line).map(cell => `<th>${cell}</th>`).join('')}</tr></thead><tbody>`;
+      i += 2;
+      for (; i < lines.length && lines[i].includes('|') && lines[i].trim(); i++) html += `<tr>${cells(lines[i]).map(cell => `<td>${cell}</td>`).join('')}</tr>`;
+      i--; html += '</tbody></table></div>'; continue;
+    }
+    const list = line.match(/^\s*(\d+\.|[-*+])\s+(.+)/);
+    if (list) {
+      const kind = /^\d/.test(list[1]) ? 'ol' : 'ul';
+      if (inList !== kind) { closeList(); html += `<${kind}>`; inList = kind; }
+      html += `<li>${inline(list[2])}</li>`; continue;
+    }
+    closeList();
+    const heading = line.match(/^(#{1,6})\s+(.+)/);
+    if (heading) html += `<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`;
+    else if (/^&gt;/.test(line)) html += `<blockquote>${inline(line.replace(/^&gt;\s?/, ''))}</blockquote>`;
     else if (/^---+$/.test(line)) html += "<hr>";
     else if (line.trim()) html += `<p>${inline(line)}</p>`;
   }
-  if (inList) html += "</ol>";
+  closeList();
+  if (inCode) html += '</code></pre>';
   return html;
 }
 
@@ -272,6 +320,12 @@ function splitBilingualReport(markdown) {
 async function showReview(reviewId) {
   try {
     const review = await api(`/api/reviews/${reviewId}`);
+    if (review.output_format === 'markdown') {
+      $('#report-slot').innerHTML = `<section class="report-view"><div class="report-toolbar"><strong>${escapeHtml(review.review_type_name)} · Báo cáo #${review.id}</strong><button class="button button-ghost" id="copy-custom-report">Sao chép báo cáo</button></div><article class="report-markdown">${markdownToHtml(review.report_markdown)}</article></section>`;
+      $('#copy-custom-report').onclick = async () => { await navigator.clipboard.writeText(review.report_markdown); toast('Đã sao chép báo cáo.'); };
+      $('#report-slot').scrollIntoView({behavior: 'smooth'});
+      return;
+    }
     const reportParts = splitBilingualReport(review.report_markdown);
     $("#report-slot").innerHTML = `
       <section class="report-view">
@@ -312,10 +366,13 @@ function closeUpload() { $("#upload-modal").classList.remove("open"); $("#upload
 async function handleUpload(event) {
   event.preventDefault();
   const button = $("#upload-submit");
+  const uploadForm = event.currentTarget;
   button.disabled = true; button.textContent = "Đang phân tích PDF…";
   try {
-    const paper = await api("/api/papers", {method:"POST", body:new FormData(event.currentTarget)});
-    closeUpload(); event.currentTarget.reset(); $("#file-label").textContent = "Kéo PDF vào đây hoặc bấm để chọn";
+    const form = new FormData(uploadForm);
+    const captcha = await captchaToken('upload');
+    const paper = await api("/api/papers", {method:"POST", body:form, headers:{'X-Captcha-Token':captcha}});
+    closeUpload(); uploadForm.reset(); $("#file-label").textContent = "Kéo PDF vào đây hoặc bấm để chọn";
     state.search = "";
     state.status = "";
     $("#paper-search").value = "";
@@ -330,7 +387,7 @@ async function handleUpload(event) {
 
 async function initialize() {
   try {
-    const [health] = await Promise.all([api("/api/health"), loadDashboard(), loadPapers()]);
+    const [health] = await Promise.all([api("/api/health"), loadDashboard(), loadPapers(), loadReviewTypes()]);
     $("#ai-dot").classList.toggle("online", health.ai_configured);
     $("#ai-label").textContent = health.ai_configured ? "AI sẵn sàng" : "Chưa có API key";
     $("#ai-model").textContent = `${health.provider} · ${health.model}`;
@@ -356,5 +413,3 @@ let searchTimer;
 $("#paper-search").addEventListener("input", event => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.search = event.target.value.trim(); loadPapers(); }, 250); });
 $$('#status-filters button').forEach(button => button.addEventListener("click", () => { $$('#status-filters button').forEach(item => item.classList.remove("active")); button.classList.add("active"); state.status = button.dataset.status; loadPapers(); }));
 document.addEventListener("keydown", event => { if (event.key === "Escape") { closeUpload(); closeDrawer(); } });
-
-initialize();

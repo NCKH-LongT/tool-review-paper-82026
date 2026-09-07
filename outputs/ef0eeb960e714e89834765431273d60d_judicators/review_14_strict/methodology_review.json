@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "category": "methodology",
+      "classification": "Confirmed issue",
+      "severity": "high",
+      "finding": "Target-construction overlap creates circular evaluation on the primary dataset.",
+      "evidence": "Section 4.2, Page 4, Eq. (1): Weak label r is computed using explicit paste, max insert >= 120, and pasted chars >= 250, which directly overlap with XGBoost features and Mamba's is_large_paste (threshold 128).",
+      "recommendation": "Perform an ablation experiment excluding all paste-size and insert-size features directly used in Eq. (1) to evaluate the model's reliance on subtle behavioral rhythm."
+    }
+  ]
+}

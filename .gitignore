@@ -3,6 +3,9 @@ __pycache__/
 .pytest_cache/
 *.py[cod]
 .env
+data/.encryption-key
+data/*.db-*
+data/*.server.lock
 data/review_agent.db
 data/uploads/*.pdf
 !data/uploads/.gitkeep

@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from urllib.parse import urlparse
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.config import (
@@ -17,66 +18,116 @@ from app.config import (
     ensure_directories,
 )
 from app.db import Database
-from app.importer import import_workspace
+from app.account_routes import account_router
+from app.security import Security, app_origin, production
+from app.server_lock import server_lock
 from app.pdf_utils import extract_pdf
-from app.reviewer import get_review_provider, provider_status, write_artifacts
+from app.reviewer import GeminiReviewProvider, write_artifacts
 
 
 database = Database()
+security = Security(database)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     ensure_directories()
-    database.initialize()
-    import_workspace(database)
-    yield
+    with server_lock(database.path):
+        database.initialize()
+        security.cipher()
+        if production() and urlparse(app_origin()).scheme != "https":
+            raise RuntimeError("APP_BASE_URL phải dùng HTTPS trong production")
+        database.recover_reviews()
+        yield
 
 
 app = FastAPI(title="PaperScope Review Studio", version="1.0.0", lifespan=lifespan)
+app.include_router(account_router(database, security))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/", include_in_schema=False)
-def index() -> FileResponse:
+def index(request: Request) -> Response:
+    # A host-only login cookie cannot follow a localhost / 127.0.0.1 domain switch.
+    if request.headers.get('host') != urlparse(app_origin()).netloc:
+        query = f'?{request.url.query}' if request.url.query else ''
+        return RedirectResponse(f'{app_origin()}/{query}', status_code=307)
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.middleware("http")
+async def protect_requests(request: Request, call_next):
+    if request.url.path.startswith("/api/"):
+        public = {'/api/health', '/api/config', '/api/auth/challenge', '/api/auth/google', '/api/payments/payos/webhook'}
+        if request.url.path not in public:
+            try:
+                security.current_user(request)
+            except HTTPException as exc:
+                return JSONResponse({'detail': exc.detail}, status_code=exc.status_code, headers={'Cache-Control': 'no-store'})
+        length = request.headers.get("content-length", "0")
+        limit = MAX_UPLOAD_BYTES + 1024 * 1024 if request.url.path == "/api/papers" else 65536
+        if request.url.path.startswith('/api/admin/review-types'):
+            limit = 1024 * 1024
+        if not length.isdigit() or int(length) > limit:
+            return JSONResponse({"detail": "Yêu cầu vượt quá giới hạn dung lượng"}, status_code=413)
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and request.url.path != "/api/payments/payos/webhook":
+            if request.headers.get("origin") not in {None, app_origin()}:
+                return JSONResponse({"detail": "Nguồn yêu cầu không hợp lệ"}, status_code=403)
+        # Enforce the same bound for chunked bodies, before multipart spooling / JSON parsing.
+        receive = request._receive
+        received = 0
+        async def bounded_receive():
+            nonlocal received
+            message = await receive()
+            if message['type'] == 'http.request':
+                received += len(message.get('body', b''))
+                if received > limit:
+                    raise HTTPException(413, 'Yêu cầu vượt quá giới hạn dung lượng')
+            return message
+        request._receive = bounded_receive
+    response = await call_next(request)
+    if request.url.path.startswith('/api/') and received > limit:
+        response = JSONResponse({'detail': 'Yêu cầu vượt quá giới hạn dung lượng'}, status_code=413)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+    return response
 
 
 @app.get("/api/health")
 def health() -> dict[str, object]:
-    ai = provider_status()
-    return {
-        "status": "ok",
-        "ai_configured": ai["configured"],
-        "provider": ai["provider"],
-        "model": ai["model"],
-    }
+    config = security.public_config()
+    return {"status": "ok", "ai_configured": config["system_ready"], "provider": "gemini", "model": config["gemini_model"]}
 
 
 @app.get("/api/dashboard")
-def dashboard() -> dict[str, object]:
-    return database.dashboard()
+def dashboard(user=Depends(security.current_user)) -> dict[str, object]:
+    return database.dashboard(owner_id=user["id"])
 
 
 @app.get("/api/papers")
 def list_papers(
+    user=Depends(security.current_user),
     q: str = Query(default="", max_length=200),
     status: str = Query(default="", pattern="^(|pending|reviewing|reviewed|failed)$"),
 ) -> list[dict[str, object]]:
-    return database.list_papers(q.strip(), status)
+    return [public_paper(p) for p in database.list_papers(q.strip(), status, owner_id=user["id"])]
 
 
 @app.get("/api/papers/{paper_id}")
-def get_paper(paper_id: int) -> dict[str, object]:
-    paper = database.get_paper(paper_id)
+def get_paper(paper_id: int, user=Depends(security.current_user)) -> dict[str, object]:
+    paper = database.get_paper(paper_id, owner_id=user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
-    return paper
+    return public_paper(paper)
 
 
 @app.get("/api/papers/{paper_id}/file")
-def get_paper_file(paper_id: int) -> FileResponse:
-    paper = database.get_paper(paper_id)
+def get_paper_file(paper_id: int, user=Depends(security.current_user)) -> FileResponse:
+    paper = database.get_paper(paper_id, owner_id=user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
     path = Path(paper["file_path"])
@@ -86,20 +137,24 @@ def get_paper_file(paper_id: int) -> FileResponse:
 
 
 @app.get("/api/reviews/{review_id}")
-def get_review(review_id: int) -> dict[str, object]:
+def get_review(review_id: int, user=Depends(security.current_user)) -> dict[str, object]:
     review = database.get_review(review_id)
-    if not review:
+    if not review or not database.get_paper(review["paper_id"], owner_id=user["id"]):
         raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo")
-    return review
+    return public_review(review)
 
 
 @app.post("/api/papers", status_code=201)
 async def upload_paper(
+    request: Request,
+    user=Depends(security.current_user),
     file: UploadFile = File(...),
     title: str = Form(default=""),
     authors: str = Form(default=""),
 ) -> dict[str, object]:
-    if file.content_type not in {"application/pdf", "application/x-pdf"} or not file.filename.lower().endswith(".pdf"):
+    security.limit(request, "upload", user["id"], maximum=10)
+    await asyncio.to_thread(security.captcha, request.headers.get("X-Captcha-Token", ""), "upload")
+    if file.content_type not in {"application/pdf", "application/x-pdf"} or not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(status_code=415, detail="Chỉ hỗ trợ file PDF")
     safe_name = Path(file.filename).name
     destination = UPLOAD_DIR / f"{uuid.uuid4().hex}_{safe_name}"
@@ -116,8 +171,9 @@ async def upload_paper(
             profile["title"] = title.strip()
         if authors.strip():
             profile["authors"] = authors.strip()
+        profile["owner_id"] = user["id"]
         paper_id = database.upsert_paper(profile)
-        return database.get_paper(paper_id) or {}
+        return public_paper(database.get_paper(paper_id) or {})
     except HTTPException:
         destination.unlink(missing_ok=True)
         raise
@@ -130,26 +186,49 @@ async def upload_paper(
 def start_review(
     paper_id: int,
     background_tasks: BackgroundTasks,
+    request: Request,
+    user=Depends(security.current_user),
+    billing_mode: str = Form(default="system"),
+    request_id: uuid.UUID | None = Form(default=None),
     strictness: str = Form(default="balanced"),
+    review_type_id: int = Form(default=1),
 ) -> dict[str, object]:
     if strictness not in ALLOWED_STRICTNESS:
         raise HTTPException(status_code=422, detail="Strictness không hợp lệ")
-    paper = database.get_paper(paper_id)
+    paper = database.get_paper(paper_id, owner_id=user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
-    running = next((review for review in paper["reviews"] if review["status"] in {"queued", "running"}), None)
-    if running:
-        return {"review_id": running["id"], "status": running["status"]}
-    model = str(provider_status()["model"])
-    review_id = database.create_review(paper_id, strictness, model)
-    background_tasks.add_task(run_review_job, review_id, paper_id, Path(paper["file_path"]), strictness)
-    return {"review_id": review_id, "status": "queued"}
+    security.limit(request, "review", user["id"], maximum=6)
+    if billing_mode not in {"system", "personal"}:
+        raise HTTPException(422, "Chế độ thanh toán không hợp lệ")
+    security.captcha(request.headers.get("X-Captcha-Token", ""), "review")
+    settings = security.settings(reveal=True)
+    if billing_mode == "personal":
+        api_key = security.decrypt(user["gemini_key"])
+        if not api_key:
+            raise HTTPException(422, "Hãy thêm Gemini key trong hồ sơ trước khi review")
+    else:
+        api_key = settings["gemini_api_key"]
+        if not settings["system_reviews_enabled"] or not api_key:
+            raise HTTPException(503, "Review bằng credit hiện chưa sẵn sàng")
+    model = settings["gemini_model"]
+    try:
+        job, created = database.reserve_review(paper_id, user["id"], strictness, model, billing_mode,
+                                               str(request_id) if request_id else None, review_type_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    if created:
+        background_tasks.add_task(run_review_job, job["id"], paper_id, Path(paper["file_path"]), strictness, api_key, model)
+    return {"review_id": job["id"], "status": job["status"]}
 
 
-def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str) -> None:
+def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, api_key: str, model: str) -> None:
     database.update_review(review_id, status="running")
     try:
-        result = get_review_provider().review(path, strictness)
+        job = database.get_review(review_id)
+        result = GeminiReviewProvider(model=model, api_key=api_key, review_type=job).review(path, strictness)
         scores, report, output_dir = write_artifacts(result, path, strictness, review_id)
         profile = result["profile"]
         database.update_paper_profile(
@@ -159,5 +238,16 @@ def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str) -
             paper_type=profile.get("paper_type", "Other"),
         )
         database.complete_review(review_id, paper_id, scores, report, str(output_dir.resolve()))
-    except Exception as exc:
-        database.fail_review(review_id, paper_id, str(exc))
+    except Exception:
+        database.fail_review(review_id, paper_id, "Không thể hoàn tất review. Kiểm tra Gemini key hoặc thử lại; credit đã được hoàn.")
+
+
+def public_review(review):
+    return {k: v for k, v in review.items() if k not in {"output_dir", "billing_user_id", "review_instructions"}}
+
+
+def public_paper(paper):
+    result = {k: v for k, v in paper.items() if k not in {"file_path", "owner_id"}}
+    if "reviews" in result:
+        result["reviews"] = [public_review(r) for r in result["reviews"]]
+    return result
