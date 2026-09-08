@@ -104,7 +104,7 @@ async function enterWorkspace() {
   const params = new URLSearchParams(location.search);
   const payment = params.get('payment');
   const savedView = sessionStorage.getItem(`paperscope:view:${state.user.id}`) || 'dashboard';
-  await showView(payment ? 'wallet' : savedView === 'admin' && state.user.role !== 'admin' ? 'dashboard' : savedView);
+  await showView(payment ? 'wallet' : params.get('view') === 'storage' ? 'storage' : savedView === 'admin' && state.user.role !== 'admin' ? 'dashboard' : savedView);
   $('#auth-loading').classList.add('hidden'); $('.app-shell').hidden = false; $('.app-shell').classList.remove('hidden');
   if (payment && /^\d+$/.test(payment)) {
     history.replaceState({}, '', '/');

@@ -106,6 +106,7 @@ def format_router(database, security, storage):
         paper = database.get_paper(paper_id, owner_id=user['id'])
         if not paper:
             raise HTTPException(404, 'Không tìm thấy bài báo')
+        database.assert_storage_access(user['id'])
         return paper
 
     @router.get('/papers/{paper_id}/format-checks')
@@ -145,6 +146,7 @@ def format_router(database, security, storage):
         result = database.format_check(check_id, user['id'])
         if not result:
             raise HTTPException(404, 'Không tìm thấy kiểm tra')
+        database.assert_storage_access(user['id'])
         return result
 
     @router.get('/format-checks/{check_id}/report')

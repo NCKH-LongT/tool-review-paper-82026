@@ -34,6 +34,8 @@ def pdf_bytes(width=595.276, height=841.89, size=10, pages=1, text=True):
 def env(tmp_path, monkeypatch):
     monkeypatch.setattr(main.database, 'path', tmp_path / 'test.db')
     monkeypatch.setenv('APP_ENV', 'development')
+    monkeypatch.setenv('STORAGE_MAINTENANCE_ENABLED', 'false')
+    monkeypatch.setenv('SMTP_ENABLED', 'false')
     monkeypatch.setenv('APP_BASE_URL', 'http://testserver')
     monkeypatch.setenv('APP_ENCRYPTION_KEY', Fernet.generate_key().decode())
     monkeypatch.setenv('CAPTCHA_ENABLED', 'false')

@@ -1,12 +1,12 @@
-"""Account storage, independently expiring purchases, and durable job budgets."""
+"""Account storage reservations, shared subscriptions, and durable job budgets."""
 import json
 import time
 import uuid
 
 from fastapi import HTTPException
+from app.storage_subscription import SubscriptionMixin
 
 MB = 1024 * 1024
-PERIOD = 30 * 86400
 DEFAULTS = {
     'storage_base_mb': 50, 'upload_max_mb': 50,
     'storage_price_credits': 10, 'storage_sales_enabled': True,
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS usage_budgets (
 '''
 
 
-class StorageMixin:
+class StorageMixin(SubscriptionMixin):
     def initialize_storage(self):
         with self.connect() as c:
             c.executescript(SCHEMA)
@@ -59,6 +59,7 @@ class StorageMixin:
                 c.execute("ALTER TABLE papers ADD COLUMN storage_error TEXT NOT NULL DEFAULT ''")
             if 'local_path' not in {r['name'] for r in c.execute('PRAGMA table_info(upload_reservations)')}:
                 c.execute("ALTER TABLE upload_reservations ADD COLUMN local_path TEXT NOT NULL DEFAULT ''")
+        self.initialize_subscriptions()
 
     def storage_policy(self, connection=None):
         if connection is None:
@@ -71,11 +72,11 @@ class StorageMixin:
         if connection is None:
             with self.connect() as c:
                 return self.storage_usage(user_id, c)
-        c, now = connection, int(time.time())
+        c = connection
         policy = self.storage_policy(c)
         base = policy['storage_base_mb'] * MB
-        extra = c.execute('SELECT COALESCE(SUM(units*unit_bytes),0) FROM storage_purchases WHERE user_id=? AND starts_at<=? AND expires_at>?',
-                          (user_id, now, now)).fetchone()[0]
+        sub = self.subscription(user_id, c)
+        extra = sub['units'] * 100 * MB if sub['active'] else 0
         pdf = c.execute('SELECT COALESCE(SUM(file_size),0) FROM papers WHERE owner_id=?', (user_id,)).fetchone()[0]
         artifacts = c.execute('''SELECT COALESCE(SUM(f.size),0) FROM stored_files f JOIN papers p ON p.id=f.paper_id
                                  WHERE p.owner_id=? AND f.kind='artifact' ''', (user_id,)).fetchone()[0]
@@ -131,36 +132,13 @@ class StorageMixin:
                       (paper_id, profile['file_path'], profile['file_size']))
             return paper_id
 
-    def buy_storage(self, user_id, units, request_id, expected_price):
-        with self.connect() as c:
-            c.execute('BEGIN IMMEDIATE')
-            old = c.execute('SELECT * FROM storage_purchases WHERE user_id=? AND request_id=?', (user_id, request_id)).fetchone()
-            if old:
-                if old['units'] != units or old['unit_price'] != expected_price:
-                    raise HTTPException(409, 'Mã yêu cầu đã dùng cho gói khác')
-                return dict(old)
-            policy = self.storage_policy(c)
-            price = policy['storage_price_credits']
-            if not policy['storage_sales_enabled']:
-                raise HTTPException(409, 'Mua dung lượng đang tạm đóng')
-            if expected_price != price:
-                raise HTTPException(409, 'Giá gói đã thay đổi. Tải lại để xác nhận giá mới.')
-            if not 1 <= units <= 100:
-                raise HTTPException(422, 'Mỗi lần mua từ 1 đến 100 đơn vị dung lượng')
-            cost, now = units * price, int(time.time())
-            if not c.execute('UPDATE users SET credits=credits-? WHERE id=? AND credits>=? AND disabled=0',
-                             (cost, user_id, cost)).rowcount:
-                raise HTTPException(409, 'Không đủ credit. Vui lòng nạp thêm trong ví.')
-            purchase_id = c.execute('''INSERT INTO storage_purchases(user_id,request_id,units,unit_bytes,unit_price,cost,starts_at,expires_at)
-                                       VALUES(?,?,?,?,?,?,?,?)''', (user_id, request_id, units, 100 * MB, price, cost, now, now + PERIOD)).lastrowid
-            c.execute('INSERT INTO credit_ledger(user_id,delta,kind,reference) VALUES(?,?,?,?)',
-                      (user_id, -cost, 'storage', f'storage:{purchase_id}'))
-            return dict(c.execute('SELECT * FROM storage_purchases WHERE id=?', (purchase_id,)).fetchone())
-
     def storage_dashboard(self, user_id):
         with self.connect() as c:
             c.execute('BEGIN')
             usage = self.storage_usage(user_id, c)
+            subscription = self.subscription(user_id, c)
+            locked = subscription['expired'] and usage['used_bytes'] > usage['base_bytes']
+            candidates = self.expiry_candidates(user_id, c) if locked else []
             purchases = [dict(r) for r in c.execute('SELECT * FROM storage_purchases WHERE user_id=? ORDER BY id DESC', (user_id,))]
             papers = [dict(r) for r in c.execute('''SELECT p.id,p.title,p.filename,p.uploaded_at,p.file_size,p.deletion_pending,p.storage_busy,p.storage_error,
                 p.file_size+COALESCE((SELECT SUM(size) FROM stored_files f WHERE f.paper_id=p.id AND kind='artifact'),0) AS used_bytes,
@@ -172,6 +150,7 @@ class StorageMixin:
                 FROM papers p WHERE owner_id=? ORDER BY used_bytes DESC,p.id DESC''', (user_id,))]
             policy = self.storage_policy(c)
         return {**usage, 'papers': papers, 'purchases': purchases, 'server_time': int(time.time()),
+                'subscription': subscription, 'library_locked': locked, 'expiry_candidates': candidates,
                 'drive_enabled': policy['storage_backend'] == 'drive',
                 'plan': {'unit_mb': 100, 'days': 30, 'price_credits': policy['storage_price_credits'], 'enabled': policy['storage_sales_enabled']},
                 'limits': {k: policy[k] for k in ('requests_per_minute', 'uploads_per_minute', 'ai_per_minute', 'ai_per_day', 'ai_concurrent')}}

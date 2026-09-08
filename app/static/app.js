@@ -20,6 +20,7 @@ async function api(url, options = {}) {
     error.retryAfter = Number(response.headers.get('Retry-After') || 0);
     if (error.retryAfter) error.message += ` Thử lại sau ${error.retryAfter} giây.`;
     if (error.detail?.code === 'storage_quota_exceeded') showStorageQuota(error);
+    if (error.detail?.code === 'storage_expired') lockStorageView();
     if (response.status === 401 && state.user) location.reload();
     throw error;
   }
@@ -66,6 +67,7 @@ function toast(message, type = "success") {
 
 async function showView(name) {
   if (!['dashboard', 'papers', 'formats', 'profile', 'wallet', 'admin', 'storage'].includes(name)) name = 'dashboard';
+  if (state.storageLocked && ['dashboard', 'papers'].includes(name)) name = 'storage';
   state.currentView = name;
   if (state.user) sessionStorage.setItem(`paperscope:view:${state.user.id}`, name);
   $$(".view").forEach(view => view.classList.toggle("active", view.id === `${name}-view`));
@@ -399,7 +401,9 @@ async function handleUpload(event) {
 
 async function initialize() {
   try {
-    const [health] = await Promise.all([api("/api/health"), loadDashboard(), loadPapers(), loadReviewTypes()]);
+    const [health, usage] = await Promise.all([api('/api/health'), api('/api/storage'), loadReviewTypes()]);
+    syncStorageState(usage);
+    if (!usage.library_locked) await Promise.all([loadDashboard(), loadPapers()]);
     $("#ai-dot").classList.toggle("online", health.ai_configured);
     $("#ai-label").textContent = health.ai_configured ? "AI sẵn sàng" : "Chưa có API key";
     $("#ai-model").textContent = `${health.provider} · ${health.model}`;

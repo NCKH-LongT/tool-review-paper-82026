@@ -24,6 +24,8 @@ from app.format_routes import format_router
 from app.storage import Storage
 from app.storage_routes import storage_router
 from app.storage_db import MB
+from app.storage_mail import StorageMail
+from app.storage_maintenance import StorageMaintenance
 from app.security import Security, app_origin, production
 from app.server_lock import server_lock
 from app.pdf_utils import extract_pdf
@@ -34,6 +36,8 @@ from starlette.background import BackgroundTask
 database = Database()
 security = Security(database)
 storage = Storage(database, lambda: UPLOAD_DIR, lambda: OUTPUT_DIR)
+storage_mail = StorageMail(database, security)
+storage_maintenance = StorageMaintenance(database, storage, storage_mail)
 
 
 @asynccontextmanager
@@ -47,13 +51,17 @@ async def lifespan(_: FastAPI):
         database.recover_reviews()
         database.recover_format_checks()
         storage.reconcile()
-        yield
+        storage_maintenance.start()
+        try:
+            yield
+        finally:
+            await asyncio.to_thread(storage_maintenance.stop)
 
 
 app = FastAPI(title="Liêm Research Paper", version="1.0.0", lifespan=lifespan)
 app.include_router(account_router(database, security))
 app.include_router(format_router(database, security, storage))
-app.include_router(storage_router(database, security, storage))
+app.include_router(storage_router(database, security, storage, storage_mail, storage_maintenance))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -124,6 +132,7 @@ def health() -> dict[str, object]:
 
 @app.get("/api/dashboard")
 def dashboard(user=Depends(security.current_user)) -> dict[str, object]:
+    database.assert_storage_access(user['id'])
     return database.dashboard(owner_id=user["id"])
 
 
@@ -133,6 +142,7 @@ def list_papers(
     q: str = Query(default="", max_length=200),
     status: str = Query(default="", pattern="^(|pending|reviewing|reviewed|failed)$"),
 ) -> list[dict[str, object]]:
+    database.assert_storage_access(user['id'])
     return [public_paper(p) for p in database.list_papers(q.strip(), status, owner_id=user["id"])]
 
 
@@ -141,6 +151,7 @@ def get_paper(paper_id: int, user=Depends(security.current_user)) -> dict[str, o
     paper = database.get_paper(paper_id, owner_id=user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
+    database.assert_storage_access(user['id'])
     return public_paper(paper)
 
 
@@ -149,6 +160,7 @@ def get_paper_file(paper_id: int, request: Request, user=Depends(security.curren
     paper = database.get_paper(paper_id, owner_id=user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
+    database.assert_storage_access(user['id'])
     security.limit(request, 'download', user['id'], maximum=20)
     snapshot = storage.materialize(paper_id, snapshot=True)
     try:
@@ -166,6 +178,7 @@ def get_review(review_id: int, user=Depends(security.current_user)) -> dict[str,
     review = database.get_review(review_id)
     if not review or not database.get_paper(review["paper_id"], owner_id=user["id"]):
         raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo")
+    database.assert_storage_access(user['id'])
     return public_review(review)
 
 

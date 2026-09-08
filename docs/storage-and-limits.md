@@ -24,25 +24,61 @@ Một review đã được chấp nhận có thể sinh artifact làm tài kho�
 2. Danh sách bài sắp xếp theo dung lượng giảm dần. Chọn một hoặc nhiều bài rồi bấm **Xóa bài đã chọn**, hoặc xóa từng bài. Có xác nhận xóa vĩnh viễn.
 3. Khi upload vượt quota, hộp thoại hỏi có muốn chọn bài cũ để xóa; cũng có nút mua thêm. File đang chọn không bị tự động upload lại sau khi dọn dẹp: mở Upload và gửi lại.
 4. Trong **Mở rộng lưu trữ**, chọn số gói 100 MB, kiểm tra tổng credit rồi xác nhận. Credit được trừ từ ví hiện có; dùng **Nạp thêm credit** nếu thiếu.
-5. Xem từng gói, thời điểm bắt đầu/hết hạn và giá đã thanh toán trong **Các gói đã mua**. Ví credit ghi nhận giao dịch loại “Mua gói dung lượng”.
+5. **Gói dung lượng của bạn** hiển thị tổng dung lượng mua thêm, một ngày gia hạn chung và phí gia hạn toàn bộ. Bấm **Xem phí gia hạn toàn bộ** để xác nhận thanh toán. Phía dưới là lịch sử mua/gia hạn, không phải các gói gia hạn riêng lẻ.
 6. Nếu hệ thống bật Drive, bài local có nút **Chuyển lên Drive**. Chuyển lỗi giữ bản local; bấm **Thử chuyển lại**. Trang tự cập nhật khi đang chuyển.
 
 ## Thời hạn và thanh toán nhiều lần
 
-Mỗi lần mua là một khoản dung lượng độc lập:
+Mỗi tài khoản có **một số dư dung lượng mua thêm và một ngày gia hạn chung**:
 
 - Một “tháng” của gói được định nghĩa rõ là **30 × 24 giờ**, không phụ thuộc số ngày của tháng lịch.
-- Bắt đầu ngay khi transaction mua thành công; hết hạn chính xác sau 30 ngày, lưu bằng Unix timestamp UTC. Giao diện hiển thị múi giờ thiết bị.
-- Mỗi lần mua từ 1 đến 100 đơn vị; các đơn vị trong cùng lần mua cùng ngày hết hạn.
-- Gói đang còn hạn cộng dung lượng với nhau. Mua mới không kéo dài hoặc rút ngắn gói cũ.
-- Không tự gia hạn, không trừ credit định kỳ, không chuyển ngày còn lại giữa các gói và không quy đổi prorate. Khi cần tiếp tục, người dùng chủ động mua gói mới.
-- Đổi giá hoặc tắt bán không sửa các khoản đã thanh toán. Giá/đơn vị byte/credit/ngày hết hạn được chụp lại tại lúc mua.
-- Client gửi UUID và giá đang hiển thị. Retry cùng UUID/cùng lựa chọn trả lại khoản mua cũ, không trừ tiền lần hai. Giá thay đổi trước lúc xác nhận sẽ trả `409`, cần tải lại giá.
-- Kiểm tra credit, trừ credit, tạo khoản mua và ghi ledger trong cùng transaction SQLite `BEGIN IMMEDIATE`.
+- Lần mua đầu có hiệu lực ngay và hết hạn sau 30 ngày. Lưu Unix timestamp UTC; giao diện hiển thị múi giờ thiết bị.
+- Mỗi lần thêm từ 1 đến 100 đơn vị 100 MB, tổng tối đa 10.000 đơn vị/tài khoản.
+- Mua thêm khi còn hạn: cộng số MB, **thu đủ đơn giá 30 ngày của phần thêm, giữ nguyên ngày hết hạn chung**. Không chia phí theo ngày còn lại; phần thêm có thể được sử dụng ít hơn 30 ngày trong kỳ đầu. Màn hình xác nhận ghi rõ số credit và ngày hết hạn.
+- Gia hạn: thanh toán **tổng số đơn vị đang đăng ký × đơn giá hiện tại**. Còn hạn thì cộng 30 ngày vào ngày hết hạn; đã hết hạn thì tính 30 ngày từ lúc thanh toán. Chỉ cho trả trước tối đa 60 ngày tính từ hiện tại.
+- Mua thêm khi đã hết hạn: thanh toán gia hạn cả dung lượng cũ và phần mới, bắt đầu kỳ chung 30 ngày từ lúc mua. Báo giá hiển thị toàn bộ phí trước khi xác nhận.
+- Không tự trừ credit gia hạn. Admin đổi giá áp dụng cho giao dịch tiếp theo, kể cả gia hạn; lịch sử đã thanh toán không thay đổi. Tắt bán tạm chặn cả mua thêm/gia hạn, cần cân nhắc lịch hết hạn của user.
+- Client lấy báo giá có hiệu lực tối đa 10 phút, gửi `quote_id` và UUID `request_id` để thanh toán. Retry cùng UUID/cùng báo giá trả giao dịch cũ; báo giá cũ, giá đổi hoặc gói đã thay đổi trả `409`, cần lấy báo giá mới. Hai xác nhận đồng thời trên cùng trạng thái gói chỉ một lần được trừ credit.
+- Kiểm tra credit, trừ credit, cập nhật gói chung, tạo lịch sử mua và ghi ledger trong cùng transaction SQLite `BEGIN IMMEDIATE`.
 
-Ví dụ: mua 100 MB ngày 01/09/2026 lúc 10:00, hết hạn 01/10/2026 lúc 10:00. Mua thêm 200 MB ngày 11/09 lúc 10:00, hết hạn 11/10 lúc 10:00. Trước 01/10, tổng quota là 350 MB; từ 01/10 đến trước 11/10 là 250 MB; sau đó còn 50 MB nếu không có lần mua khác. Các mốc ví dụ cùng múi giờ, không đổi DST.
+Ví dụ đơn giá 10 credit/100 MB: mua 100 MB ngày 01/09/2026 lúc 10:00 trả 10 credit, hết hạn 01/10 lúc 10:00. Ngày 11/09 mua thêm 200 MB trả đủ 20 credit; tổng 300 MB mua thêm vẫn hết hạn 01/10. Gia hạn toàn bộ trả 30 credit, không tách 3 gói. Quota khi còn hạn là 350 MB gồm 50 MB miễn phí; nếu chưa gia hạn vào 01/10 thì còn 50 MB. Các mốc ví dụ cùng múi giờ, không đổi DST.
 
-Hết hạn được tính trực tiếp khi truy vấn/nhận tác vụ, không cần cron. File cũ vẫn đọc/tải/xóa được. Nếu vượt quota, chặn upload và nhận review/check mới cho đến khi giải phóng hoặc mua thêm; job đã nhận tiếp tục hoàn tất. Admin giảm dung lượng miễn phí cũng áp dụng nguyên tắc này.
+Hết hạn được kiểm tra trực tiếp khi truy vấn, không phụ thuộc worker có đang chạy hay không. **Gói hết hạn + đang dùng vượt dung lượng miễn phí → khóa xem toàn bộ thư viện**, gồm nội dung PDF, review, kết quả format và dashboard. API nội dung trả `423 storage_expired`. Trang Dung lượng vẫn hiển thị metadata cần chọn bài xóa, dung lượng, vị trí file, giá gia hạn và danh sách dự kiến tự xóa. Gia hạn hoặc xóa về trong mức miễn phí sẽ mở lại ngay. Nội dung đã tải xuống trước khi khóa không thể thu hồi từ thiết bị người dùng.
+
+Vượt quota luôn chặn upload/review/check mới cho đến khi giải phóng hoặc mua thêm; job đã nhận tiếp tục hoàn tất. Nếu không có gói hết hạn, admin hạ mức miễn phí chỉ chặn tác vụ mới, không tự kích hoạt khóa xem/xóa.
+
+## Hết hạn, tự dọn sau 7 ngày và email
+
+`StorageMaintenance` kiểm tra mỗi 60 giây trong một thread của app, không cần cron/Jenkins riêng:
+
+1. Gửi email nhắc từ 3 ngày trước hạn, khi hết hạn, trước hạn dọn tối đa 1 ngày và xác nhận sau khi dọn xong. Email ghi tổng MB mua thêm, phí gia hạn toàn bộ, số dư và credit còn thiếu, ngày hạn và link vào trang Dung lượng.
+2. Chỉ tự dọn khi gói vẫn hết hạn, tài khoản vẫn vượt mức miễn phí và đã gửi thành công email nhắc/hết hạn. Hạn dọn là **mốc muộn hơn giữa ngày hết hạn + 7 ngày và email cảnh báo đầu tiên được SMTP chấp nhận + 7 ngày**. Nếu SMTP lỗi/chưa bật, chưa tự xóa; gửi muộn vẫn dành đủ 7 ngày cho user.
+3. Xóa bài theo thời điểm upload cũ nhất (`uploaded_at`, rồi `id`), tính cả PDF + artifact. Kiểm tra lại dung lượng sau mỗi bài, dừng ngay khi về trong mức miễn phí. Không xóa bài mới hơn để bỏ qua bài cũ đang chạy job/chuyển file hoặc đang lỗi xóa.
+4. Xóa cứng dùng chung quy trình local/Drive/DB bên dưới. Gia hạn đã thành công ngăn cleanup bắt đầu. Khi đang dọn hoặc còn bài bị xóa dở do hết hạn, thanh toán gia hạn bị chặn `409` trước khi trừ credit; phải hoàn tất xóa dở trước. Xóa thủ công và tự dọn cũng không chạy xen nhau trên cùng tài khoản.
+5. Trạng thái email và tiến độ xóa lưu SQLite, tiếp tục khi app khởi động lại. SMTP lỗi thử lại sau 1 phút, tăng dần tối đa 1 giờ; lỗi xóa hết hạn thử lại ở chu kỳ sau. Các thông báo chưa gửi của kỳ cũ bị hủy khi gia hạn.
+
+### Cấu hình SMTP
+
+Đặt trong `.env` hoặc **Quản trị → Email & xử lý dữ liệu hết hạn**:
+
+```dotenv
+STORAGE_MAINTENANCE_ENABLED=true
+SMTP_ENABLED=true
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=research@example.com
+SMTP_PASSWORD=replace-with-smtp-password
+SMTP_FROM=research@example.com
+SMTP_SECURITY=starttls
+```
+
+Thay host/tài khoản/mật khẩu bằng thông tin SMTP của đơn vị. `starttls` dùng nâng cấp TLS, thường cổng 587; `ssl` dùng TLS ngay khi kết nối, thường cổng 465; `none` dành cho relay nội bộ tin cậy. Kết nối TLS kiểm tra chứng chỉ. Dùng tài khoản có quyền gửi từ `SMTP_FROM`; cấu hình xác thực domain theo nhà cung cấp để thư đến đúng hộp thư. Xem [Python: SMTP, STARTTLS và SMTP_SSL](https://docs.python.org/3/library/smtplib.html).
+
+Cấu hình đã lưu qua admin ưu tiên hơn ENV, áp dụng ngay. Mật khẩu lưu trong DB được mã hóa bằng Fernet, API chỉ trả cờ đã cấu hình; để trống trên form giữ mật khẩu cũ, chọn xóa mật khẩu để gỡ. Bấm **Lưu cấu hình email**, rồi **Gửi email thử tới tài khoản admin này**. Không có ô gửi tùy ý tới người khác. Màn hình admin có lần chạy gần nhất, số email chờ/đã gửi và số lỗi cần kiểm tra.
+
+“Đã gửi” nghĩa là SMTP đã chấp nhận email, không bảo đảm đã vào inbox; theo dõi delivery/bounce và spam ở nhà cung cấp. Outbox và Message-ID ổn định hạn chế gửi lặp; nếu process chết sau SMTP chấp nhận nhưng trước khi ghi DB, retry vẫn có thể tạo email trùng. Không có bảo đảm exactly-once từ SMTP.
+
+`STORAGE_MAINTENANCE_ENABLED=false` tắt thread gửi/dọn, dùng khi phục hồi backup hoặc kiểm thử. Khóa nội dung và quota vẫn áp dụng. Khi bật lại, worker kiểm tra ngày hạn và các thông báo đã gửi trong DB; không xóa cờ thông báo để thay thế quy trình backup.
 
 ## Xóa vĩnh viễn và khôi phục khi gặp lỗi
 
@@ -54,7 +90,7 @@ Hết hạn được tính trực tiếp khi truy vấn/nhận tác vụ, không
 4. Xóa từng file Drive vĩnh viễn (không đưa vào thùng rác) và file local; ghi tiến độ `stored_files.deleted`. File đã mất được xử lý idempotent.
 5. Xóa thư mục output của review khi rỗng, rồi xóa `papers`. Foreign key cascade xóa `reviews`, `format_checks`, `stored_files`.
 
-DB và filesystem/Drive không có transaction chung. Nếu một bước lỗi, trả `503`, giữ bản ghi cùng dung lượng đã tính và hiện **Thử xóa lại**. Retry tiếp tục theo manifest; không giải phóng quota trước khi hoàn tất. Không có worker tự lặp vô hạn thao tác xóa. Lịch sử thanh toán/ledger và bộ đếm chống spam vẫn giữ lại, không chứa nội dung báo cáo đã xóa.
+DB và filesystem/Drive không có transaction chung. Nếu một bước lỗi, trả `503`, giữ bản ghi cùng dung lượng đã tính và hiện **Thử xóa lại**. Retry tiếp tục theo manifest; không giải phóng quota trước khi hoàn tất. Xóa thủ công lỗi cần user thử lại; xóa do hết hạn được worker thử lại mỗi chu kỳ. Lịch sử thanh toán/ledger, nhật ký dọn và bộ đếm chống spam vẫn giữ lại, không chứa nội dung báo cáo đã xóa.
 
 Đường dẫn được phép xóa/chuyển: PDF dưới `data/uploads/`, artifact dưới `outputs/`. Bài import cũ tham chiếu PDF còn tồn tại ngoài thư mục upload vẫn đọc được, nhưng thao tác xóa/chuyển sẽ bị chặn để tránh xóa file ngoài vùng quản lý. Khi bảo trì, admin cần sao chép PDF vào thư mục upload và cập nhật cả `papers.file_path` lẫn `stored_files.local_path` trước khi thao tác. Không tự chuyển/xóa manuscript gốc trong Git.
 
@@ -121,7 +157,7 @@ Kiểm tra kết nối đọc metadata/quyền thư mục; việc upload, downlo
 - PDF ở Drive được tải qua API có xác thực vào thư mục tạm, kiểm tra size/checksum rồi dùng cho review/format/tải file. Không phát URL Drive công khai cho user. Xem [Google: download files](https://developers.google.com/workspace/drive/api/guides/manage-downloads).
 - Xóa dùng Drive `files.delete` với `supportsAllDrives=true`. Quyền xóa vĩnh viễn khác với chỉ đưa file vào thùng rác. Xem [Google: delete files](https://developers.google.com/workspace/drive/api/guides/delete).
 - Đổi backend/folder chỉ ảnh hưởng file mới chưa có đích. ID/folder cũ giữ nguyên; danh tính hệ thống phải tiếp tục có quyền với file cũ. Chưa có nút di chuyển toàn bộ Drive về local hoặc chuyển hàng loạt sang tài khoản Drive khác.
-- Khởi động lại đăng ký file cũ, dọn file upload dang dở có reservation và gỡ cờ chuyển đang dở. Các chuyển/xóa còn lỗi được thử lại từ giao diện, không tự xóa dữ liệu vì hết hạn gói.
+- Nếu chọn **Local server**, PDF/artifact nằm ở local, không upload Drive. Nếu chọn Drive, local là vùng lưu tạm bền vững cho đến khi upload được xác minh. Khởi động lại đăng ký file cũ, dọn upload dang dở có reservation và gỡ cờ chuyển đang dở; chuyển lỗi thử lại từ giao diện. Xóa hết hạn theo worker ở phần trên.
 
 ## Giới hạn request và AI
 
@@ -151,12 +187,17 @@ Theo dõi đĩa/RAM và điều chỉnh concurrency theo workload. Compose dành
 | Endpoint | Công dụng |
 | --- | --- |
 | `GET /api/storage` | Quota, bài, vị trí, giá, gói, giới hạn của tài khoản |
-| `POST /api/storage/purchases` | JSON `units`, `expected_price`, UUID `request_id` |
+| `POST /api/storage/quotes` | JSON `action: "add"` và `units`, hoặc `action: "renew"`; trả báo giá, phí, tổng MB và ngày hạn |
+| `POST /api/storage/purchases` | JSON UUID `quote_id`, UUID `request_id`; giao dịch nguyên tử/idempotent |
 | `DELETE /api/papers/{id}` | Xóa cứng và retry xóa |
 | `POST /api/papers/{id}/storage/drive` | Chuyển hoặc thử chuyển lại file của bài |
 | `GET/PUT /api/admin/storage/settings` | Xem/lưu cấu hình có validation và audit |
 | `POST /api/admin/storage/drive/test` | JSON `folder_id`, kiểm tra kết nối/quyền |
+| `PUT /api/admin/storage/email` | Lưu SMTP; `smtp_password` bỏ qua để giữ nguyên, chuỗi rỗng để xóa |
+| `POST /api/admin/storage/email/test` | Gửi email thử đến chính admin đang đăng nhập, giới hạn 3 lần/phút |
 
 Nâng cấp: backup DB + `data/uploads` + `outputs` + khóa mã hóa trước khi thay phiên bản, sau đó khởi động **một worker**. Schema bổ sung tự tạo; giá trị mặc định áp dụng khi chưa có setting. Không tự mua gói hoặc chuyển bài cũ sang Drive. Dữ liệu ngoài local cần kế hoạch backup Drive và khôi phục database cùng các ID đã lưu.
 
-Kiểm thử offline dùng `tests/test_storage.py`: quota/concurrency, giá/expiry/idempotency, ownership, hard-delete/cascade, symlink, lỗi xóa/chuyển, phục hồi staging, rate limit, budget AI và Drive giả lập. Browser test tùy chọn dùng `PAPERSCOPE_BROWSER_TEST=1`; không cần và không sử dụng credentials Drive thật.
+Migration `storage_shared_plan_v1` chạy một lần: gộp dung lượng các khoản mua cũ còn hạn, chọn ngày hết hạn muộn nhất để không rút ngắn thời gian đã trả. Nếu tất cả đã hết hạn, lấy nhóm khoản mua có ngày hết hạn gần nhất làm số dư để gia hạn. Không trừ credit, không sửa lịch sử cũ. Tài khoản đã hết hạn/vượt mức sẽ bị khóa sau nâng cấp, nhưng tự dọn vẫn phải chờ email mới và đủ 7 ngày. Các bảng mới: `storage_subscriptions`, `storage_quotes`, `storage_email_outbox`, `storage_cleanup_log`.
+
+Kiểm thử offline dùng `tests/test_storage.py` và `tests/test_storage_subscription.py`: quota/concurrency, thanh toán gộp/expiry/idempotency, khóa toàn bộ API nội dung, 7 ngày giữ dữ liệu, SMTP outage/retry, tranh chấp gia hạn/xóa, migration, ownership, hard-delete/cascade, symlink, lỗi xóa/chuyển, staging, rate limit và budget AI. Browser test tùy chọn dùng `PAPERSCOPE_BROWSER_TEST=1`; kiểm tra mua thêm/gia hạn/mở khóa và responsive. Không gửi SMTP hay truy cập Drive thật trong test.

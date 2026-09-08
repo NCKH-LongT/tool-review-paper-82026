@@ -83,6 +83,10 @@ Named volumes được Docker tạo với quyền thư mục từ image. Compose
 
 Quota mặc định 50 MB/tài khoản, giới hạn mỗi PDF 50 MB, giá gói 100 MB/30 ngày và các rate limit quản lý trong **Quản trị → Cấu hình lưu trữ và chống spam**. Compose dành tối đa 1 GB cho `/tmp`; điều chỉnh cùng RAM/concurrency khi tăng kích thước file. Google Drive là tùy chọn, xem [cấu hình credentials, Shared Drive/My Drive và overlay Docker](storage-and-limits.md#kết-nối-google-drive-hệ-thống).
 
+Gói dung lượng được cộng dồn theo một ngày gia hạn chung. Hết hạn + vượt mức miễn phí khóa toàn bộ thư viện; thread bảo trì mỗi 60 giây nhắc gia hạn và dọn bài cũ vượt mức sau 7 ngày. **Cần cấu hình SMTP** qua admin hoặc các biến `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURITY` trong `.env.example`. Sau khi lưu, gửi email thử đến chính admin và kiểm tra trạng thái email/lần chạy bảo trì. Chưa gửi được cảnh báo thì không tự xóa; email gửi muộn bắt đầu lại đủ 7 ngày giữ dữ liệu. Xem [chính sách và cấu hình email](storage-and-limits.md#hết-hạn-tự-dọn-sau-7-ngày-và-email).
+
+`STORAGE_MAINTENANCE_ENABLED=true` bật sẵn trong vận hành; không cần container cron hay Jenkins job riêng. Khi kiểm thử bản backup, đặt `false` trước khởi động để tránh gửi mail/xóa file của bản sao. Đảm bảo kết nối outbound tới SMTP được phép. Khóa mã hóa phải giữ nguyên để đọc mật khẩu SMTP đã lưu. Cấu hình admin trong DB ưu tiên ENV, nên sửa ENV không ghi đè giá trị đã lưu qua web.
+
 Healthcheck gọi `/api/health` ở bên trong container. Trạng thái healthy xác nhận API hoạt động; không kiểm tra key Google, Gemini hay PayOS thực tế. Cơ chế này dùng [Docker HEALTHCHECK](https://docs.docker.com/reference/dockerfile/#healthcheck).
 
 Đổi `.env` khi đang chạy:

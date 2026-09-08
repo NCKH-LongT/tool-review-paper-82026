@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlparse
@@ -177,6 +178,8 @@ class Storage:
                     raise HTTPException(404, 'Không tìm thấy bài báo')
                 if paper['deletion_pending']:
                     raise HTTPException(409, 'Bài báo đang chờ hoàn tất xóa')
+                if snapshot:
+                    self.db.assert_storage_access(paper['owner_id'])
                 records = [f for f in self.files(paper_id) if f['kind'] == 'pdf']
                 record = records[0] if records else None
                 path = Path(directory) / Path(paper['file_path']).name
@@ -242,18 +245,28 @@ class Storage:
                 if drive:
                     drive.close()
 
-    def delete_paper(self, paper_id, user_id):
+    def delete_paper(self, paper_id, user_id, expiry_cycle=None):
         with self.lock(paper_id):
             with self.db.connect() as c:
                 c.execute('BEGIN IMMEDIATE')
                 paper = c.execute('SELECT * FROM papers WHERE id=? AND owner_id=?', (paper_id, user_id)).fetchone()
                 if not paper:
                     raise HTTPException(404, 'Không tìm thấy bài báo')
+                if expiry_cycle is None and self.db.subscription(user_id, c)['cleanup_busy']:
+                    raise HTTPException(409, 'Hệ thống đang dọn dữ liệu hết hạn. Vui lòng thử lại sau.')
+                if expiry_cycle is not None:
+                    sub = self.db.subscription(user_id, c)
+                    candidates = self.db.expiry_candidates(user_id, c)
+                    if (not sub['expired'] or sub['expires_at'] != expiry_cycle or not sub['cleanup_busy']
+                            or not sub['warning_sent_at'] or sub['delete_after'] > int(time.time())
+                            or not candidates or candidates[0]['id'] != paper_id):
+                        raise HTTPException(409, 'Gói hoặc dung lượng đã thay đổi; dừng xóa tự động')
                 busy = c.execute("SELECT 1 FROM reviews WHERE paper_id=? AND status IN ('queued','running')", (paper_id,)).fetchone()
                 checking = c.execute("SELECT 1 FROM format_checks WHERE paper_id=? AND status IN ('queued','running')", (paper_id,)).fetchone()
                 if busy or checking or paper['storage_busy']:
                     raise HTTPException(409, 'Bài báo đang được xử lý. Hãy chờ hoàn tất trước khi xóa.')
-                c.execute('UPDATE papers SET deletion_pending=1 WHERE id=?', (paper_id,))
+                c.execute('UPDATE papers SET deletion_pending=1,deletion_cycle=COALESCE(deletion_cycle,?) WHERE id=?', (expiry_cycle, paper_id))
+                deletion_cycle = paper['deletion_cycle'] if paper['deletion_cycle'] is not None else expiry_cycle
                 reviews = [dict(r) for r in c.execute('SELECT id,output_dir FROM reviews WHERE paper_id=?', (paper_id,))]
             drive, checked_folders = None, set()
             try:
@@ -292,6 +305,10 @@ class Storage:
                             except OSError:
                                 pass
                 with self.db.connect() as c:
+                    if deletion_cycle is not None:
+                        size = paper['file_size'] + sum(r['size'] for r in records if r['kind'] == 'artifact')
+                        c.execute('INSERT OR IGNORE INTO storage_cleanup_log(user_id,cycle,paper_id,bytes,deleted_at) VALUES(?,?,?,?,?)',
+                                  (user_id, deletion_cycle, paper_id, size, int(time.time())))
                     c.execute('DELETE FROM papers WHERE id=? AND owner_id=?', (paper_id, user_id))
                 return {'deleted': True, 'paper_id': paper_id}
             except HTTPException:

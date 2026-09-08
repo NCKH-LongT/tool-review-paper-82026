@@ -1,6 +1,26 @@
 const storageBytes = value => `${new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2}).format(value / 1048576)} MB`;
 const storageDate = value => new Intl.DateTimeFormat('vi-VN', {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(value * 1000));
-let storageTimer;
+let storageTimer, storageExpiryTimer;
+
+function syncStorageState(data) {
+  state.storageLocked = data.library_locked;
+  clearTimeout(storageExpiryTimer);
+  if (data.subscription.active) {
+    const delay = Math.min(2147480000, Math.max(1000, (data.subscription.expires_at - data.server_time) * 1000 + 500));
+    storageExpiryTimer = setTimeout(async () => {
+      try { const latest = await api('/api/storage'); syncStorageState(latest); if (latest.library_locked) lockStorageView(); }
+      catch (error) { toast(error.message, 'error'); }
+    }, delay);
+  }
+}
+
+function lockStorageView() {
+  const alreadyLocked = state.storageLocked && state.currentView === 'storage';
+  state.storageLocked = true; state.selectedPaper = null; state.papers = [];
+  closeDrawer(); closeUpload();
+  $('#drawer-body').innerHTML = ''; $('#paper-list').innerHTML = ''; $('#recent-papers').innerHTML = '';
+  if (!alreadyLocked) showView('storage').catch(error => toast(error.message, 'error'));
+}
 
 function storageLocation(paper) {
   if (paper.storage_busy) return 'Đang chuyển file';
@@ -12,8 +32,12 @@ function storageLocation(paper) {
 async function renderStorage() {
   clearTimeout(storageTimer);
   const data = await api('/api/storage');
+  syncStorageState(data);
+  $('#paper-nav-count').textContent = data.papers.length;
+  const sub = data.subscription, expiring = new Set(data.expiry_candidates.map(p => p.id));
   const percent = Math.min(100, data.used_bytes / data.quota_bytes * 100);
   $('#storage-view').innerHTML = `
+    ${data.library_locked ? `<section class="storage-error" role="alert"><h2>Thư viện đang bị khóa xem</h2><p>Gia hạn toàn bộ ${sub.units * 100} MB với <strong>${sub.renewal_cost} credit</strong>, hoặc xóa bớt bài để trở về ${storageBytes(data.base_bytes)}.</p><p>${sub.warning_sent_at ? `Nếu chưa xử lý, từ ${storageDate(sub.delete_after)} hệ thống sẽ xóa các bài cũ nhất cho đến khi về trong mức miễn phí.` : 'Email thông báo đang chờ gửi. Hệ thống chỉ tự xóa sau khi đã thông báo và đủ thời gian 7 ngày.'}</p><p>${expiring.size} bài hiện nằm trong danh sách dự kiến xóa bên dưới.</p></section>` : ''}
     <div class="account-grid">
       <section class="panel storage-summary"><p class="eyebrow">KHÔNG GIAN CỦA BẠN</p><h2>${storageBytes(data.used_bytes)} <small>/ ${storageBytes(data.quota_bytes)}</small></h2>
         <progress max="100" value="${percent}" aria-label="Dung lượng đã sử dụng"></progress>
@@ -23,12 +47,12 @@ async function renderStorage() {
         <button class="button button-ghost" id="refresh-storage">Cập nhật dung lượng</button>
       </section>
       <section class="panel" id="storage-buy-panel"><p class="eyebrow">MỞ RỘNG LƯU TRỮ</p><h2>100 MB / 30 ngày</h2>
-        <p><strong>${data.plan.price_credits} credit</strong> / gói. Trừ một lần khi mua, không tự gia hạn.</p>
+        <p><strong>${data.plan.price_credits} credit</strong> / 100 MB. Dung lượng mua thêm được cộng dồn vào một gói duy nhất.</p>
         <form class="account-form" id="storage-buy-form"><label>Số gói 100 MB<input name="units" type="number" min="1" max="100" value="1" step="1" required></label>
           <p id="storage-estimate" aria-live="polite"></p>
-          <button class="button button-primary" ${data.plan.enabled ? '' : 'disabled'}>${data.plan.enabled ? 'Mua thêm dung lượng' : 'Đang tạm đóng bán gói'}</button>
+          <button class="button button-primary" ${data.plan.enabled ? '' : 'disabled'}>${data.plan.enabled ? 'Xem phí mua thêm' : 'Đang tạm đóng bán gói'}</button>
         </form>
-        <p class="account-muted">Mỗi lần mua có hiệu lực ngay trong 30 ngày riêng. Gói mua trước giữ nguyên ngày hết hạn. Hết hạn không xóa bài của bạn; dung lượng vượt hạn sẽ chặn upload và tác vụ mới.</p>
+        <p class="account-muted">Mua thêm giữa kỳ thu đủ đơn giá 30 ngày cho phần thêm, giữ nguyên ngày hết hạn chung${sub.active ? `: ${storageDate(sub.expires_at)}` : ''}. Khi gói đã hết hạn, mua thêm sẽ thanh toán gia hạn toàn bộ dung lượng cũ và mới.</p>
         <button class="text-button" id="storage-wallet">Nạp thêm credit →</button>
       </section>
     </div>
@@ -36,35 +60,32 @@ async function renderStorage() {
       <p class="account-muted">Xóa vĩnh viễn PDF, mọi bản review, kết quả kiểm tra và file trong outputs/Drive. Lịch sử thanh toán vẫn giữ lại. Bài đang xử lý chưa thể xóa.</p>
       <div class="storage-paper-list">${data.papers.map(paper => `<article class="storage-paper" data-storage-paper="${paper.id}">
         <label class="storage-select"><input type="checkbox" data-select-paper="${paper.id}" aria-label="Chọn ${escapeHtml(paper.title)}" ${paper.job_busy || paper.storage_busy ? 'disabled' : ''}></label>
-        <div class="storage-paper-title"><strong>${escapeHtml(paper.title)}</strong><small>${escapeHtml(paper.filename)} · ${formatDate(paper.uploaded_at)}</small><span class="status-chip">${paper.deletion_pending ? 'Chưa xóa hết file' : storageLocation(paper)}</span></div>
+        <div class="storage-paper-title"><strong>${escapeHtml(paper.title)}</strong><small>${escapeHtml(paper.filename)} · ${formatDate(paper.uploaded_at)}</small><span class="status-chip">${paper.deletion_pending ? 'Chưa xóa hết file' : storageLocation(paper)}</span>${expiring.has(paper.id) ? '<small class="danger-text">Dự kiến xóa khi hết thời gian giữ dữ liệu</small>' : ''}</div>
         <strong class="storage-paper-size">${storageBytes(paper.used_bytes)}</strong>
-        <div class="storage-paper-actions"><button class="text-button" data-storage-open="${paper.id}" ${paper.deletion_pending ? 'disabled' : ''}>Mở</button>
+        <div class="storage-paper-actions"><button class="text-button" data-storage-open="${paper.id}" ${paper.deletion_pending || data.library_locked ? 'disabled' : ''}>${data.library_locked ? 'Đã khóa xem' : 'Mở'}</button>
         ${data.drive_enabled && paper.local_files && !paper.deletion_pending ? `<button class="text-button" data-storage-drive="${paper.id}" ${paper.job_busy || paper.storage_busy ? 'disabled' : ''}>${paper.drive_pending ? 'Thử chuyển lại' : 'Chuyển lên Drive'}</button>` : ''}
         <button class="text-button danger-text" data-storage-delete="${paper.id}" ${paper.job_busy || paper.storage_busy ? 'disabled' : ''}>${paper.deletion_pending ? 'Thử xóa lại' : 'Xóa vĩnh viễn'}</button></div>
       </article>`).join('') || '<p class="account-muted">Chưa có bài báo trong tài khoản.</p>'}</div>
     </section>
-    <section class="panel account-section"><h2>Các gói đã mua</h2><p class="account-muted">Thời điểm hiển thị theo múi giờ thiết bị. Dung lượng chỉ cộng trong khoảng hiệu lực của từng lần mua.</p>
-      <div class="storage-plans">${data.purchases.map(plan => `<article class="storage-plan"><div><strong>${storageBytes(plan.units * plan.unit_bytes)}</strong><span class="status-chip ${plan.expires_at > data.server_time ? 'reviewed' : ''}">${plan.expires_at > data.server_time ? 'Còn hiệu lực' : 'Đã hết hạn'}</span></div><p>${storageDate(plan.starts_at)} → ${storageDate(plan.expires_at)}</p><small>Gói #${plan.id} · ${plan.cost} credit đã thanh toán · ${plan.unit_price} credit / 100 MB</small></article>`).join('') || '<p class="account-muted">Bạn đang dùng dung lượng miễn phí.</p>'}</div>
+    <section class="panel account-section"><h2>Gói dung lượng của bạn</h2>
+      ${sub.units ? `<article class="storage-plan"><div><strong id="storage-total-paid">${sub.units * 100} MB mua thêm</strong><span class="status-chip ${sub.active ? 'reviewed' : ''}">${sub.active ? 'Còn hiệu lực' : 'Đã hết hạn'}</span></div><p>Ngày gia hạn chung: <strong>${storageDate(sub.expires_at)}</strong></p><p>Gia hạn toàn bộ dung lượng: <strong>${sub.renewal_cost} credit / 30 ngày</strong>.</p><button id="storage-renew" class="button button-primary" ${data.plan.enabled && !sub.cleanup_busy ? '' : 'disabled'}>Xem phí gia hạn toàn bộ</button></article>` : '<p class="account-muted">Bạn đang dùng dung lượng miễn phí.</p>'}
+      <p class="account-muted">Hết hạn và vượt mức miễn phí sẽ khóa xem toàn bộ thư viện. Sau 7 ngày, các bài cũ vượt mức sẽ bị xóa vĩnh viễn, kèm thông báo email. Không tự trừ credit gia hạn.</p>
+      <h3>Lịch sử mua & gia hạn</h3><div class="ledger-list">${data.purchases.map(plan => `<div><span>${plan.action === 'renew' ? 'Gia hạn toàn bộ' : plan.action === 'legacy' ? 'Giao dịch trước khi gộp gói' : 'Mua thêm'} ${storageBytes(plan.units * plan.unit_bytes)}<small>${storageDate(plan.starts_at)} · ${plan.unit_price} credit / 100 MB</small></span><strong>−${plan.cost} credit</strong></div>`).join('') || '<p class="account-muted">Chưa có giao dịch dung lượng.</p>'}</div>
     </section>
     <section class="panel account-section"><h2>Hạn mức tác vụ</h2><p>AI: ${data.limits.ai_per_minute} lần/phút, ${data.limits.ai_per_day} lần/ngày (UTC), tối đa ${data.limits.ai_concurrent} tác vụ đồng thời.</p><p class="account-muted">Áp dụng cả key cá nhân và key hệ thống. Lần chạy lỗi vẫn tính vào hạn mức chống spam; credit review lỗi được hoàn. Xóa bài không đặt lại hạn mức.</p></section>`;
   $('#refresh-storage').onclick = () => withBusy($('#refresh-storage'), renderStorage);
   $('#storage-wallet').onclick = () => showView('wallet');
   const buyForm = $('#storage-buy-form');
-  const estimate = () => { $('#storage-estimate').textContent = `${Number(buyForm.elements.units.value) * 100} MB · ${Number(buyForm.elements.units.value) * data.plan.price_credits} credit · Có hiệu lực 30 ngày từ khi thanh toán thành công.`; };
+  const estimate = () => {
+    const units = Number(buyForm.elements.units.value), total = sub.units + units;
+    $('#storage-estimate').textContent = `Thêm ${units * 100} MB → tổng mua thêm ${total * 100} MB. Phí dự kiến lúc này: ${(sub.expired ? total : units) * data.plan.price_credits} credit. Gia hạn kỳ sau: ${total * data.plan.price_credits} credit.`;
+  };
   buyForm.elements.units.oninput = estimate; estimate();
   buyForm.onsubmit = event => {
     event.preventDefault();
-    const units = Number(buyForm.elements.units.value);
-    if (!confirm(`Mua ${units * 100} MB dùng trong 30 ngày, thanh toán ${units * data.plan.price_credits} credit? Gói bắt đầu ngay và không gia hạn thời gian của gói cũ.`)) return;
-    withBusy($('button', buyForm), async () => {
-      const key = `lrp:storage-purchase:${state.user.id}:${units}:${data.plan.price_credits}`;
-      let requestId = sessionStorage.getItem(key);
-      if (!requestId) { requestId = crypto.randomUUID(); sessionStorage.setItem(key, requestId); }
-      await api('/api/storage/purchases', jsonRequest('POST', {units, expected_price: data.plan.price_credits, request_id: requestId}));
-      sessionStorage.removeItem(key);
-      await refreshAccount(); await renderStorage(); toast('Đã mua dung lượng. Ngày hết hạn của từng gói hiển thị bên dưới.');
-    });
+    withBusy($('button', buyForm), () => purchaseStorage('add', Number(buyForm.elements.units.value)));
   };
+  if ($('#storage-renew')) $('#storage-renew').onclick = () => withBusy($('#storage-renew'), () => purchaseStorage('renew', 0));
   const selectButton = $('#storage-delete-selected');
   $$('[data-select-paper]').forEach(box => box.onchange = () => { selectButton.disabled = !$$('[data-select-paper]:checked').length; });
   selectButton.onclick = () => deleteStoragePapers(data.papers.filter(p => $(`[data-select-paper="${p.id}"]`)?.checked));
@@ -74,8 +95,31 @@ async function renderStorage() {
     await api(`/api/papers/${button.dataset.storageDrive}/storage/drive`, {method: 'POST'});
     toast('Đã yêu cầu chuyển file lên Drive.'); await renderStorage();
   }));
-  if (data.papers.some(p => p.storage_busy) && state.currentView === 'storage') {
-    storageTimer = setTimeout(() => { if (state.currentView === 'storage') renderStorage().catch(error => toast(error.message, 'error')); }, 5000);
+  if ((data.library_locked || data.papers.some(p => p.storage_busy)) && state.currentView === 'storage') {
+    storageTimer = setTimeout(() => { if (state.currentView === 'storage') renderStorage().catch(error => toast(error.message, 'error')); }, data.library_locked ? 30000 : 5000);
+  }
+}
+
+async function purchaseStorage(action, units) {
+  const key = `lrp:shared-storage:${state.user.id}:${action}:${units}`;
+  let pending;
+  try { pending = JSON.parse(sessionStorage.getItem(key)); } catch (_) { sessionStorage.removeItem(key); }
+  if (!pending) {
+    const quote = await api('/api/storage/quotes', jsonRequest('POST', {action, units}));
+    pending = {quote, request_id: crypto.randomUUID()};
+    sessionStorage.setItem(key, JSON.stringify(pending));
+  }
+  const q = pending.quote;
+  if (!confirm(`${action === 'renew' ? 'Gia hạn toàn bộ' : 'Mua thêm'} dung lượng\nThanh toán: ${q.cost} credit\nTổng dung lượng mua thêm sau giao dịch: ${q.total_units * 100} MB\nNgày hết hạn chung: ${storageDate(q.expires_at)}\nPhí gia hạn kỳ tiếp theo theo giá hiện tại: ${q.renewal_cost} credit.\n\nMua thêm giữa kỳ thu đủ phí cho phần thêm và giữ ngày hết hạn chung. Xác nhận thanh toán?`)) return;
+  try {
+    await api('/api/storage/purchases', jsonRequest('POST', {quote_id: q.id, request_id: pending.request_id}));
+    sessionStorage.removeItem(key);
+    await refreshAccount(); await renderStorage();
+    if (!state.storageLocked) await Promise.all([loadPapers(), loadDashboard()]);
+    toast('Đã cập nhật gói dung lượng và ngày gia hạn chung.');
+  } catch (error) {
+    if (error.status === 409 || error.status === 422) sessionStorage.removeItem(key);
+    throw error;
   }
 }
 
@@ -88,7 +132,8 @@ async function deleteStoragePapers(papers) {
     catch (error) { failures.push(`${paper.title}: ${error.message}`); }
   }
   if (papers.some(p => p.id === state.selectedPaper?.id)) { closeDrawer(); state.selectedPaper = null; }
-  await Promise.all([renderStorage(), loadPapers(), loadDashboard()]);
+  await renderStorage();
+  if (!state.storageLocked) await Promise.all([loadPapers(), loadDashboard()]);
   toast(`Đã xóa ${deleted}/${papers.length} bài.${failures.length ? ' Một số bài chưa xóa được; xem trạng thái và thử lại.' : ''}`, failures.length ? 'error' : 'success');
   if (failures.length) {
     const notice = document.createElement('p'); notice.className = 'storage-error'; notice.setAttribute('role', 'alert');
@@ -124,7 +169,7 @@ async function renderStorageAdmin() {
       <p class="account-muted">Credentials Drive: ${data.drive_credentials_configured ? 'đã khai báo trên máy chủ' : 'chưa khai báo SYSTEM_DRIVE_CREDENTIALS_FILE'}. File chờ chuyển lại: ${data.pending_drive_files}.</p>
       <div class="storage-admin-actions"><button class="button button-primary">Lưu hạn mức & lưu trữ</button><button class="button button-ghost" type="button" id="storage-drive-test">Kiểm tra kết nối Drive</button></div>
       <p id="storage-drive-status" role="status"></p>
-      <p class="account-muted">Giá mới chỉ áp dụng cho lần mua mới. Hạ hạn mức hoặc gói hết hạn không tự xóa bài. Đổi nơi lưu chỉ áp dụng cho file mới; file cũ vẫn truy xuất theo database. Credentials được mount riêng trên máy chủ, hướng dẫn tại docs/storage-and-limits.md.</p>
+      <p class="account-muted">Giá mới áp dụng cho giao dịch mua thêm và gia hạn tiếp theo. Gói hết hạn sẽ khóa thư viện nếu vượt mức miễn phí; tự xóa bài cũ vượt mức sau 7 ngày và sau khi đã gửi email thông báo. Hạ hạn mức riêng lẻ không kích hoạt tự xóa nếu chưa có gói hết hạn. Đổi nơi lưu chỉ áp dụng cho file mới; file cũ vẫn truy xuất theo database. Hướng dẫn tại docs/storage-and-limits.md.</p>
     </form>`;
   $('#admin-view').prepend(panel);
   const form = $('#storage-settings-form');
@@ -141,5 +186,41 @@ async function renderStorageAdmin() {
   $('#storage-drive-test').onclick = () => withBusy($('#storage-drive-test'), async () => {
     const result = await api('/api/admin/storage/drive/test', jsonRequest('POST', {folder_id: form.elements.drive_folder_id.value}));
     $('#storage-drive-status').textContent = `Kết nối thành công: ${result.folder_name}`;
+  });
+  renderStorageEmailAdmin(data);
+}
+
+function renderStorageEmailAdmin(data) {
+  const m = data.mail, status = data.maintenance;
+  const panel = document.createElement('section'); panel.className = 'panel account-section'; panel.id = 'storage-email-admin';
+  const input = (name, label, type = 'text') => `<label>${label}<input name="${name}" type="${type}" value="${escapeHtml(m[name])}" maxlength="253"></label>`;
+  panel.innerHTML = `<p class="eyebrow">THÔNG BÁO GIA HẠN</p><h2>Email & xử lý dữ liệu hết hạn</h2>
+    <p>Lịch xử lý tự động: <strong>${status.enabled ? 'Đang bật, kiểm tra mỗi phút' : 'Đang tắt trong ENV'}</strong>. Lần chạy gần nhất: ${status.last_run ? storageDate(status.last_run) : 'Chưa chạy'}.</p>
+    <p>Email chờ gửi: ${status.mail_counts.pending || 0} · Đã gửi: ${status.mail_counts.sent || 0} · Cần kiểm tra SMTP: ${status.mail_failures}.</p>
+    <form id="storage-email-form" class="account-form"><label class="check-label"><input type="checkbox" name="smtp_enabled" ${m.smtp_enabled ? 'checked' : ''}> Bật email thông báo dung lượng</label>
+      <div class="settings-grid">${input('smtp_host', 'SMTP host')}${input('smtp_port', 'SMTP port', 'number')}${input('smtp_username', 'Tài khoản SMTP')}${input('smtp_from', 'Email gửi', 'email')}
+        <label>Bảo mật kết nối<select name="smtp_security"><option value="starttls" ${m.smtp_security === 'starttls' ? 'selected' : ''}>STARTTLS (thường cổng 587)</option><option value="ssl" ${m.smtp_security === 'ssl' ? 'selected' : ''}>TLS (thường cổng 465)</option><option value="none" ${m.smtp_security === 'none' ? 'selected' : ''}>SMTP relay nội bộ, không TLS</option></select></label>
+        <label>Mật khẩu SMTP<input name="smtp_password" type="password" autocomplete="new-password" maxlength="1024" placeholder="${m.smtp_password_configured ? 'Đã lưu; để trống để giữ nguyên' : 'Chưa cấu hình'}"><span class="check-label"><input type="checkbox" name="clear_password"> Xóa mật khẩu đã lưu</span></label></div>
+      <div class="storage-admin-actions"><button class="button button-primary">Lưu cấu hình email</button><button type="button" id="storage-test-email" class="button button-ghost">Gửi email thử tới tài khoản admin này</button></div>
+      <p id="storage-email-status" role="status"></p><p class="account-muted">Email nhắc trước 3 ngày, khi hết hạn và trước lúc xóa. Nội dung ghi tổng phí gia hạn và credit còn thiếu. SMTP lỗi sẽ được thử lại; chưa gửi thông báo thì chưa tự xóa. File chỉ bị xóa sau hạn giữ dữ liệu và khi tài khoản vẫn vượt dung lượng miễn phí.</p>
+    </form>`;
+  $('#storage-admin').after(panel);
+  const form = $('#storage-email-form');
+  form.elements.smtp_port.min = 1; form.elements.smtp_port.max = 65535;
+  form.onsubmit = event => {
+    event.preventDefault();
+    withBusy($('button', form), async () => {
+      const values = Object.fromEntries(new FormData(form));
+      values.smtp_port = Number(values.smtp_port); values.smtp_enabled = form.elements.smtp_enabled.checked;
+      if (!values.smtp_password && !form.elements.clear_password.checked) delete values.smtp_password;
+      if (form.elements.clear_password.checked) values.smtp_password = '';
+      delete values.clear_password;
+      await api('/api/admin/storage/email', jsonRequest('PUT', values));
+      form.elements.smtp_password.value = ''; toast('Đã lưu SMTP. Có thể gửi email thử tới chính bạn.');
+    });
+  };
+  $('#storage-test-email').onclick = () => withBusy($('#storage-test-email'), async () => {
+    const result = await api('/api/admin/storage/email/test', {method: 'POST'});
+    $('#storage-email-status').textContent = `SMTP đã nhận email gửi tới ${result.recipient}. Kiểm tra hộp thư và thư rác.`;
   });
 }

@@ -6,6 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from app.storage import Drive
+from app.storage_mail import email_address
 
 
 class StrictModel(BaseModel):
@@ -30,16 +31,30 @@ class StorageSettings(StrictModel):
 
 
 class Purchase(StrictModel):
-    units: StrictInt = Field(ge=1, le=100)
-    expected_price: StrictInt = Field(ge=1, le=1000000)
+    quote_id: UUID
     request_id: UUID
+
+
+class Quote(StrictModel):
+    action: Literal['add', 'renew']
+    units: StrictInt = Field(default=0, ge=0, le=100)
 
 
 class Folder(StrictModel):
     folder_id: str = Field(min_length=1, max_length=200, pattern=r'^[A-Za-z0-9_-]+$')
 
 
-def storage_router(database, security, storage):
+class MailSettings(StrictModel):
+    smtp_enabled: StrictBool
+    smtp_host: str = Field(max_length=253, pattern=r'^[A-Za-z0-9.-]*$')
+    smtp_port: StrictInt = Field(ge=1, le=65535)
+    smtp_username: str = Field(default='', max_length=254)
+    smtp_from: str = Field(default='', max_length=254)
+    smtp_security: Literal['starttls', 'ssl', 'none']
+    smtp_password: str | None = Field(default=None, max_length=1024)
+
+
+def storage_router(database, security, storage, mail, maintenance):
     router = APIRouter(prefix='/api')
 
     @router.get('/storage')
@@ -49,7 +64,12 @@ def storage_router(database, security, storage):
     @router.post('/storage/purchases')
     def purchase(body: Purchase, request: Request, user=Depends(security.current_user)):
         security.limit(request, 'storage_purchase', user['id'], maximum=6)
-        return database.buy_storage(user['id'], body.units, str(body.request_id), body.expected_price)
+        return database.buy_storage(user['id'], str(body.quote_id), str(body.request_id))
+
+    @router.post('/storage/quotes')
+    def quote(body: Quote, request: Request, user=Depends(security.current_user)):
+        security.limit(request, 'storage_quote', user['id'], maximum=20)
+        return database.storage_quote(user['id'], body.action, body.units)
 
     @router.delete('/papers/{paper_id}')
     def delete(paper_id: int, request: Request, user=Depends(security.current_user)):
@@ -61,7 +81,33 @@ def storage_router(database, security, storage):
         with database.connect() as c:
             pending = c.execute("SELECT COUNT(*) FROM stored_files WHERE drive_id!='' AND backend='local' AND deleted=0").fetchone()[0]
         return {'settings': database.storage_policy(), 'drive_credentials_configured': bool(os.getenv('SYSTEM_DRIVE_CREDENTIALS_FILE')),
-                'pending_drive_files': pending}
+                'pending_drive_files': pending, 'mail': mail.settings(), 'maintenance': maintenance.status()}
+
+    @router.put('/admin/storage/email')
+    def save_mail(body: MailSettings, actor=Depends(security.admin)):
+        if body.smtp_enabled and (not body.smtp_host or not body.smtp_from):
+            raise HTTPException(422, 'Cần SMTP host và email gửi để bật thông báo')
+        if body.smtp_from:
+            try:
+                email_address(body.smtp_from)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+        values = body.model_dump(exclude_none=True)
+        if 'smtp_password' in values:
+            values['smtp_password'] = security.encrypt(values['smtp_password'])
+        database.save_settings(values, actor['id'])
+        return {'saved': True}
+
+    @router.post('/admin/storage/email/test')
+    def test_mail(request: Request, actor=Depends(security.admin)):
+        security.limit(request, 'smtp_test', actor['id'], maximum=3)
+        try:
+            import uuid
+            mail.send(actor['email'], 'Liêm Research Paper: kiểm tra email hệ thống',
+                      'Đây là email kiểm tra cấu hình SMTP thông báo dung lượng do bạn yêu cầu.', f'test:{uuid.uuid4()}')
+        except Exception:
+            raise HTTPException(503, 'Không gửi được email thử. Kiểm tra SMTP, TLS, tài khoản và quyền gửi.') from None
+        return {'sent': True, 'recipient': actor['email']}
 
     def test_folder(folder_id):
         drive = None

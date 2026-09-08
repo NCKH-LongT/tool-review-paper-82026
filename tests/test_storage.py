@@ -1,4 +1,5 @@
 import hashlib
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
@@ -19,6 +20,11 @@ def setting(db, user, **values):
 
 def upload(client, name='paper.pdf', content=None):
     return client.post('/api/papers', files={'file': (name, content or pdf_bytes(), 'application/pdf')})
+
+
+def buy(db, user_id, units):
+    quote = db.storage_quote(user_id, 'add', units)
+    return db.buy_storage(user_id, quote['id'], str(uuid4()))
 
 
 def test_upload_quota_releases_reservation_and_shows_owned_files(env, tmp_path):
@@ -60,11 +66,11 @@ def test_expiry_during_parse_rechecks_capacity_and_cleans_file(env, monkeypatch,
     client, db, _ = env
     user = login(client, db, credits=100)
     setting(db, user, storage_base_mb=1)
-    purchase = db.buy_storage(user['id'], 1, str(uuid4()), 10)
+    buy(db, user['id'], 1)
     extract = main.extract_pdf
     def expire(path):
         with db.connect() as c:
-            c.execute('UPDATE storage_purchases SET expires_at=1 WHERE id=?', (purchase['id'],))
+            c.execute('UPDATE storage_subscriptions SET expires_at=1 WHERE user_id=?', (user['id'],))
         return extract(path)
     monkeypatch.setattr(main, 'extract_pdf', expire)
     result = upload(client, content=pdf_bytes() + b' ' * MB)
@@ -74,28 +80,33 @@ def test_expiry_during_parse_rechecks_capacity_and_cleans_file(env, monkeypatch,
     assert not list(tmp_path.glob('*_paper.pdf'))
 
 
-def test_purchases_atomic_price_snapshot_independent_expiry(env, monkeypatch):
+def test_purchases_atomic_price_snapshot_shared_expiry(env, monkeypatch):
     client, db, _ = env
     user = login(client, db, credits=200)
     # Mock only the storage module's clock, not the sessions' clock.
     monkeypatch.setattr('app.storage_db.time', type('Clock', (), {'time': staticmethod(lambda: 2000000000)})())
+    monkeypatch.setattr('app.storage_subscription.time', type('Clock', (), {'time': staticmethod(lambda: 2000000000)})())
     request_id = str(uuid4())
+    quote = db.storage_quote(user['id'], 'add', 2)
     with ThreadPoolExecutor(max_workers=6) as pool:
-        purchases = list(pool.map(lambda _: db.buy_storage(user['id'], 2, request_id, 10), range(6)))
+        purchases = list(pool.map(lambda _: db.buy_storage(user['id'], quote['id'], request_id), range(6)))
     assert len({p['id'] for p in purchases}) == 1
     assert db.user(user['id'])['credits'] == 180
     first = purchases[0]
+    old_quote = db.storage_quote(user['id'], 'add', 1)
     setting(db, user, storage_price_credits=15)
-    assert db.buy_storage(user['id'], 2, request_id, 10) == first
+    assert db.buy_storage(user['id'], quote['id'], request_id) == first
     with pytest.raises(HTTPException) as error:
-        db.buy_storage(user['id'], 1, str(uuid4()), 10)
+        db.buy_storage(user['id'], old_quote['id'], str(uuid4()))
     assert error.value.status_code == 409
     monkeypatch.setattr('app.storage_db.time', type('Clock', (), {'time': staticmethod(lambda: 2000000000 + 10 * 86400)})())
-    second = db.buy_storage(user['id'], 1, str(uuid4()), 15)
-    assert second['expires_at'] - first['expires_at'] == 10 * 86400
+    monkeypatch.setattr('app.storage_subscription.time', type('Clock', (), {'time': staticmethod(lambda: 2000000000 + 10 * 86400)})())
+    second = buy(db, user['id'], 1)
+    assert second['expires_at'] == first['expires_at']
     assert db.storage_usage(user['id'])['extra_bytes'] == 300 * MB
     monkeypatch.setattr('app.storage_db.time', type('Clock', (), {'time': staticmethod(lambda: first['expires_at'])})())
-    assert db.storage_usage(user['id'])['extra_bytes'] == 100 * MB
+    monkeypatch.setattr('app.storage_subscription.time', type('Clock', (), {'time': staticmethod(lambda: first['expires_at'])})())
+    assert db.storage_usage(user['id'])['extra_bytes'] == 0
     assert db.user(user['id'])['credits'] == 165
     assert len([r for r in db.wallet(user['id'])['ledger'] if r['kind'] == 'storage']) == 2
 
@@ -103,13 +114,13 @@ def test_purchases_atomic_price_snapshot_independent_expiry(env, monkeypatch):
 def test_concurrent_purchase_cannot_overspend(env):
     client, db, _ = env
     user = login(client, db, credits=10)
-    def buy(_):
+    def attempt(_):
         try:
-            return db.buy_storage(user['id'], 1, str(uuid4()), 10)
+            return buy(db, user['id'], 1)
         except HTTPException as error:
             return error.status_code
     with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(buy, range(2)))
+        results = list(pool.map(attempt, range(2)))
     assert sum(isinstance(r, dict) for r in results) == 1 and results.count(409) == 1
     assert db.user(user['id'])['credits'] == 0
 
@@ -261,16 +272,16 @@ def test_ambiguous_drive_upload_reuses_id_and_delete_outage_is_retryable(env, dr
     assert db.storage_usage(user['id'])['used_bytes'] == 0 and not drive.files
 
 
-def test_expired_plan_blocks_new_work_but_keeps_existing_readable(env):
+def test_expired_plan_locks_library_but_allows_cleanup(env):
     client, db, _ = env
     user = login(client, db, credits=100)
     setting(db, user, storage_base_mb=1)
-    db.buy_storage(user['id'], 1, str(uuid4()), 10)
+    buy(db, user['id'], 1)
     pid = upload(client, content=pdf_bytes() + b' ' * MB).json()['id']
     with db.connect() as c:
-        c.execute('UPDATE storage_purchases SET expires_at=1')
+        c.execute('UPDATE storage_subscriptions SET expires_at=1')
     assert client.get('/api/storage').json()['over_quota']
-    assert client.get(f'/api/papers/{pid}/file').status_code == 200
+    assert client.get(f'/api/papers/{pid}/file').status_code == 423
     assert client.post(f'/api/papers/{pid}/review').status_code == 413
     assert db.user(user['id'])['credits'] == 90
     assert client.delete(f'/api/papers/{pid}').status_code == 200
@@ -433,13 +444,30 @@ def test_storage_browser_workflow(env, monkeypatch, tmp_path):
         page.reload()
         expect(page.locator('#storage-view')).to_have_class('view active')
         expect(page.locator('.storage-plan')).to_have_count(1)
+        page.locator('#storage-buy-form input[name="units"]').fill('2')
+        page.locator('#storage-buy-form button').click()
+        expect(page.locator('#storage-total-paid')).to_have_text('300 MB mua thêm')
+        expect(page.locator('.storage-plan')).to_have_count(1)
+        expect(page.locator('#account-credit')).to_have_text('70 credit')
+        pid = upload(client, 'retained.pdf', pdf_bytes() + b' ' * 1048576).json()['id']
+        with db.connect() as c:
+            c.execute('UPDATE storage_subscriptions SET expires_at=? WHERE user_id=?', (int(time.time()) - 1, user['id']))
+        page.reload()
+        expect(page.locator('#storage-view .storage-error')).to_contain_text('Thư viện đang bị khóa xem')
+        expect(page.locator('[data-storage-open]')).to_be_disabled()
+        expect(page.locator('.storage-plan')).to_contain_text('30 credit / 30 ngày')
         for width in (320, 390, 768, 1440):
             page.set_viewport_size({'width': width, 'height': 1000})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), width
             if width == 390 and os.getenv('PAPERSCOPE_SCREENSHOT_DIR'):
                 page.screenshot(path=str(Path(os.environ['PAPERSCOPE_SCREENSHOT_DIR']) / 'storage-mobile.png'), full_page=True)
+        page.locator('#storage-renew').click()
+        expect(page.locator('#account-credit')).to_have_text('40 credit')
+        expect(page.locator('[data-storage-open]')).to_be_enabled()
+        assert client.get(f'/api/papers/{pid}/file').status_code == 200
         page.locator('[data-view="admin"]').click()
         expect(page.locator('#storage-settings-form')).to_be_visible()
+        expect(page.locator('#storage-email-form')).to_be_visible()
         page.locator('#storage-settings-form input[name="storage_price_credits"]').fill('25')
         page.locator('#storage-settings-form button').first.click()
         expect(page.locator('.toast-region')).to_contain_text('Đã lưu hạn mức')

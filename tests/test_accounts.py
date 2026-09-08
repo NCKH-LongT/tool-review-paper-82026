@@ -21,6 +21,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(main, 'OUTPUT_DIR', tmp_path / 'outputs')
     monkeypatch.setattr('app.reviewer.OUTPUT_DIR', tmp_path / 'outputs')
     monkeypatch.setenv('APP_ENV', 'development')
+    monkeypatch.setenv('STORAGE_MAINTENANCE_ENABLED', 'false')
+    monkeypatch.setenv('SMTP_ENABLED', 'false')
     monkeypatch.setenv('APP_BASE_URL', 'http://testserver')
     monkeypatch.setenv('APP_ENCRYPTION_KEY', Fernet.generate_key().decode())
     monkeypatch.setenv('CAPTCHA_ENABLED', 'false')

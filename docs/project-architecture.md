@@ -40,6 +40,10 @@ flowchart LR
     STORAGE --> UPLOADS
     STORAGE --> OUTPUTS
     STORAGE --> DRIVE[Google Drive API v3]
+    WEB --> MAINT[StorageMaintenance mỗi 60 giây]
+    MAINT --> DBL
+    MAINT --> STORAGE
+    MAINT --> MAIL[StorageMail / SMTP]
     FORMAT --> SQLITE
 
     API --> GOOGLE[Google Identity Services]
@@ -59,7 +63,10 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │   ├── account_routes.py        # API auth, profile, ví, PayOS và quản trị
 │   ├── format_routes.py         # API profile định dạng và format check
 │   ├── storage_routes.py        # Quota, mua gói, xóa cứng, cấu hình và chuyển Drive
-│   ├── storage_db.py            # Quota/reservation, gói hết hạn độc lập, budget AI
+│   ├── storage_db.py            # Quota/reservation, dashboard dung lượng, budget AI
+│   ├── storage_subscription.py  # Một gói chung/user, báo giá, gia hạn, khóa nội dung
+│   ├── storage_mail.py          # SMTP hệ thống, email phí gia hạn và cảnh báo xóa
+│   ├── storage_maintenance.py   # Outbox retry và tự dọn bài cũ vượt mức sau 7 ngày
 │   ├── storage.py               # File local/Drive, manifest, tải và xóa có retry
 │   ├── db.py                    # Database facade, bài báo, review, dashboard
 │   ├── accounts_db.py           # Tài khoản, session, credit, đơn hàng, audit
@@ -101,6 +108,7 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │   ├── test_db.py               # Vòng đời paper/review và dashboard
 │   ├── test_formats.py          # Template, format engine, quyền và UI
 │   ├── test_storage.py          # Quota, mua gói, xóa, Drive, anti-spam và UI
+│   ├── test_storage_subscription.py # Gia hạn gộp, khóa thư viện, email, cleanup/race
 │   ├── test_importer.py         # Ghép dữ liệu review cũ
 │   └── test_reviewer.py         # Schema, điểm số và báo cáo song ngữ
 ├── scientific_paper_review_agent_codex_prompt_v2_bilingual.md
@@ -244,10 +252,17 @@ classDiagram
     Database --|> ReviewTypesMixin
     Database --|> FormatMixin
     Database --|> StorageMixin
+    StorageMixin --|> SubscriptionMixin
+    class SubscriptionMixin {
+        subscription()
+        storage_quote()
+        buy_storage()
+        assert_storage_access()
+        expiry_candidates()
+    }
     class StorageMixin {
         storage_usage()
         reserve_upload()
-        buy_storage()
         consume_job_budget()
     }
 ```
@@ -266,7 +281,9 @@ Mỗi thao tác mở một SQLite connection riêng. Các thay đổi cần tín
 | Định dạng | `format_templates`, `format_profiles`, `format_checks` | File template dạng BLOB, rules, revision và snapshot kết quả |
 | Thanh toán | `orders`, `credit_ledger` | Đơn PayOS, số credit và sổ biến động bất biến theo reference |
 | Vận hành | `settings`, `rate_limits`, `admin_audit`, `app_migrations` | Cấu hình, rate limit, nhật ký admin và migration marker |
-| Lưu trữ | `stored_files`, `upload_reservations`, `storage_purchases` | Vị trí/checksum file, dung lượng giữ chỗ, gói có giá và kỳ hạn chụp tại lúc mua |
+| File lưu trữ | `stored_files`, `upload_reservations` | Vị trí/checksum file và dung lượng giữ chỗ |
+| Gói dung lượng | `storage_subscriptions`, `storage_quotes`, `storage_purchases` | Một gói chung/user, báo giá có revision và lịch sử thanh toán bất biến |
+| Thông báo/dọn dữ liệu | `storage_email_outbox`, `storage_cleanup_log` | Email theo kỳ và trạng thái retry, nhật ký bài đã xóa do hết hạn |
 | Ngân sách tác vụ | `usage_budgets` | Bộ đếm user/phút/ngày độc lập với vòng đời bài báo |
 
 ### 6.2 Quan hệ chính
@@ -307,7 +324,7 @@ Các cột JSON như điểm, rules, kết quả format và settings được se
 5. Review AI dở dang được đánh dấu failed và hoàn credit đúng một lần.
 6. Format check dở dang được đánh dấu failed để người dùng chạy lại.
 7. Storage đăng ký PDF/artifact cũ, dọn upload dang dở có reservation và gỡ cờ chuyển đang dở; không tự chuyển bài cũ lên Drive.
-8. Server bắt đầu nhận request.
+8. StorageMaintenance khôi phục email đang gửi và cờ cleanup, chạy thread mỗi 60 giây nếu ENV bật. Server bắt đầu nhận request; khi tắt server chờ thread dừng trước khi nhả file lock.
 
 ### 7.2 Đăng nhập Google
 
@@ -378,7 +395,7 @@ Hai chế độ billing:
 
 Review hội nghị dùng JSON schema chặt, tám tiêu chí điểm 1–5, quyết định journal và recommendation. Review tùy chỉnh dùng Markdown theo hướng dẫn do admin cung cấp.
 
-Nếu job lỗi, trạng thái chuyển thành failed và credit được hoàn trong transaction riêng với unique ledger reference. Hệ thống không ghi lỗi nội bộ nhạy cảm vào thông báo công khai.
+Nếu job lỗi, trạng thái chuyển thành failed và credit được hoàn trong cùng transaction với unique ledger reference, tránh mất hoàn phí khi xóa bài đồng thời. Hệ thống không ghi lỗi nội bộ nhạy cảm vào thông báo công khai.
 
 ### 7.5 Kiểm tra định dạng
 
@@ -436,7 +453,8 @@ Timeout khi tạo link được coi là trạng thái mơ hồ: order được g
 | Format | `GET /api/format-profiles`, `POST/GET /api/papers/{id}/format-checks`, `GET /api/format-checks/{id}` |
 | Profile | `PATCH /api/profile`, `PUT/DELETE /api/profile/gemini-key` |
 | Wallet | `GET /api/wallet`, `POST /api/wallet/topup`, API order/sync |
-| Storage | `GET /api/storage`, `POST /api/storage/purchases`, `DELETE /api/papers/{id}`, `POST /api/papers/{id}/storage/drive` |
+| Storage | `GET /api/storage`, `POST /api/storage/quotes`, `POST /api/storage/purchases`, `DELETE /api/papers/{id}`, `POST /api/papers/{id}/storage/drive` |
+| Email lưu trữ | `PUT /api/admin/storage/email`, `POST /api/admin/storage/email/test`; trạng thái qua `GET /api/admin/storage/settings` |
 | PayOS | `POST /api/payments/payos/webhook` |
 | Admin | Cấu hình, user, order, review type và format profile dưới `/api/admin/*` |
 
@@ -484,9 +502,15 @@ Kết quả format được lưu trong `format_checks.result_json`; báo cáo Ma
 
 ### 9.5 Quota, mua gói và xóa
 
-`StorageMixin` tính quota từ dung lượng miễn phí + các `storage_purchases` chưa hết hạn. Mỗi khoản mua bắt đầu ngay, có hiệu lực đúng 30 ngày; giá và số byte giữ nguyên sau khi thanh toán. Credit/ledger/khoản mua cập nhật nguyên tử, UUID chống mua lặp. Khi hết hạn không tự xóa file; nếu vượt quota chỉ chặn upload và job mới.
+`StorageMixin` kế thừa `SubscriptionMixin`, tính quota từ mức miễn phí + `storage_subscriptions` còn hạn. Mỗi user chỉ có một số dư dung lượng mua thêm và một ngày gia hạn. Mua thêm giữa kỳ thu đủ phí phần mới, cộng dung lượng và giữ ngày hạn; gia hạn thu phí toàn bộ, thêm 30 ngày. Khi đã hết hạn, mua thêm phải trả cả dung lượng cũ + mới. Báo giá chụp giá/revision và hiệu lực tối đa 10 phút. Credit/ledger/gói/lịch sử cập nhật nguyên tử; UUID chống thanh toán lặp và revision chặn báo giá cũ.
+
+`assert_storage_access` bảo vệ API nội dung: gói hết hạn + dùng vượt mức miễn phí trả `423`, khóa toàn bộ thư viện. Metadata ở trang Dung lượng vẫn dùng để gia hạn/xóa bài. Upload/review/check mới bị chặn khi vượt quota; job đã nhận vẫn hoàn tất. API đọc tính hạn trực tiếp, không phụ thuộc lịch maintenance.
+
+`StorageMaintenance` gửi nhắc trước 3 ngày, lúc hết hạn, trước dọn và sau dọn qua `StorageMail` (SMTP chuẩn Python, STARTTLS/TLS). Outbox bền vững retry lỗi; secret SMTP mã hóa bằng Fernet, cấu hình admin ưu tiên ENV. Chỉ xóa từ mốc muộn hơn giữa hết hạn + 7 ngày và cảnh báo đầu tiên được SMTP chấp nhận + 7 ngày. Không gửi được thông báo thì giữ file. Worker xóa bài cũ nhất, kiểm tra lại quota sau mỗi bài và dừng khi đủ; không bỏ qua bài cũ đang bận/lỗi để xóa bài mới hơn. Cờ cleanup và transaction chặn gia hạn/xóa thủ công chạy xen nhau. SMTP có thể gửi trùng nếu process chết sau gửi nhưng trước khi ghi trạng thái.
 
 `Storage` cung cấp cùng một đường truy xuất cho PDF local và Drive. Drive dùng credentials hệ thống qua `google-auth`/`AuthorizedSession`, resumable upload và SHA-256; id từ `generateIds` được lưu trước upload để retry không tạo bản sao. Metadata file ở DB còn báo cáo text/JSON vẫn trong SQLite.
+
+Local mode giữ PDF/artifact tại server. Drive mode luôn ghi local trước; chỉ sau upload thành công và đối chiếu size/checksum mới cập nhật backend rồi xóa local. Lỗi giữ bản local. Tải từ Drive qua API có xác thực, kiểm tra checksum và dùng file tạm; không phát link công khai.
 
 Xóa là thao tác nhiều bước: khóa bài → cờ `deletion_pending` → xóa từng file có ghi tiến độ → dọn thư mục output → xóa record/cascade. Bài đang chạy job/chuyển file không thể xóa. Nếu lỗi giữ manifest và quota cho đến lần retry thành công; ledger và budget không bị cascade. Chi tiết: [Dung lượng và giới hạn](storage-and-limits.md).
 

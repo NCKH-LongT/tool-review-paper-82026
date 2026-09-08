@@ -16,8 +16,9 @@ Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản G
 - **Gemini hệ thống:** **10 credit / lần review**; mặc định **10 credit = 1.000 VNĐ** (100đ / credit), nạp tối thiểu **10.000 VNĐ = 100 credit**. Mỗi lần review lại là một lần tính phí mới.
 - **PayOS:** tạo link thanh toán, lịch sử đơn nạp, đối soát, webhook có xác minh chữ ký, sổ biến động credit. Số tiền phải là bội số nguyên của giá credit.
 - **Admin:** quản lý giá credit, mức nạp tối thiểu, model / key Gemini, Google Client ID, CAPTCHA, PayOS, khóa / mở khóa và cấp quyền tài khoản, đối soát đơn. Thay đổi cấu hình và quyền được ghi nhật ký; giá mới không thay đổi số credit của đơn cũ.
-- **Dung lượng:** miễn phí 50 MB/tài khoản; admin chỉnh quota, giới hạn mỗi PDF và giá gói 100 MB/30 ngày. User mua bằng credit, xem ngày hết hạn từng gói và chọn bài để xóa vĩnh viễn DB + PDF + artifact.
-- **Local/Google Drive:** quản lý vị trí từng file trong DB; hỗ trợ Drive hệ thống, tải để review/kiểm tra và chuyển lại khi lỗi. Không tự xóa bài khi hết hạn gói.
+- **Dung lượng:** miễn phí 50 MB/tài khoản; admin chỉnh quota, giới hạn mỗi PDF và giá 100 MB/30 ngày. Mua thêm cộng dồn vào một gói, thu đủ phí phần thêm và giữ ngày gia hạn chung; gia hạn thanh toán toàn bộ dung lượng.
+- **Hết hạn và email:** vượt mức miễn phí sẽ khóa xem toàn bộ thư viện; vẫn cho gia hạn hoặc chọn bài xóa cứng DB + PDF + artifact. Sau 7 ngày tự dọn bài cũ nhất vượt mức, có email ghi phí gia hạn và credit còn thiếu. SMTP chưa gửi được thông báo thì chưa tự xóa; cấu hình SMTP qua ENV hoặc admin.
+- **Local/Google Drive:** quản lý vị trí từng file trong DB. Drive ghi local trước, upload và xác minh size/checksum rồi mới xóa local; lỗi giữ file để thử chuyển lại. Chọn local thì giữ file trên server.
 - **Chống spam:** CAPTCHA tùy chọn; rate limit IP/tài khoản; AI mặc định 6 lần/phút, 50 lần/ngày UTC, 2 tác vụ đồng thời/user và 8 toàn hệ thống, admin có thể chỉnh. Xóa bài không reset budget AI.
 - **Review khoa học:** PDF mặc định tối đa 50 MB, ba mức `lenient / balanced / strict`, báo cáo Anh–Việt, so sánh các lần review và chín artifact theo quy tắc của project.
 - **Nhiều loại review:** admin thêm / sửa / bật tắt loại review bằng hướng dẫn Markdown. User chọn loại trước khi review; mỗi kết quả giữ phiên bản hướng dẫn đã sử dụng.
@@ -105,7 +106,7 @@ Sinh khóa mã hóa cho production bằng:
 - Review hoàn tất giữ khoản trừ. Review lỗi hoặc job gián đoạn khi máy chủ khởi động lại được đánh dấu thất bại và hoàn đúng khoản đã trừ một lần, kể cả key cá nhân.
 - Frontend gắn UUID cho yêu cầu review và nạp tiền. Retry cùng UUID không tạo thêm khoản trừ / đơn nạp; UUID review được lưu cả khi job đã hoàn tất.
 - **Chạy một API worker cho mỗi database**, không dùng nhiều replica chia sẻ database này. Khóa tiến trình ngăn worker thứ hai chạy nhầm quy trình phục hồi. Tắt `REVIEW_APP_RELOAD` khi vận hành thực tế. Kiến trúc hiện dùng tác vụ nền trong tiến trình, chưa có hàng đợi worker phân tán.
-- Chạy sau reverse proxy HTTPS, đặt giới hạn request body khoảng 31 MB. Backend cũng kiểm tra tổng dung lượng, gồm request chunked. Chỉ tin forwarded headers từ reverse proxy được chỉ định, ví dụ `uvicorn app.main:app --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1`; không dùng `*` trên server có thể truy cập trực tiếp.
+- Chạy sau reverse proxy HTTPS, đặt giới hạn request body ít nhất `upload_max_mb + 1 MB` (mặc định 51 MB). Backend cũng kiểm tra tổng dung lượng, gồm request chunked. Chỉ tin forwarded headers từ reverse proxy được chỉ định, ví dụ `uvicorn app.main:app --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1`; không dùng `*` trên server có thể truy cập trực tiếp.
 - Rate limit lưu trong SQLite nên không mất khi reload. Không lấy IP từ header tùy ý do client gửi.
 - Ví hiển thị 100 đơn / biến động gần nhất; trang admin hiển thị 200 tài khoản / đơn gần nhất và 100 thay đổi cấu hình gần nhất. Dữ liệu đầy đủ vẫn lưu trong database.
 
