@@ -20,7 +20,7 @@ def server_lock(database_path):
                 import fcntl
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
-            raise RuntimeError('PaperScope chỉ hỗ trợ một worker cho mỗi database. Dừng tiến trình cũ trước khi chạy lại.') from exc
+            raise RuntimeError('Liêm Research Paper chỉ hỗ trợ một worker cho mỗi database. Dừng tiến trình cũ trước khi chạy lại.') from exc
         try:
             yield
         finally:

@@ -1,4 +1,4 @@
-# Cài đặt và triển khai PaperScope
+# Cài đặt và triển khai Liêm Research Paper
 
 ## Chạy trực tiếp trên Linux/macOS
 

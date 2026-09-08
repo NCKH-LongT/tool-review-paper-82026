@@ -43,6 +43,18 @@ def login(client, db, sub='alice', admin=False, credits=0):
     return db.user(user['id'])
 
 
+def test_brand_name_and_logo(env):
+    client, _, _ = env
+    page = client.get('/')
+    assert page.status_code == 200
+    assert '<title>Liêm Research Paper</title>' in page.text
+    assert page.text.count('/static/LRP.png') == 3
+    logo = client.get('/static/LRP.png')
+    assert logo.status_code == 200
+    assert logo.headers['content-type'] == 'image/png'
+    assert client.get('/openapi.json').json()['info']['title'] == 'Liêm Research Paper'
+
+
 def paper(db, tmp_path, user_id, name='paper.pdf'):
     path = tmp_path / name
     path.write_bytes(b'%PDF-test')

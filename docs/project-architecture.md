@@ -1,8 +1,8 @@
-# Cấu trúc dự án, công nghệ và kiến trúc hệ thống PaperScope
+# Cấu trúc dự án, công nghệ và kiến trúc hệ thống Liêm Research Paper
 
 ## 1. Tổng quan
 
-PaperScope Review Studio là ứng dụng web hỗ trợ quản lý bản thảo khoa học theo tài khoản, review nội dung bằng AI, kiểm tra định dạng PDF theo bộ quy tắc, quản lý credit và thanh toán qua PayOS.
+Liêm Research Paper là ứng dụng web hỗ trợ quản lý bản thảo khoa học theo tài khoản, review nội dung bằng AI, kiểm tra định dạng PDF theo bộ quy tắc, quản lý credit và thanh toán qua PayOS.
 
 Hệ thống được xây dựng theo kiến trúc **modular monolith**:
 
@@ -21,7 +21,7 @@ flowchart LR
     U[Người dùng / Admin] -->|HTTPS| RP[Reverse proxy]
     RP --> WEB[FastAPI + Uvicorn<br/>một worker]
 
-    subgraph APP[PaperScope modular monolith]
+    subgraph APP[Liêm Research Paper modular monolith]
         WEB --> MW[Middleware bảo mật]
         MW --> API[REST API]
         MW --> SPA[HTML / CSS / JavaScript]
@@ -69,6 +69,7 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │       ├── accounts.js          # Login, profile, ví và trang admin
 │       ├── review-types.js      # Giao diện quản lý loại review
 │       ├── formats.js           # Giao diện quản lý/kiểm tra định dạng
+│       ├── LRP.png              # Logo Liêm Research Paper
 │       ├── styles.css           # Style nền ban đầu
 │       └── studio.css           # Theme hiện đại và responsive
 ├── data/

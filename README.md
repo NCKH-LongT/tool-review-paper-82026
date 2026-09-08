@@ -1,6 +1,6 @@
-# PaperScope Review Studio
+# Liêm Research Paper
 
-PaperScope quản lý thư viện bài báo riêng theo tài khoản Google, review khoa học song ngữ bằng Gemini và thanh toán credit qua PayOS.
+Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản Google, review khoa học song ngữ bằng Gemini và thanh toán credit qua PayOS.
 
 **Mới:** kiểm tra định dạng PDF với các cấu hình IEEE Conference A4 / US Letter, Springer LNCS; admin nạp template PDF, Word `.docx`, LaTeX `.tex` hoặc JSON quy tắc. Giao diện có mục **Chuẩn định dạng** và hỗ trợ desktop, tablet, điện thoại.
 
@@ -11,7 +11,7 @@ PaperScope quản lý thư viện bài báo riêng theo tài khoản Google, rev
 
 - **Đăng ký / đăng nhập Google:** lần đăng nhập đầu tự tạo tài khoản; quản lý tên, tổ chức và giới thiệu trong hồ sơ. Không cần mật khẩu riêng.
 - **Thư viện riêng:** PDF, lịch sử review, báo cáo và dashboard chỉ truy cập được bởi chủ tài khoản, kể cả khi người truy cập khác là admin.
-- **Gemini cá nhân:** mở Google AI Studio để tạo key rồi lưu key mã hóa trong profile. Review dùng **3 credit PaperScope / lần**; chi phí / quota Gemini thuộc tài khoản Google của người dùng. PaperScope không phát hành API key Google.
+- **Gemini cá nhân:** mở Google AI Studio để tạo key rồi lưu key mã hóa trong profile. Review dùng **3 credit Liêm Research Paper / lần**; chi phí / quota Gemini thuộc tài khoản Google của người dùng. Liêm Research Paper không phát hành API key Google.
 - **Gemini hệ thống:** **10 credit / lần review**; mặc định **10 credit = 1.000 VNĐ** (100đ / credit), nạp tối thiểu **10.000 VNĐ = 100 credit**. Mỗi lần review lại là một lần tính phí mới.
 - **PayOS:** tạo link thanh toán, lịch sử đơn nạp, đối soát, webhook có xác minh chữ ký, sổ biến động credit. Số tiền phải là bội số nguyên của giá credit.
 - **Admin:** quản lý giá credit, mức nạp tối thiểu, model / key Gemini, Google Client ID, CAPTCHA, PayOS, khóa / mở khóa và cấp quyền tài khoản, đối soát đơn. Thay đổi cấu hình và quyền được ghi nhật ký; giá mới không thay đổi số credit của đơn cũ.
@@ -71,7 +71,7 @@ Google token được kiểm tra chữ ký, audience, issuer, hạn dùng, email
 ## PayOS
 
 1. Tạo kênh thanh toán trên PayOS, điền `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`.
-2. Đặt `APP_BASE_URL` thành URL HTTPS công khai của PaperScope.
+2. Đặt `APP_BASE_URL` thành URL HTTPS công khai của Liêm Research Paper.
 3. Trên PayOS, cấu hình webhook tới **`https://your-domain/api/payments/payos/webhook`**. Webhook cần truy cập được từ Internet. Payload kiểm tra có chữ ký hợp lệ nhưng không khớp đơn nội bộ chỉ được xác nhận, không cộng tiền.
 4. User mở **Ví credit**, nhập số tiền, bấm tạo link và chuyển sang trang PayOS thanh toán.
 5. Khi quay lại, server đối soát với PayOS; tham số URL do trình duyệt gửi không được dùng để cộng credit. Có thể bấm **Kiểm tra** trong lịch sử khi webhook chưa đến.

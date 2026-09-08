@@ -1,4 +1,4 @@
-/* PaperScope Studio: shared surfaces, accessible controls and fluid layouts. */
+/* Liêm Research Paper: shared surfaces, accessible controls and fluid layouts. */
 :root {
   --ink: #1c2943; --muted: #627087; --line: #e1e7f0; --paper: #f4f7fb;
   --deep: #345ee7; --deep-2: #172646; --mint: #e1e9ff; --mint-bright: #88acff;
@@ -15,8 +15,7 @@ button:disabled { cursor: not-allowed; }
 .app-shell { grid-template-columns: 252px minmax(0, 1fr); }
 .sidebar { width: 252px; background: #14223e; overflow-y: auto; overflow-x: hidden; padding: 28px 18px 20px; }
 .sidebar::after { display: none; }
-.brand-mark { background: #789bff; color: #fff; flex-shrink: 0; }
-.brand small { color: #a6b5d0; }
+.brand-logo { flex-shrink: 0; }
 .main-nav { margin-top: 38px; }
 .account-nav { margin-top: 22px; padding-top: 22px; border-top: 1px solid #ffffff18; }
 .nav-item { color: #b6c4df; min-height: 46px; font-size: 13px; }

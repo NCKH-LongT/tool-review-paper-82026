@@ -1,6 +1,6 @@
 # Kiểm tra định dạng bài báo
 
-PaperScope có hai luồng trên cùng một bài PDF:
+Liêm Research Paper có hai luồng trên cùng một bài PDF:
 
 | Luồng | Cấu hình | Cách chạy | Chi phí |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Lần khởi động sau cập nhật tạo ba cấu hình và không ghi đè c
 | IEEE Conference · US Letter | 215,9 × 279,4 mm, chữ phổ biến 10 pt, ước lượng 2 cột | Giới hạn trang, lề, yêu cầu của hội nghị |
 | Springer · LNCS | Chữ phổ biến 10 pt, ước lượng 1 cột; tìm Abstract, References | Khổ giấy/vùng in/font theo template Word hoặc LaTeX của proceedings |
 
-Đây là **cấu hình kiểm tra khởi đầu**, không phải một chuẩn duy nhất cho mọi ấn phẩm IEEE hoặc Springer. Các giá trị font và cột là phép kiểm tra hỗ trợ, chưa chứng nhận đúng template. Không tự đặt số trang tối đa vì mỗi nơi nộp có yêu cầu riêng. Các profile có liên kết tới [IEEE Author Center — templates](https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/authoring-tools-and-templates/) và [Springer LNCS — instructions and templates](https://link.springer.com/series/558/information-for-authors-and-editors); tải gói Word/LaTeX chính thức từ các trang này khi soạn bản thảo. PaperScope không đóng gói lại file template có bản quyền của nhà xuất bản.
+Đây là **cấu hình kiểm tra khởi đầu**, không phải một chuẩn duy nhất cho mọi ấn phẩm IEEE hoặc Springer. Các giá trị font và cột là phép kiểm tra hỗ trợ, chưa chứng nhận đúng template. Không tự đặt số trang tối đa vì mỗi nơi nộp có yêu cầu riêng. Các profile có liên kết tới [IEEE Author Center — templates](https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/authoring-tools-and-templates/) và [Springer LNCS — instructions and templates](https://link.springer.com/series/558/information-for-authors-and-editors); tải gói Word/LaTeX chính thức từ các trang này khi soạn bản thảo. Liêm Research Paper không đóng gói lại file template có bản quyền của nhà xuất bản.
 
 ## Quản trị viên: tạo, nhập và quản lý
 

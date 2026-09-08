@@ -221,7 +221,7 @@ def account_router(database, security: Security):
             raise HTTPException(409, 'Đơn đang được tạo hoặc cần đối soát. Kiểm tra trong lịch sử nạp.')
         try:
             link = client.payment_requests.create(CreatePaymentLinkRequest(
-                order_code=order['id'], amount=order['amount'], description='PAPERSCOP',
+                order_code=order['id'], amount=order['amount'], description='LIEMRP',
                 return_url=f'{app_origin()}/?payment={order["id"]}',
                 cancel_url=f'{app_origin()}/?payment={order["id"]}&cancelled=1'))
             if link.order_code != order['id'] or link.amount != order['amount']:

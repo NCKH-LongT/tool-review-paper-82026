@@ -79,7 +79,7 @@ async function showLogin() {
       },
     });
     google.accounts.id.renderButton($('#google-login'), {theme: 'outline', size: 'large', text: 'continue_with', locale: 'vi', width: 300});
-    status.textContent = 'Lần đăng nhập đầu tiên sẽ tự động tạo tài khoản PaperScope.';
+    status.textContent = 'Lần đăng nhập đầu tiên sẽ tự động tạo tài khoản Liêm Research Paper.';
   } catch (error) { status.textContent = error.message; }
 }
 
@@ -132,7 +132,7 @@ async function renderProfile() {
       </section>
       <section class="panel"><p class="eyebrow">GEMINI CÁ NHÂN</p><h2>API key của bạn</h2>
         <span class="status-chip ${user.has_gemini_key ? 'reviewed' : ''}">${user.has_gemini_key ? 'Đã lưu key' : 'Chưa có key'}</span>
-        <p class="account-muted">Review bằng key cá nhân dùng ${publicConfig.personal_review_cost} credit PaperScope / lần. Chi phí và hạn mức Gemini thuộc tài khoản Google của bạn.</p>
+        <p class="account-muted">Review bằng key cá nhân dùng ${publicConfig.personal_review_cost} credit Liêm Research Paper / lần. Chi phí và hạn mức Gemini thuộc tài khoản Google của bạn.</p>
         <a class="button button-ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Tạo key trên Google AI Studio ↗</a>
         <form id="key-form" class="account-form">
           <label>${user.has_gemini_key ? 'Thay API key' : 'Lưu API key'}<input type="password" name="key" autocomplete="new-password" required minlength="20" maxlength="256" placeholder="Dán Gemini API key"></label>
@@ -190,7 +190,7 @@ function wireSync(root) {
 async function renderWallet() {
   $('#wallet-view').innerHTML = `
     <div class="account-grid">
-      <section class="wallet-hero"><p class="hero-kicker">VÍ PAPERSCOPE</p><h2><span id="wallet-balance">${state.user.credits}</span> <small>credit</small></h2>
+      <section class="wallet-hero"><p class="hero-kicker">VÍ LIÊM RESEARCH PAPER</p><h2><span id="wallet-balance">${state.user.credits}</span> <small>credit</small></h2>
         <p>10 credit = ${money(publicConfig.credit_price_vnd * 10)}.</p><p>Key hệ thống: ${publicConfig.system_review_cost} credit / lần.<br>Key cá nhân: ${publicConfig.personal_review_cost} credit / lần.</p><p>Review thất bại được hoàn credit tự động.</p></section>
       <section class="panel"><h2>Nạp credit qua PayOS</h2>
         <p class="account-muted">${money(publicConfig.credit_price_vnd)} / credit · Nạp tối thiểu ${money(publicConfig.minimum_topup_vnd)}.</p>
@@ -314,7 +314,7 @@ $('#logout').onclick = () => withBusy($('#logout'), async () => {
 async function bootstrapAccounts() {
   $('#auth-loading').classList.remove('hidden');
   $('#retry-bootstrap').classList.add('hidden');
-  $('#auth-loading-message').textContent = 'Đang mở PaperScope…';
+  $('#auth-loading-message').textContent = 'Đang mở Liêm Research Paper…';
   try {
     const [config, session] = await Promise.all([api('/api/config'), api('/api/auth/me').catch(error => {
       if (error.status === 401) return null;
@@ -324,7 +324,7 @@ async function bootstrapAccounts() {
     if (session) { state.user = session.user; state.csrf = session.csrf_token; }
     state.user ? await enterWorkspace() : await showLogin();
   } catch (error) {
-    $('#auth-loading-message').textContent = `Chưa kết nối được PaperScope: ${error.message}`;
+    $('#auth-loading-message').textContent = `Chưa kết nối được Liêm Research Paper: ${error.message}`;
     $('#retry-bootstrap').classList.remove('hidden');
   }
 }

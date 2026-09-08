@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Scientific paper review dashboard">
-  <title>PaperScope — Review Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20260907-1">
-  <link rel="stylesheet" href="/static/studio.css?v=20260907-1">
+  <meta name="description" content="Liêm Research Paper — quản lý, review và kiểm tra định dạng bài báo khoa học">
+  <title>Liêm Research Paper</title>
+  <link rel="stylesheet" href="/static/styles.css?v=20260908-1">
+  <link rel="stylesheet" href="/static/studio.css?v=20260908-1">
 </head>
 <body>
   <section id="auth-loading" class="login-screen" role="status" aria-live="polite">
-    <div class="auth-loading-card"><span class="brand-mark">P</span><p id="auth-loading-message">Đang mở PaperScope…</p><button id="retry-bootstrap" class="button button-ghost hidden">Thử lại</button></div>
+    <div class="auth-loading-card"><img class="brand-logo brand-logo-loading" src="/static/LRP.png" alt=""><p id="auth-loading-message">Đang mở Liêm Research Paper…</p><button id="retry-bootstrap" class="button button-ghost hidden">Thử lại</button></div>
   </section>
   <section id="login-screen" class="login-screen hidden" hidden>
     <div class="login-card">
-      <span class="brand-mark">P</span><p class="eyebrow">PAPERSCOPE / REVIEW STUDIO</p>
+      <img class="brand-logo brand-logo-login" src="/static/LRP.png" alt="Liêm Research Paper"><p class="eyebrow">LIÊM RESEARCH PAPER / REVIEW STUDIO</p>
       <h1>Không gian nghiên cứu<br>của riêng bạn.</h1>
       <p>Quản lý bản thảo, review khoa học song ngữ và kiểm tra định dạng theo chuẩn của nơi bạn muốn xuất bản.</p>
       <div id="google-login"></div>
@@ -24,9 +24,8 @@
   </section>
   <div class="app-shell hidden" hidden>
     <aside class="sidebar" id="workspace-nav">
-      <a class="brand" href="#" aria-label="PaperScope home">
-        <span class="brand-mark">P</span>
-        <span><strong>PaperScope</strong><small>Review Studio</small></span>
+      <a class="brand" href="#" aria-label="Trang chủ Liêm Research Paper">
+        <img class="brand-logo brand-logo-sidebar" src="/static/LRP.png" alt="Liêm Research Paper">
       </a>
 
       <nav class="main-nav" aria-label="Điều hướng chính">
@@ -175,9 +174,9 @@
   </div>
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
-  <script src="/static/app.js?v=20260907-1" defer></script>
-  <script src="/static/review-types.js?v=20260907-1" defer></script>
-  <script src="/static/formats.js?v=20260907-1" defer></script>
-  <script src="/static/accounts.js?v=20260907-1" defer></script>
+  <script src="/static/app.js?v=20260908-1" defer></script>
+  <script src="/static/review-types.js?v=20260908-1" defer></script>
+  <script src="/static/formats.js?v=20260908-1" defer></script>
+  <script src="/static/accounts.js?v=20260908-1" defer></script>
 </body>
 </html>

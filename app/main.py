@@ -43,7 +43,7 @@ async def lifespan(_: FastAPI):
         yield
 
 
-app = FastAPI(title="PaperScope Review Studio", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Liêm Research Paper", version="1.0.0", lifespan=lifespan)
 app.include_router(account_router(database, security))
 app.include_router(format_router(database, security))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
