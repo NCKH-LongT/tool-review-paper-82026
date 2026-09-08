@@ -34,6 +34,12 @@ flowchart LR
     DBL --> SQLITE[(SQLite WAL)]
     API --> UPLOADS[(data/uploads)]
     REVIEW --> OUTPUTS[(outputs)]
+    API --> STORAGE[Storage service]
+    REVIEW --> STORAGE
+    FORMAT --> STORAGE
+    STORAGE --> UPLOADS
+    STORAGE --> OUTPUTS
+    STORAGE --> DRIVE[Google Drive API v3]
     FORMAT --> SQLITE
 
     API --> GOOGLE[Google Identity Services]
@@ -52,6 +58,9 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │   ├── main.py                  # Khởi tạo FastAPI, middleware, API bài báo/review
 │   ├── account_routes.py        # API auth, profile, ví, PayOS và quản trị
 │   ├── format_routes.py         # API profile định dạng và format check
+│   ├── storage_routes.py        # Quota, mua gói, xóa cứng, cấu hình và chuyển Drive
+│   ├── storage_db.py            # Quota/reservation, gói hết hạn độc lập, budget AI
+│   ├── storage.py               # File local/Drive, manifest, tải và xóa có retry
 │   ├── db.py                    # Database facade, bài báo, review, dashboard
 │   ├── accounts_db.py           # Tài khoản, session, credit, đơn hàng, audit
 │   ├── review_types.py          # Loại review Markdown có phiên bản
@@ -69,6 +78,7 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │       ├── accounts.js          # Login, profile, ví và trang admin
 │       ├── review-types.js      # Giao diện quản lý loại review
 │       ├── formats.js           # Giao diện quản lý/kiểm tra định dạng
+│       ├── storage.js           # Dung lượng, dọn bài, mua gói và cấu hình admin
 │       ├── LRP.png              # Logo Liêm Research Paper
 │       ├── styles.css           # Style nền ban đầu
 │       └── studio.css           # Theme hiện đại và responsive
@@ -80,6 +90,7 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 ├── docs/
 │   ├── deployment.md            # ENV, Docker, Jenkins và vận hành
 │   ├── format-checking.md       # Cấu hình và dùng format checker
+│   ├── storage-and-limits.md    # Chính sách quota, Drive và rate limit
 │   └── project-architecture.md  # Tài liệu hiện tại
 ├── scripts/
 │   ├── healthcheck.py           # Healthcheck trong container
@@ -89,6 +100,7 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │   ├── test_accounts.py         # Auth, tenant, credit, PayOS, admin, UI
 │   ├── test_db.py               # Vòng đời paper/review và dashboard
 │   ├── test_formats.py          # Template, format engine, quyền và UI
+│   ├── test_storage.py          # Quota, mua gói, xóa, Drive, anti-spam và UI
 │   ├── test_importer.py         # Ghép dữ liệu review cũ
 │   └── test_reviewer.py         # Schema, điểm số và báo cáo song ngữ
 ├── scientific_paper_review_agent_codex_prompt_v2_bilingual.md
@@ -200,7 +212,7 @@ FastAPI dependency `current_user` và `admin` kiểm soát xác thực/phân quy
 
 ### 5.4 Persistence layer
 
-`Database` trong `db.py` là facade kết hợp ba mixin:
+`Database` trong `db.py` là facade kết hợp bốn mixin:
 
 ```mermaid
 classDiagram
@@ -231,6 +243,13 @@ classDiagram
     Database --|> AccountsMixin
     Database --|> ReviewTypesMixin
     Database --|> FormatMixin
+    Database --|> StorageMixin
+    class StorageMixin {
+        storage_usage()
+        reserve_upload()
+        buy_storage()
+        consume_job_budget()
+    }
 ```
 
 Mỗi thao tác mở một SQLite connection riêng. Các thay đổi cần tính nguyên tử dùng `BEGIN IMMEDIATE`, điển hình là trừ/hoàn credit, tạo job, thanh toán và chống trùng request.
@@ -247,6 +266,8 @@ Mỗi thao tác mở một SQLite connection riêng. Các thay đổi cần tín
 | Định dạng | `format_templates`, `format_profiles`, `format_checks` | File template dạng BLOB, rules, revision và snapshot kết quả |
 | Thanh toán | `orders`, `credit_ledger` | Đơn PayOS, số credit và sổ biến động bất biến theo reference |
 | Vận hành | `settings`, `rate_limits`, `admin_audit`, `app_migrations` | Cấu hình, rate limit, nhật ký admin và migration marker |
+| Lưu trữ | `stored_files`, `upload_reservations`, `storage_purchases` | Vị trí/checksum file, dung lượng giữ chỗ, gói có giá và kỳ hạn chụp tại lúc mua |
+| Ngân sách tác vụ | `usage_budgets` | Bộ đếm user/phút/ngày độc lập với vòng đời bài báo |
 
 ### 6.2 Quan hệ chính
 
@@ -259,6 +280,10 @@ erDiagram
     USERS ||--o{ REVIEWS : pays_for
     USERS ||--o{ FORMAT_CHECKS : runs
     USERS ||--o{ ADMIN_AUDIT : acts
+    USERS ||--o{ STORAGE_PURCHASES : buys
+    USERS ||--o{ UPLOAD_RESERVATIONS : reserves
+    USERS ||--o{ USAGE_BUDGETS : consumes
+    PAPERS ||--o{ STORED_FILES : stores
 
     PAPERS ||--o{ REVIEWS : has
     PAPERS ||--o{ FORMAT_CHECKS : has
@@ -281,7 +306,8 @@ Các cột JSON như điểm, rules, kết quả format và settings được se
 4. Hệ thống kiểm tra khóa Fernet; production bắt buộc `APP_ENCRYPTION_KEY` và HTTPS trong `APP_BASE_URL`.
 5. Review AI dở dang được đánh dấu failed và hoàn credit đúng một lần.
 6. Format check dở dang được đánh dấu failed để người dùng chạy lại.
-7. Server bắt đầu nhận request.
+7. Storage đăng ký PDF/artifact cũ, dọn upload dang dở có reservation và gỡ cờ chuyển đang dở; không tự chuyển bài cũ lên Drive.
+8. Server bắt đầu nhận request.
 
 ### 7.2 Đăng nhập Google
 
@@ -311,10 +337,11 @@ Session có thời hạn bảy ngày. Token session và challenge chỉ lưu d�
 
 1. Client gửi multipart PDF, tiêu đề/tác giả tùy chọn và CAPTCHA token.
 2. Middleware xác thực session, CSRF/origin và giới hạn request body.
-3. Backend kiểm tra MIME, đuôi `.pdf`, chuẩn hóa filename và ghi theo chunk vào `data/uploads/`.
-4. Dung lượng tối đa là 30 MB.
+3. Backend kiểm tra MIME, đuôi `.pdf`, chuẩn hóa filename và giữ chỗ dung lượng trong transaction trước khi ghi theo chunk vào `data/uploads/`.
+4. Mặc định mỗi PDF tối đa 50 MB và mỗi tài khoản có 50 MB gồm PDF + artifact. Admin chỉnh riêng hai giới hạn; các gói 100 MB/30 ngày còn hạn cộng thêm quota.
 5. `pypdf` đọc toàn bộ trang, metadata, title, author, abstract và keywords sơ bộ.
 6. Record `papers` được gắn `owner_id`; API không trả `file_path` hoặc `owner_id` ra client.
+7. Nếu bật Drive, file được chuyển sau khi đăng ký metadata. Chỉ xóa bản local sau xác minh checksum và lưu remote location; lỗi chuyển giữ file local để thử lại.
 
 ### 7.4 Review nội dung bằng AI
 
@@ -347,7 +374,7 @@ Hai chế độ billing:
 - Key hệ thống: 10 credit/lần, dùng Gemini key do admin cấu hình.
 - Key cá nhân: 3 credit/lần, dùng key Fernet mã hóa trong profile người dùng.
 
-`request_id` làm idempotency key. Cùng UUID và cùng cấu hình trả lại job cũ; cùng UUID với cấu hình khác bị từ chối. Một paper chỉ có một review queued/running; mỗi tài khoản tối đa hai review đồng thời.
+`request_id` làm idempotency key. Cùng UUID và cùng cấu hình trả lại job cũ; cùng UUID với cấu hình khác bị từ chối. Một paper chỉ có một review queued/running; mặc định mỗi tài khoản tối đa hai review đồng thời, toàn hệ thống tám, admin chỉnh được. Budget phút/ngày lưu trong `usage_budgets`; quota/concurrency/budget và trừ credit cùng transaction tạo job. Xóa bài không đặt lại budget.
 
 Review hội nghị dùng JSON schema chặt, tám tiêu chí điểm 1–5, quyết định journal và recommendation. Review tùy chỉnh dùng Markdown theo hướng dẫn do admin cung cấp.
 
@@ -409,6 +436,7 @@ Timeout khi tạo link được coi là trạng thái mơ hồ: order được g
 | Format | `GET /api/format-profiles`, `POST/GET /api/papers/{id}/format-checks`, `GET /api/format-checks/{id}` |
 | Profile | `PATCH /api/profile`, `PUT/DELETE /api/profile/gemini-key` |
 | Wallet | `GET /api/wallet`, `POST /api/wallet/topup`, API order/sync |
+| Storage | `GET /api/storage`, `POST /api/storage/purchases`, `DELETE /api/papers/{id}`, `POST /api/papers/{id}/storage/drive` |
 | PayOS | `POST /api/payments/payos/webhook` |
 | Admin | Cấu hình, user, order, review type và format profile dưới `/api/admin/*` |
 
@@ -451,7 +479,16 @@ Kết quả format được lưu trong `format_checks.result_json`; báo cáo Ma
 | Khóa mã hóa local | `data/.encryption-key` | Có, phải đi cùng database |
 | PDF upload | `data/uploads/` | Có |
 | Artifact review | `outputs/` | Có |
+| PDF/artifact đã chuyển Drive | Drive hệ thống; ID/checksum trong `stored_files` | Có; backup database cùng kế hoạch backup Drive |
 | Static source | Git/image Docker | Có thể tái tạo từ source |
+
+### 9.5 Quota, mua gói và xóa
+
+`StorageMixin` tính quota từ dung lượng miễn phí + các `storage_purchases` chưa hết hạn. Mỗi khoản mua bắt đầu ngay, có hiệu lực đúng 30 ngày; giá và số byte giữ nguyên sau khi thanh toán. Credit/ledger/khoản mua cập nhật nguyên tử, UUID chống mua lặp. Khi hết hạn không tự xóa file; nếu vượt quota chỉ chặn upload và job mới.
+
+`Storage` cung cấp cùng một đường truy xuất cho PDF local và Drive. Drive dùng credentials hệ thống qua `google-auth`/`AuthorizedSession`, resumable upload và SHA-256; id từ `generateIds` được lưu trước upload để retry không tạo bản sao. Metadata file ở DB còn báo cáo text/JSON vẫn trong SQLite.
+
+Xóa là thao tác nhiều bước: khóa bài → cờ `deletion_pending` → xóa từng file có ghi tiến độ → dọn thư mục output → xóa record/cascade. Bài đang chạy job/chuyển file không thể xóa. Nếu lỗi giữ manifest và quota cho đến lần retry thành công; ledger và budget không bị cascade. Chi tiết: [Dung lượng và giới hạn](storage-and-limits.md).
 
 ## 10. Kiến trúc bảo mật
 
@@ -479,6 +516,7 @@ Kết quả format được lưu trong `format_checks.result_json`; báo cáo Ma
 - DOCX có giới hạn số entry/tổng kích thước giải nén và từ chối macro.
 - LaTeX chỉ được parse text; không compile, không đọc include và không chạy shell.
 - Rate limit được lưu trong SQLite theo IP và theo user.
+- Bộ đếm AI mặc định 6 job/phút và 50 job/ngày UTC/user, áp dụng cả key cá nhân; lỗi job vẫn tính lượt, request bị từ chối trước nhận job không trừ credit.
 - Turnstile là lớp CAPTCHA tùy chọn và kiểm tra cả action/hostname.
 
 ### 10.4 Secret và dữ liệu nhạy cảm
@@ -637,7 +675,7 @@ Lộ trình scale hợp lý:
 
 - Một worker trên mỗi database; không scale ngang trực tiếp.
 - Job nền gắn với vòng đời tiến trình và không resume sau restart.
-- SQLite và filesystem local yêu cầu backup nhất quán.
+- SQLite, filesystem local và file Drive cần kế hoạch backup/khôi phục nhất quán; credentials hệ thống phải giữ quyền truy cập file cũ khi đổi folder/backend.
 - Đường dẫn PDF/artifact được lưu dạng tuyệt đối, cần migration khi chuyển dữ liệu sang đường dẫn container/máy khác.
 - PDF toàn văn được trích xuất và gửi Gemini khi chạy review nội dung.
 - Format checker chỉ đọc lớp text/vector mà thư viện PDF cung cấp; chưa OCR và không chứng nhận chuẩn xuất bản.
@@ -649,5 +687,6 @@ Lộ trình scale hợp lý:
 - `README.md`: tính năng và hướng dẫn sử dụng chung.
 - `docs/deployment.md`: cài đặt, biến môi trường, Docker, Jenkins, production và backup.
 - `docs/format-checking.md`: quản lý template và ý nghĩa từng phép kiểm tra.
+- `docs/storage-and-limits.md`: quota, gói credit, xóa vĩnh viễn, Drive và giới hạn tác vụ.
 - `scientific_paper_review_agent_codex_prompt_v2_bilingual.md`: đặc tả review hội nghị mặc định.
 - `AGENTS.md`: quy tắc cấp project cho quy trình review khoa học.

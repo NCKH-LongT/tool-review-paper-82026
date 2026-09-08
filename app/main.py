@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from urllib.parse import urlparse
 from contextlib import asynccontextmanager
@@ -12,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import (
     ALLOWED_STRICTNESS,
-    MAX_UPLOAD_BYTES,
+    OUTPUT_DIR,
     STATIC_DIR,
     UPLOAD_DIR,
     ensure_directories,
@@ -20,14 +21,19 @@ from app.config import (
 from app.db import Database
 from app.account_routes import account_router
 from app.format_routes import format_router
+from app.storage import Storage
+from app.storage_routes import storage_router
+from app.storage_db import MB
 from app.security import Security, app_origin, production
 from app.server_lock import server_lock
 from app.pdf_utils import extract_pdf
-from app.reviewer import GeminiReviewProvider, write_artifacts
+from app.reviewer import GeminiReviewProvider, write_artifacts, safe_slug
+from starlette.background import BackgroundTask
 
 
 database = Database()
 security = Security(database)
+storage = Storage(database, lambda: UPLOAD_DIR, lambda: OUTPUT_DIR)
 
 
 @asynccontextmanager
@@ -40,12 +46,14 @@ async def lifespan(_: FastAPI):
             raise RuntimeError("APP_BASE_URL phải dùng HTTPS trong production")
         database.recover_reviews()
         database.recover_format_checks()
+        storage.reconcile()
         yield
 
 
 app = FastAPI(title="Liêm Research Paper", version="1.0.0", lifespan=lifespan)
 app.include_router(account_router(database, security))
-app.include_router(format_router(database, security))
+app.include_router(format_router(database, security, storage))
+app.include_router(storage_router(database, security, storage))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -62,13 +70,19 @@ def index(request: Request) -> Response:
 async def protect_requests(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         public = {'/api/health', '/api/config', '/api/auth/challenge', '/api/auth/google', '/api/payments/payos/webhook'}
-        if request.url.path not in public:
-            try:
-                security.current_user(request)
-            except HTTPException as exc:
-                return JSONResponse({'detail': exc.detail}, status_code=exc.status_code, headers={'Cache-Control': 'no-store'})
+        policy = database.storage_policy()
+        try:
+            if request.url.path != '/api/health':
+                security.limit(request, 'api', maximum=policy['requests_per_minute'])
+            if request.url.path not in public:
+                user = security.current_user(request)
+                if not database.rate_limit(f"api:user:{user['id']}", policy['requests_per_minute']):
+                    raise HTTPException(429, 'Quá nhiều yêu cầu. Thử lại sau một phút.', headers={'Retry-After': '60'})
+        except HTTPException as exc:
+            return JSONResponse({'detail': exc.detail}, status_code=exc.status_code,
+                                headers={'Cache-Control': 'no-store', **(exc.headers or {})})
         length = request.headers.get("content-length", "0")
-        limit = MAX_UPLOAD_BYTES + 1024 * 1024 if request.url.path == "/api/papers" else 65536
+        limit = policy['upload_max_mb'] * MB + MB if request.url.path == "/api/papers" else 65536
         if request.url.path.startswith('/api/admin/review-types'):
             limit = 1024 * 1024
         if request.url.path == '/api/admin/format-profiles/import':
@@ -131,14 +145,20 @@ def get_paper(paper_id: int, user=Depends(security.current_user)) -> dict[str, o
 
 
 @app.get("/api/papers/{paper_id}/file")
-def get_paper_file(paper_id: int, user=Depends(security.current_user)) -> FileResponse:
+def get_paper_file(paper_id: int, request: Request, user=Depends(security.current_user)) -> FileResponse:
     paper = database.get_paper(paper_id, owner_id=user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
-    path = Path(paper["file_path"])
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="File PDF không còn tồn tại")
-    return FileResponse(path, media_type="application/pdf", filename=paper["filename"])
+    security.limit(request, 'download', user['id'], maximum=20)
+    snapshot = storage.materialize(paper_id, snapshot=True)
+    try:
+        path = snapshot.__enter__()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, 'Không truy xuất được file. Kiểm tra kết nối lưu trữ hoặc thử lại.') from None
+    return FileResponse(path, media_type="application/pdf", filename=paper["filename"],
+                        background=BackgroundTask(snapshot.__exit__, None, None, None))
 
 
 @app.get("/api/reviews/{review_id}")
@@ -154,22 +174,28 @@ async def upload_paper(
     request: Request,
     user=Depends(security.current_user),
     file: UploadFile = File(...),
-    title: str = Form(default=""),
-    authors: str = Form(default=""),
+    title: str = Form(default="", max_length=1000),
+    authors: str = Form(default="", max_length=2000),
 ) -> dict[str, object]:
-    security.limit(request, "upload", user["id"], maximum=10)
+    policy = database.storage_policy()
+    security.limit(request, "upload", user["id"], maximum=policy['uploads_per_minute'])
     await asyncio.to_thread(security.captcha, request.headers.get("X-Captcha-Token", ""), "upload")
     if file.content_type not in {"application/pdf", "application/x-pdf"} or not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(status_code=415, detail="Chỉ hỗ trợ file PDF")
-    safe_name = Path(file.filename).name
+    safe_name = Path(file.filename.replace('\\', '/')).name
+    if len(safe_name.encode('utf-8')) > 200:
+        raise HTTPException(422, 'Tên file quá dài (tối đa 200 byte UTF-8)')
+    if any(ord(char) < 32 or ord(char) == 127 for char in safe_name):
+        raise HTTPException(422, 'Tên file chứa ký tự điều khiển không hợp lệ')
     destination = UPLOAD_DIR / f"{uuid.uuid4().hex}_{safe_name}"
-    size = 0
+    size, reservation, paper_id = 0, None, None
     try:
+        reservation = database.reserve_upload(user['id'], file.size or 0, destination)
         with destination.open("wb") as output:
             while chunk := await file.read(1024 * 1024):
                 size += len(chunk)
-                if size > MAX_UPLOAD_BYTES:
-                    raise HTTPException(status_code=413, detail="PDF vượt quá giới hạn 30 MB")
+                if size > policy['upload_max_mb'] * MB:
+                    raise HTTPException(status_code=413, detail=f"PDF vượt quá giới hạn {policy['upload_max_mb']} MB")
                 output.write(chunk)
         profile, _ = await asyncio.to_thread(extract_pdf, destination)
         if title.strip():
@@ -177,14 +203,32 @@ async def upload_paper(
         if authors.strip():
             profile["authors"] = authors.strip()
         profile["owner_id"] = user["id"]
-        paper_id = database.upsert_paper(profile)
+        profile['filename'], profile['file_size'] = safe_name, size
+        paper_id = database.commit_upload(profile, reservation)
+        await asyncio.to_thread(finalize_upload_storage, paper_id)
         return public_paper(database.get_paper(paper_id) or {})
     except HTTPException:
-        destination.unlink(missing_ok=True)
         raise
     except Exception as exc:
-        destination.unlink(missing_ok=True)
-        raise HTTPException(status_code=422, detail=f"Không thể đọc PDF: {exc}") from exc
+        raise HTTPException(status_code=422, detail="Không thể lưu hoặc đọc PDF. Kiểm tra file và thử lại.") from exc
+    finally:
+        try:
+            if paper_id is None:
+                # Also runs on cancellation. Keep the reservation if cleanup fails so a restart
+                # can reconcile the orphan instead of silently losing its storage accounting.
+                destination.unlink(missing_ok=True)
+            if reservation:
+                database.release_upload(reservation)
+        finally:
+            await file.close()
+
+
+def finalize_upload_storage(paper_id):
+    try:
+        storage.archive(paper_id)
+    finally:
+        with database.connect() as c:
+            c.execute('UPDATE papers SET storage_busy=0 WHERE id=?', (paper_id,))
 
 
 @app.post("/api/papers/{paper_id}/review", status_code=202)
@@ -203,7 +247,7 @@ def start_review(
     paper = database.get_paper(paper_id, owner_id=user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
-    security.limit(request, "review", user["id"], maximum=6)
+    security.limit(request, "review", user["id"], maximum=database.storage_policy()['ai_per_minute'])
     if billing_mode not in {"system", "personal"}:
         raise HTTPException(422, "Chế độ thanh toán không hợp lệ")
     security.captcha(request.headers.get("X-Captcha-Token", ""), "review")
@@ -231,10 +275,15 @@ def start_review(
 
 def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, api_key: str, model: str) -> None:
     database.update_review(review_id, status="running")
+    output_dir = OUTPUT_DIR / safe_slug(path.stem) / f'review_{review_id}_{strictness}'
+    database.update_review(review_id, output_dir=str(output_dir.resolve()))
     try:
         job = database.get_review(review_id)
-        result = GeminiReviewProvider(model=model, api_key=api_key, review_type=job).review(path, strictness)
+        with storage.materialize(paper_id) as local_pdf:
+            result = GeminiReviewProvider(model=model, api_key=api_key, review_type=job).review(local_pdf, strictness)
         scores, report, output_dir = write_artifacts(result, path, strictness, review_id)
+        storage.register_outputs(paper_id, review_id, output_dir)
+        storage.archive(paper_id)
         profile = result["profile"]
         database.update_paper_profile(
             paper_id,
@@ -244,7 +293,12 @@ def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, a
         )
         database.complete_review(review_id, paper_id, scores, report, str(output_dir.resolve()))
     except Exception:
-        database.fail_review(review_id, paper_id, "Không thể hoàn tất review. Kiểm tra Gemini key hoặc thử lại; credit đã được hoàn.")
+        try:
+            storage.register_outputs(paper_id, review_id, output_dir)
+        except Exception:
+            logging.getLogger(__name__).warning('Review %s artifacts need storage reconciliation', review_id)
+        finally:
+            database.fail_review(review_id, paper_id, "Không thể hoàn tất review. Kiểm tra Gemini key hoặc thử lại; credit đã được hoàn.")
 
 
 def public_review(review):

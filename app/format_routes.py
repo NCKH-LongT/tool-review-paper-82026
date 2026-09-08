@@ -39,7 +39,7 @@ class CheckInput(StrictModel):
     captcha_token: str = Field(default='', max_length=2048)
 
 
-def format_router(database, security):
+def format_router(database, security, storage):
     router = APIRouter(prefix='/api')
 
     @router.get('/format-profiles')
@@ -113,11 +113,12 @@ def format_router(database, security):
         own_paper(paper_id, user)
         return database.list_format_checks(paper_id, user['id'])
 
-    def run_check(check_id, path):
+    def run_check(check_id, paper_id):
         database.update_format_check(check_id, 'running')
         try:
             check = database.format_check(check_id)
-            result = analyze_format(Path(path), check['profile'])
+            with storage.materialize(paper_id) as local_pdf:
+                result = analyze_format(local_pdf, check['profile'])
             database.update_format_check(check_id, 'completed', result)
         except Exception:
             logging.getLogger(__name__).warning('Format check %s failed; PDF may be unsupported', check_id)
@@ -136,7 +137,7 @@ def format_router(database, security):
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
         if created:
-            background_tasks.add_task(run_check, check_id, paper['file_path'])
+            background_tasks.add_task(run_check, check_id, paper_id)
         return {'check_id': check_id, 'status': database.format_check(check_id, user['id'])['status']}
 
     @router.get('/format-checks/{check_id}')

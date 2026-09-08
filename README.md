@@ -6,6 +6,7 @@ Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản G
 
 - [Cấu hình, quản lý template và sử dụng kiểm tra định dạng](docs/format-checking.md)
 - [Cài đặt Linux, biến môi trường, Docker Compose và Jenkins](docs/deployment.md)
+- [Dung lượng 50 MB, gói mua bằng credit, Google Drive và rate limit](docs/storage-and-limits.md)
 
 ## Chức năng
 
@@ -15,8 +16,10 @@ Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản G
 - **Gemini hệ thống:** **10 credit / lần review**; mặc định **10 credit = 1.000 VNĐ** (100đ / credit), nạp tối thiểu **10.000 VNĐ = 100 credit**. Mỗi lần review lại là một lần tính phí mới.
 - **PayOS:** tạo link thanh toán, lịch sử đơn nạp, đối soát, webhook có xác minh chữ ký, sổ biến động credit. Số tiền phải là bội số nguyên của giá credit.
 - **Admin:** quản lý giá credit, mức nạp tối thiểu, model / key Gemini, Google Client ID, CAPTCHA, PayOS, khóa / mở khóa và cấp quyền tài khoản, đối soát đơn. Thay đổi cấu hình và quyền được ghi nhật ký; giá mới không thay đổi số credit của đơn cũ.
-- **Chống spam:** Cloudflare Turnstile xác minh phía server cho đăng nhập, upload, review, nạp tiền; rate limit theo IP và tài khoản; tối đa 2 review đang xử lý / tài khoản.
-- **Review khoa học:** PDF tối đa 30 MB, ba mức `lenient / balanced / strict`, báo cáo Anh–Việt, so sánh các lần review và chín artifact theo quy tắc của project.
+- **Dung lượng:** miễn phí 50 MB/tài khoản; admin chỉnh quota, giới hạn mỗi PDF và giá gói 100 MB/30 ngày. User mua bằng credit, xem ngày hết hạn từng gói và chọn bài để xóa vĩnh viễn DB + PDF + artifact.
+- **Local/Google Drive:** quản lý vị trí từng file trong DB; hỗ trợ Drive hệ thống, tải để review/kiểm tra và chuyển lại khi lỗi. Không tự xóa bài khi hết hạn gói.
+- **Chống spam:** CAPTCHA tùy chọn; rate limit IP/tài khoản; AI mặc định 6 lần/phút, 50 lần/ngày UTC, 2 tác vụ đồng thời/user và 8 toàn hệ thống, admin có thể chỉnh. Xóa bài không reset budget AI.
+- **Review khoa học:** PDF mặc định tối đa 50 MB, ba mức `lenient / balanced / strict`, báo cáo Anh–Việt, so sánh các lần review và chín artifact theo quy tắc của project.
 - **Nhiều loại review:** admin thêm / sửa / bật tắt loại review bằng hướng dẫn Markdown. User chọn loại trước khi review; mỗi kết quả giữ phiên bản hướng dẫn đã sử dụng.
 
 ## Cài đặt trên Windows

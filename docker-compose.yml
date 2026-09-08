@@ -27,7 +27,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp:size=256m,mode=1777
+      - /tmp:size=1g,mode=1777
     mem_limit: 2g
     cpus: 2
     logging:

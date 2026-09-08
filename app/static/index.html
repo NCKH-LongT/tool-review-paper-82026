@@ -6,7 +6,7 @@
   <meta name="description" content="Liêm Research Paper — quản lý, review và kiểm tra định dạng bài báo khoa học">
   <title>Liêm Research Paper</title>
   <link rel="stylesheet" href="/static/styles.css?v=20260908-1">
-  <link rel="stylesheet" href="/static/studio.css?v=20260908-1">
+  <link rel="stylesheet" href="/static/studio.css?v=20260908-2">
 </head>
 <body>
   <section id="auth-loading" class="login-screen" role="status" aria-live="polite">
@@ -42,6 +42,7 @@
       <nav class="main-nav account-nav" aria-label="Tài khoản">
         <button class="nav-item" data-view="profile"><span class="nav-icon">◎</span><span>Hồ sơ & API key</span></button>
         <button class="nav-item" data-view="wallet"><span class="nav-icon">◈</span><span>Ví credit</span><span class="nav-count" id="account-credit">0 credit</span></button>
+        <button class="nav-item" data-view="storage"><span class="nav-icon">◫</span><span>Dung lượng</span></button>
         <button class="nav-item hidden" id="admin-nav" data-view="admin"><span class="nav-icon">⚙</span><span>Quản trị</span></button>
       </nav>
       <div class="sidebar-account"><strong id="account-name"></strong><button id="logout" type="button">Đăng xuất</button></div>
@@ -71,6 +72,7 @@
 
       <section class="view" id="profile-view"></section>
       <section class="view" id="wallet-view"></section>
+      <section class="view" id="storage-view"></section>
       <section class="view" id="admin-view"></section>
       <section class="view" id="formats-view"></section>
       <section class="view active" id="dashboard-view">
@@ -159,7 +161,7 @@
           <input type="file" id="pdf-file" name="file" accept="application/pdf,.pdf" required>
           <span class="upload-symbol">⇧</span>
           <strong id="file-label">Kéo PDF vào đây hoặc bấm để chọn</strong>
-          <small>Tối đa 30 MB · Profile sẽ được trích xuất tự động</small>
+          <small id="upload-limit-label">Tối đa 50 MB / PDF · Dung lượng miễn phí 50 MB / tài khoản</small>
         </label>
         <div class="form-grid">
           <label><span>Tiêu đề <small>(không bắt buộc)</small></span><input name="title" placeholder="Dùng khi muốn sửa tiêu đề tự nhận diện"></label>
@@ -174,9 +176,14 @@
   </div>
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
-  <script src="/static/app.js?v=20260908-1" defer></script>
+  <dialog id="storage-quota-dialog" class="storage-dialog" aria-labelledby="storage-quota-title">
+    <h2 id="storage-quota-title">Không đủ dung lượng upload</h2><p id="storage-quota-message"></p>
+    <div class="storage-admin-actions"><button id="quota-cleanup" class="button button-primary">Chọn bài cũ để xóa</button><button id="quota-buy" class="button button-ghost">Mua thêm dung lượng</button><button id="quota-cancel" class="button button-ghost">Để sau</button></div>
+  </dialog>
+  <script src="/static/app.js?v=20260908-2" defer></script>
   <script src="/static/review-types.js?v=20260908-1" defer></script>
   <script src="/static/formats.js?v=20260908-1" defer></script>
-  <script src="/static/accounts.js?v=20260908-1" defer></script>
+  <script src="/static/storage.js?v=20260908-2" defer></script>
+  <script src="/static/accounts.js?v=20260908-2" defer></script>
 </body>
 </html>

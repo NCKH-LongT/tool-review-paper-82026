@@ -87,6 +87,9 @@ class FormatMixin:
                 if existing['paper_id'] != paper_id or json.loads(existing['profile_json'])['id'] != profile_id:
                     raise ValueError('Mã yêu cầu đã được sử dụng cho lựa chọn khác')
                 return existing['id'], False
+            self.assert_paper_idle_storage(c, paper_id)
+            self.assert_capacity(owner_id, 0, c)
+            self.consume_job_budget(c, owner_id, 'format')
             row = c.execute('''SELECT p.*, t.filename AS template_filename, t.sha256 AS template_sha256
                 FROM format_profiles p LEFT JOIN format_templates t ON t.id=p.template_id WHERE p.id=? AND p.active=1''', (profile_id,)).fetchone()
             if not row:

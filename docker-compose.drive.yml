@@ -1,0 +1,10 @@
+# Optional overlay: docker compose -f docker-compose.yml -f docker-compose.drive.yml up -d --build
+services:
+  app:
+    environment:
+      SYSTEM_DRIVE_CREDENTIALS_FILE: /run/secrets/system-drive.json
+    volumes:
+      - type: bind
+        source: ${SYSTEM_DRIVE_CREDENTIALS_HOST_PATH:?Set absolute path to system Drive credentials JSON}
+        target: /run/secrets/system-drive.json
+        read_only: true

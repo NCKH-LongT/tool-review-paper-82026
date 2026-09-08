@@ -46,6 +46,8 @@ Không ghi đè `.env` đang dùng khi nâng cấp. Chỉ bổ sung các biến 
 | `PAPERSCOPE_BIND_IP` | `127.0.0.1` | IP publish cổng Docker trên host; giữ loopback nếu reverse proxy ở host |
 | `PAPERSCOPE_PORT` | `8000` | Cổng Docker publish trên host, độc lập với cổng trong container |
 | `PAPERSCOPE_IMAGE` | `paperscope:local` | Image/tag Compose sẽ chạy |
+| `SYSTEM_DRIVE_CREDENTIALS_FILE` | Trống | Đường dẫn JSON credentials hệ thống, tùy chọn; folder/backend cấu hình trong Admin |
+| `SYSTEM_DRIVE_CREDENTIALS_HOST_PATH` | Trống | Đường dẫn host cho overlay `docker-compose.drive.yml` |
 
 Các secret và cấu hình đã lưu trong trang **Quản trị** ưu tiên hơn `.env`, kể cả giá trị đã xóa. Vì vậy nếu đổi key/model trong `.env` mà ứng dụng chưa đổi, kiểm tra cấu hình đã lưu trong database. Origin, môi trường, khóa mã hóa và biến máy chủ quản lý qua môi trường.
 
@@ -79,6 +81,8 @@ Container chạy UID/GID `10001:10001`, một worker, filesystem gốc chỉ đ�
 
 Named volumes được Docker tạo với quyền thư mục từ image. Compose cài mới dùng database mới, **không tự lấy `data/` hoặc `outputs/` trên máy host**. Không dùng nhiều replica/worker chung database. Tăng giới hạn 2 GB RAM/2 CPU trong Compose theo workload nếu cần.
 
+Quota mặc định 50 MB/tài khoản, giới hạn mỗi PDF 50 MB, giá gói 100 MB/30 ngày và các rate limit quản lý trong **Quản trị → Cấu hình lưu trữ và chống spam**. Compose dành tối đa 1 GB cho `/tmp`; điều chỉnh cùng RAM/concurrency khi tăng kích thước file. Google Drive là tùy chọn, xem [cấu hình credentials, Shared Drive/My Drive và overlay Docker](storage-and-limits.md#kết-nối-google-drive-hệ-thống).
+
 Healthcheck gọi `/api/health` ở bên trong container. Trạng thái healthy xác nhận API hoạt động; không kiểm tra key Google, Gemini hay PayOS thực tế. Cơ chế này dùng [Docker HEALTHCHECK](https://docs.docker.com/reference/dockerfile/#healthcheck).
 
 Đổi `.env` khi đang chạy:
@@ -106,7 +110,7 @@ python3 scripts/check_compose.py
 
 ```nginx
 location / {
-    client_max_body_size 31m;
+    client_max_body_size 51m;
     proxy_pass http://127.0.0.1:8000;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -123,7 +127,7 @@ Nếu reverse proxy chạy container khác, kết nối hai service qua mạng D
 
 Dừng server trước khi sao lưu nhất quán database, PDF, outputs và khóa mã hóa. `docker compose down` giữ named volumes; **không thêm `-v` khi muốn giữ dữ liệu**.
 
-Lưu ý khi chuyển từ chạy Python trên host sang Docker: database hiện lưu đường dẫn tuyệt đối trong `papers.file_path` và `reviews.output_dir`. Sao chép volume đơn thuần chưa đủ; cần đổi prefix cũ thành `/app` (ví dụ `/home/user/project/data/uploads/a.pdf` → `/app/data/uploads/a.pdf`) trên **bản sao database**, đồng thời chép PDF/artifact tương ứng. Các file ngoài thư mục project phải có kế hoạch chuyển riêng. Template định dạng nằm trong SQLite nên không có đường dẫn ngoài cần đổi.
+Lưu ý khi chuyển từ chạy Python trên host sang Docker: database lưu đường dẫn tuyệt đối trong `papers.file_path`, `reviews.output_dir`, `stored_files.local_path` và reservation upload dang dở `upload_reservations.local_path` (hai bảng sau chỉ có sau nâng cấp chức năng dung lượng). Sao chép volume đơn thuần chưa đủ; cần đổi prefix cũ thành `/app` (ví dụ `/home/user/project/data/uploads/a.pdf` → `/app/data/uploads/a.pdf`) trên **bản sao database**, đồng thời chép PDF/artifact tương ứng. Giữ nguyên Drive ID/folder/checksum. Các file ngoài thư mục project phải có kế hoạch chuyển riêng. Template định dạng nằm trong SQLite nên không có đường dẫn ngoài cần đổi.
 
 Quy trình chuyển: dừng server → sao lưu toàn bộ → tạo bản sao → đổi đường dẫn trên bản sao → chép dữ liệu vào hai volume → giữ khóa mã hóa cũ → bảo đảm UID 10001 có quyền ghi → khởi động một container → kiểm tra đăng nhập, mở PDF và tải báo cáo cũ. Không xóa bản gốc trước khi xác minh dữ liệu. Nếu muốn vận hành bằng bind mount, tạo Compose override gắn đúng thư mục và quyền UID/GID thay vì các named volumes; vẫn cần xử lý đường dẫn tuyệt đối.
 

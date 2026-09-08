@@ -87,6 +87,7 @@ class Security:
         s = self.settings()
         return {**{k: s[k] for k in ('google_client_id', 'turnstile_site_key', 'captcha_enabled',
                                      'credit_price_vnd', 'minimum_topup_vnd', 'gemini_model')},
+                'upload_max_mb': self.db.storage_policy()['upload_max_mb'],
                 'review_cost': 10, 'system_review_cost': 10, 'personal_review_cost': 3,
                 'system_ready': s['system_reviews_enabled'] and s['gemini_api_key_configured'],
                 'payos_ready': all(s[k] for k in ('payos_client_id', 'payos_api_key_configured', 'payos_checksum_key_configured'))}

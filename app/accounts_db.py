@@ -183,12 +183,12 @@ class AccountsMixin:
                                  (paper_id,)).fetchone()
             if existing:
                 return dict(existing), False
+            self.assert_paper_idle_storage(c, paper_id)
+            self.assert_capacity(user_id, 0, c)
             template = c.execute('SELECT * FROM review_types WHERE id=? AND active=1', (review_type_id,)).fetchone()
             if not template:
                 raise ValueError('Loại review không tồn tại hoặc đã được tắt')
-            if c.execute("SELECT COUNT(*) FROM reviews WHERE billing_user_id=? AND status IN ('queued','running')",
-                         (user_id,)).fetchone()[0] >= 2:
-                raise ValueError('Tối đa 2 bài báo được review đồng thời')
+            self.consume_job_budget(c, user_id, 'ai')
             if mode not in {'system', 'personal'}:
                 raise ValueError('Chế độ thanh toán không hợp lệ')
             cost = 10 if mode == 'system' else 3
@@ -210,13 +210,16 @@ class AccountsMixin:
     def refund_review(self, review_id):
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
-            row = c.execute("SELECT * FROM reviews WHERE id=? AND status='failed' AND refunded=0 AND credit_cost>0",
-                            (review_id,)).fetchone()
-            if row:
-                c.execute('UPDATE users SET credits=credits+? WHERE id=?', (row['credit_cost'], row['billing_user_id']))
-                c.execute('UPDATE reviews SET refunded=1 WHERE id=?', (review_id,))
-                c.execute('INSERT INTO credit_ledger(user_id,delta,kind,reference) VALUES(?,?,?,?)',
-                          (row['billing_user_id'], row['credit_cost'], 'refund', f'refund:{review_id}'))
+            self._refund_review(c, review_id)
+
+    def _refund_review(self, c, review_id):
+        row = c.execute("SELECT * FROM reviews WHERE id=? AND status='failed' AND refunded=0 AND credit_cost>0",
+                        (review_id,)).fetchone()
+        if row:
+            c.execute('UPDATE users SET credits=credits+? WHERE id=?', (row['credit_cost'], row['billing_user_id']))
+            c.execute('UPDATE reviews SET refunded=1 WHERE id=?', (review_id,))
+            c.execute('INSERT INTO credit_ledger(user_id,delta,kind,reference) VALUES(?,?,?,?)',
+                      (row['billing_user_id'], row['credit_cost'], 'refund', f'refund:{review_id}'))
 
     def recover_reviews(self):
         # Run once at startup in the documented single-worker deployment.

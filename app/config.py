@@ -24,7 +24,7 @@ ALLOWED_RECOMMENDATIONS = (
     "Strong Accept",
 )
 ALLOWED_STRICTNESS = ("lenient", "balanced", "strict")
-MAX_UPLOAD_BYTES = 30 * 1024 * 1024
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # Initial value; the admin storage policy controls HTTP uploads.
 
 
 def ensure_directories() -> None:

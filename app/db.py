@@ -11,6 +11,7 @@ from app.config import DB_PATH
 from app.accounts_db import AccountsMixin
 from app.review_types import ReviewTypesMixin
 from app.format_db import FormatMixin
+from app.storage_db import StorageMixin
 
 
 SCHEMA = """
@@ -58,7 +59,7 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-class Database(AccountsMixin, ReviewTypesMixin, FormatMixin):
+class Database(AccountsMixin, ReviewTypesMixin, FormatMixin, StorageMixin):
     def __init__(self, path: Path | str = DB_PATH) -> None:
         self.path = Path(path)
 
@@ -81,6 +82,7 @@ class Database(AccountsMixin, ReviewTypesMixin, FormatMixin):
         self.initialize_review_types()
         self.migrate_credit_pricing()
         self.initialize_formats()
+        self.initialize_storage()
 
     @staticmethod
     def _paper_dict(row: sqlite3.Row) -> dict[str, Any]:
@@ -264,6 +266,7 @@ class Database(AccountsMixin, ReviewTypesMixin, FormatMixin):
 
     def fail_review(self, review_id: int, paper_id: int, error: str) -> None:
         with self.connect() as connection:
+            connection.execute('BEGIN IMMEDIATE')
             connection.execute(
                 "UPDATE reviews SET status='failed', error=?, completed_at=? WHERE id=?",
                 (error[:4000], utc_now(), review_id),
@@ -276,7 +279,8 @@ class Database(AccountsMixin, ReviewTypesMixin, FormatMixin):
                 "UPDATE papers SET status=?, updated_at=? WHERE id=?", (status, utc_now(), paper_id)
             )
 
-        self.refund_review(review_id)
+            # A failed job becomes deletable only after its credit refund commits.
+            self._refund_review(connection, review_id)
 
     def get_review(self, review_id: int) -> dict[str, Any] | None:
         with self.connect() as connection:

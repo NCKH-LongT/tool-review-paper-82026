@@ -232,7 +232,7 @@ async function loadWallet() {
   $('#wallet-balance').textContent = wallet.credits;
   $('#wallet-orders').innerHTML = ordersTable(wallet.orders);
   wireSync($('#wallet-orders'));
-  const labels = {topup: 'Nạp PayOS', review: 'Phí review', refund: 'Hoàn credit review'};
+  const labels = {topup: 'Nạp PayOS', review: 'Phí review', refund: 'Hoàn credit review', storage: 'Mua gói dung lượng'};
   $('#wallet-ledger').innerHTML = wallet.ledger.length ? `<div class="ledger-list">${wallet.ledger.map(row => `<div><span>${escapeHtml(labels[row.kind] || row.kind)}<small>${escapeHtml(row.reference)} · ${formatDate(row.created_at + 'Z')}</small></span><strong class="${row.delta > 0 ? 'credit-positive' : ''}">${row.delta > 0 ? '+' : ''}${row.delta}</strong></div>`).join('')}</div>` : '<p class="account-muted">Chưa có biến động credit.</p>';
 }
 
@@ -295,6 +295,7 @@ async function renderAdmin() {
   typePanel.id = 'review-types-admin'; typePanel.className = 'panel account-section';
   $('#admin-view').prepend(typePanel);
   await renderReviewTypes();
+  await renderStorageAdmin();
 }
 
 window.loadAccountView = async name => {
@@ -304,6 +305,7 @@ window.loadAccountView = async name => {
     if (name === 'wallet') await renderWallet();
     if (name === 'admin') await renderAdmin();
     if (name === 'formats') await renderFormatProfiles();
+    if (name === 'storage') await renderStorage();
   } catch (error) { toast(error.message, 'error'); }
 };
 

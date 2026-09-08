@@ -98,7 +98,7 @@ Tổng kết **Các phép kiểm tra đều đạt** chỉ áp dụng cho tập 
 - Template gốc nằm trong `format_templates`; cấu hình trong `format_profiles`; kết quả/snapshot trong `format_checks` của SQLite. Sao lưu cùng database hiện tại.
 - Lịch sử hiển thị tối đa 100 lần gần nhất mỗi bài; dữ liệu cũ vẫn giữ trong database.
 - Tối đa 2 job định dạng đang chạy mỗi tài khoản và 6 yêu cầu bắt đầu/phút. Retry cùng request ID trả lại job cũ, không chạy trùng.
-- Giới hạn xử lý: PDF 1–200 trang, tối đa 2 triệu ký tự trích xuất; giới hạn upload bản thảo vẫn 30 MB.
+- Giới hạn xử lý: PDF 1–200 trang, tối đa 2 triệu ký tự trích xuất; upload mặc định 50 MB mỗi PDF, admin chỉnh được. Tài khoản phải còn trong quota để nhận check mới; xem [dung lượng và giới hạn](storage-and-limits.md).
 - Job đang dở khi máy chủ khởi động lại được đánh dấu thất bại để user chạy lại. Chạy đúng một API worker cho mỗi SQLite như luồng review hiện tại.
 
 Bộ đo sử dụng tọa độ ký tự và thuộc tính font do [pdfplumber](https://github.com/jsvine/pdfplumber) cung cấp; không gửi nội dung PDF hoặc template đến dịch vụ AI cho luồng kiểm tra định dạng.

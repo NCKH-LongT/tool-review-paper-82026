@@ -18,6 +18,8 @@ from app.security import Security
 def env(tmp_path, monkeypatch):
     monkeypatch.setattr(main.database, 'path', tmp_path / 'test.db')
     monkeypatch.setattr(main, 'UPLOAD_DIR', tmp_path)
+    monkeypatch.setattr(main, 'OUTPUT_DIR', tmp_path / 'outputs')
+    monkeypatch.setattr('app.reviewer.OUTPUT_DIR', tmp_path / 'outputs')
     monkeypatch.setenv('APP_ENV', 'development')
     monkeypatch.setenv('APP_BASE_URL', 'http://testserver')
     monkeypatch.setenv('APP_ENCRYPTION_KEY', Fernet.generate_key().decode())
@@ -229,7 +231,7 @@ def test_review_success_charged_once_and_restart_refund(env, tmp_path, monkeypat
         def __init__(self, **kwargs): pass
         def review(self, *args): return {'profile': {'title': 'Done'}}
     monkeypatch.setattr(main, 'GeminiReviewProvider', Provider)
-    monkeypatch.setattr(main, 'write_artifacts', lambda *args: ({'overall_recommendation': 'Accept', 'journal_publication': 'No'}, '# Done', tmp_path))
+    monkeypatch.setattr(main, 'write_artifacts', lambda *args: ({'overall_recommendation': 'Accept', 'journal_publication': 'No'}, '# Done', tmp_path / 'outputs' / 'mock'))
     result = client.post(f'/api/papers/{pid}/review')
     assert result.status_code == 202
     assert db.get_review(result.json()['review_id'])['status'] == 'completed'

@@ -15,7 +15,11 @@ async function api(url, options = {}) {
     let message = `HTTP ${response.status}`;
     try { message = (await response.json()).detail || message; } catch (_) {}
     if (Array.isArray(message)) message = message.map(item => item.msg).join('; ');
-    const error = new Error(message); error.status = response.status;
+    const error = new Error(typeof message === 'object' ? message.message || 'Yêu cầu không hợp lệ' : message);
+    error.status = response.status; error.detail = message;
+    error.retryAfter = Number(response.headers.get('Retry-After') || 0);
+    if (error.retryAfter) error.message += ` Thử lại sau ${error.retryAfter} giây.`;
+    if (error.detail?.code === 'storage_quota_exceeded') showStorageQuota(error);
     if (response.status === 401 && state.user) location.reload();
     throw error;
   }
@@ -61,12 +65,12 @@ function toast(message, type = "success") {
 }
 
 async function showView(name) {
-  if (!['dashboard', 'papers', 'formats', 'profile', 'wallet', 'admin'].includes(name)) name = 'dashboard';
+  if (!['dashboard', 'papers', 'formats', 'profile', 'wallet', 'admin', 'storage'].includes(name)) name = 'dashboard';
   state.currentView = name;
   if (state.user) sessionStorage.setItem(`paperscope:view:${state.user.id}`, name);
   $$(".view").forEach(view => view.classList.toggle("active", view.id === `${name}-view`));
   $$(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === name));
-  $("#page-title").textContent = ({dashboard:'Tổng quan nghiên cứu', papers:'Thư viện bài báo', formats:'Chuẩn định dạng', profile:'Hồ sơ & API key', wallet:'Ví credit', admin:'Quản trị hệ thống'})[name];
+  $("#page-title").textContent = ({dashboard:'Tổng quan nghiên cứu', papers:'Thư viện bài báo', formats:'Chuẩn định dạng', profile:'Hồ sơ & API key', wallet:'Ví credit', admin:'Quản trị hệ thống', storage:'Dung lượng & lưu trữ'})[name];
   $(".sidebar").classList.remove("open");
   $('#mobile-menu').setAttribute('aria-expanded', 'false');
   $('#nav-backdrop').classList.remove('open');
@@ -365,7 +369,10 @@ async function showReview(reviewId) {
   } catch (error) { toast(error.message, "error"); }
 }
 
-function openUpload() { $("#upload-modal").classList.add("open"); $("#upload-modal").setAttribute("aria-hidden", "false"); }
+function openUpload() {
+  $('#upload-limit-label').textContent = `Tối đa ${publicConfig.upload_max_mb || 50} MB / PDF · Tổng dung lượng theo hạn mức tài khoản`;
+  $("#upload-modal").classList.add("open"); $("#upload-modal").setAttribute("aria-hidden", "false");
+}
 function closeUpload() { $("#upload-modal").classList.remove("open"); $("#upload-modal").setAttribute("aria-hidden", "true"); }
 
 async function handleUpload(event) {
