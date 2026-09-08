@@ -66,13 +66,16 @@ function toast(message, type = "success") {
 }
 
 async function showView(name) {
-  if (!['dashboard', 'papers', 'formats', 'profile', 'wallet', 'admin', 'storage'].includes(name)) name = 'dashboard';
+  if (name === 'admin') name = 'admin-dashboard';
+  if (!['dashboard', 'papers', 'formats', 'profile', 'wallet', 'storage', ...Object.keys(adminTitles)].includes(name)) name = 'dashboard';
+  if (name.startsWith('admin-') && state.user?.role !== 'admin') name = 'dashboard';
   if (state.storageLocked && ['dashboard', 'papers'].includes(name)) name = 'storage';
   state.currentView = name;
   if (state.user) sessionStorage.setItem(`paperscope:view:${state.user.id}`, name);
-  $$(".view").forEach(view => view.classList.toggle("active", view.id === `${name}-view`));
+  const viewId = name === 'admin-formats' ? 'formats-view' : name.startsWith('admin-') ? 'admin-view' : `${name}-view`;
+  $$(".view").forEach(view => view.classList.toggle("active", view.id === viewId));
   $$(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === name));
-  $("#page-title").textContent = ({dashboard:'Tổng quan nghiên cứu', papers:'Thư viện bài báo', formats:'Chuẩn định dạng', profile:'Hồ sơ & API key', wallet:'Ví credit', admin:'Quản trị hệ thống', storage:'Dung lượng & lưu trữ'})[name];
+  $("#page-title").textContent = ({dashboard:'Tổng quan nghiên cứu', papers:'Thư viện bài báo', formats:'Chuẩn định dạng', profile:'Hồ sơ & API key', wallet:'Ví credit', storage:'Dung lượng & lưu trữ', ...adminTitles})[name];
   $(".sidebar").classList.remove("open");
   $('#mobile-menu').setAttribute('aria-expanded', 'false');
   $('#nav-backdrop').classList.remove('open');

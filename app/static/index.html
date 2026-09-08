@@ -7,6 +7,7 @@
   <title>Liêm Research Paper</title>
   <link rel="stylesheet" href="/static/styles.css?v=20260908-1">
   <link rel="stylesheet" href="/static/studio.css?v=20260908-2">
+  <link rel="stylesheet" href="/static/admin.css?v=20260908-1">
 </head>
 <body>
   <section id="auth-loading" class="login-screen" role="status" aria-live="polite">
@@ -43,7 +44,23 @@
         <button class="nav-item" data-view="profile"><span class="nav-icon">◎</span><span>Hồ sơ & API key</span></button>
         <button class="nav-item" data-view="wallet"><span class="nav-icon">◈</span><span>Ví credit</span><span class="nav-count" id="account-credit">0 credit</span></button>
         <button class="nav-item" data-view="storage"><span class="nav-icon">◫</span><span>Dung lượng</span></button>
-        <button class="nav-item hidden" id="admin-nav" data-view="admin"><span class="nav-icon">⚙</span><span>Quản trị</span></button>
+      </nav>
+      <nav class="main-nav admin-nav hidden" id="admin-nav" aria-label="Quản trị hệ thống">
+        <p class="admin-nav-title">VẬN HÀNH</p>
+        <button class="nav-item" data-view="admin-dashboard"><span class="nav-icon">◴</span><span>Doanh thu & credit</span></button>
+        <button class="nav-item" data-view="admin-users"><span class="nav-icon">♙</span><span>Người dùng</span></button>
+        <button class="nav-item" data-view="admin-payments"><span class="nav-icon">◈</span><span>Giao dịch nạp tiền</span></button>
+        <button class="nav-item" data-view="admin-credits"><span class="nav-icon">▤</span><span>Sổ credit</span></button>
+        <button class="nav-item" data-view="admin-activity"><span class="nav-icon">≡</span><span>Nhật ký hoạt động</span></button>
+        <p class="admin-nav-title">CẤU HÌNH</p>
+        <button class="nav-item" data-view="admin-billing"><span class="nav-icon">⚙</span><span>Thanh toán PayOS</span></button>
+        <button class="nav-item" data-view="admin-ai"><span class="nav-icon">✧</span><span>AI & model</span></button>
+        <button class="nav-item" data-view="admin-auth"><span class="nav-icon">◎</span><span>Đăng nhập & CAPTCHA</span></button>
+        <button class="nav-item" data-view="admin-review-types"><span class="nav-icon">▧</span><span>Loại review</span></button>
+        <button class="nav-item" data-view="admin-formats"><span class="nav-icon">▥</span><span>Template định dạng</span></button>
+        <button class="nav-item" data-view="admin-storage"><span class="nav-icon">◫</span><span>Dung lượng & Drive</span></button>
+        <button class="nav-item" data-view="admin-limits"><span class="nav-icon">◷</span><span>Giới hạn & chống spam</span></button>
+        <button class="nav-item" data-view="admin-email"><span class="nav-icon">✉</span><span>Email thông báo</span></button>
       </nav>
       <div class="sidebar-account"><strong id="account-name"></strong><button id="logout" type="button">Đăng xuất</button></div>
 
@@ -180,10 +197,11 @@
     <h2 id="storage-quota-title">Không đủ dung lượng upload</h2><p id="storage-quota-message"></p>
     <div class="storage-admin-actions"><button id="quota-cleanup" class="button button-primary">Chọn bài cũ để xóa</button><button id="quota-buy" class="button button-ghost">Mua thêm dung lượng</button><button id="quota-cancel" class="button button-ghost">Để sau</button></div>
   </dialog>
-  <script src="/static/app.js?v=20260908-3" defer></script>
-  <script src="/static/review-types.js?v=20260908-1" defer></script>
-  <script src="/static/formats.js?v=20260908-1" defer></script>
-  <script src="/static/storage.js?v=20260908-3" defer></script>
-  <script src="/static/accounts.js?v=20260908-3" defer></script>
+  <script src="/static/app.js?v=20260908-4" defer></script>
+  <script src="/static/review-types.js?v=20260908-2" defer></script>
+  <script src="/static/formats.js?v=20260908-2" defer></script>
+  <script src="/static/storage.js?v=20260908-4" defer></script>
+  <script src="/static/admin.js?v=20260908-1" defer></script>
+  <script src="/static/accounts.js?v=20260908-4" defer></script>
 </body>
 </html>

@@ -64,6 +64,8 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │   ├── format_routes.py         # API profile định dạng và format check
 │   ├── storage_routes.py        # Quota, mua gói, xóa cứng, cấu hình và chuyển Drive
 │   ├── storage_db.py            # Quota/reservation, dashboard dung lượng, budget AI
+│   ├── admin_db.py              # Báo cáo doanh thu/credit, user, tài nguyên và trigger nhật ký
+│   ├── admin_routes.py          # API quản trị có phân trang, lọc ngày và phân quyền
 │   ├── storage_subscription.py  # Một gói chung/user, báo giá, gia hạn, khóa nội dung
 │   ├── storage_mail.py          # SMTP hệ thống, email phí gia hạn và cảnh báo xóa
 │   ├── storage_maintenance.py   # Outbox retry và tự dọn bài cũ vượt mức sau 7 ngày
@@ -86,6 +88,8 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │       ├── review-types.js      # Giao diện quản lý loại review
 │       ├── formats.js           # Giao diện quản lý/kiểm tra định dạng
 │       ├── storage.js           # Dung lượng, dọn bài, mua gói và cấu hình admin
+│       ├── admin.js             # Dashboard, hồ sơ user, giao dịch và từng menu cấu hình
+│       ├── admin.css            # Sidebar quản trị, bảng/biểu đồ và responsive
 │       ├── LRP.png              # Logo Liêm Research Paper
 │       ├── styles.css           # Style nền ban đầu
 │       └── studio.css           # Theme hiện đại và responsive
@@ -98,6 +102,7 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │   ├── deployment.md            # ENV, Docker, Jenkins và vận hành
 │   ├── format-checking.md       # Cấu hình và dùng format checker
 │   ├── storage-and-limits.md    # Chính sách quota, Drive và rate limit
+│   ├── admin-guide.md           # Hướng dẫn từng menu, định nghĩa chỉ số và quản lý user
 │   └── project-architecture.md  # Tài liệu hiện tại
 ├── scripts/
 │   ├── healthcheck.py           # Healthcheck trong container
@@ -252,6 +257,13 @@ classDiagram
     Database --|> ReviewTypesMixin
     Database --|> FormatMixin
     Database --|> StorageMixin
+    Database --|> AdminMixin
+    class AdminMixin {
+        admin_dashboard()
+        admin_users()
+        admin_user_detail()
+        admin_records()
+    }
     StorageMixin --|> SubscriptionMixin
     class SubscriptionMixin {
         subscription()
@@ -284,6 +296,7 @@ Mỗi thao tác mở một SQLite connection riêng. Các thay đổi cần tín
 | File lưu trữ | `stored_files`, `upload_reservations` | Vị trí/checksum file và dung lượng giữ chỗ |
 | Gói dung lượng | `storage_subscriptions`, `storage_quotes`, `storage_purchases` | Một gói chung/user, báo giá có revision và lịch sử thanh toán bất biến |
 | Thông báo/dọn dữ liệu | `storage_email_outbox`, `storage_cleanup_log` | Email theo kỳ và trạng thái retry, nhật ký bài đã xóa do hết hạn |
+| Nhật ký user | `user_activity` | Sự kiện nghiệp vụ, tài khoản đích, admin thực hiện nếu có; không cascade khi xóa bài |
 | Ngân sách tác vụ | `usage_budgets` | Bộ đếm user/phút/ngày độc lập với vòng đời bài báo |
 
 ### 6.2 Quan hệ chính
@@ -516,6 +529,12 @@ Xóa là thao tác nhiều bước: khóa bài → cờ `deletion_pending` → x
 
 ## 10. Kiến trúc bảo mật
 
+Quản trị dùng `admin_routes.py` + `AdminMixin` để đọc báo cáo trong SQLite transaction nhất quán. Tiền thu tính từ đơn `paid` theo `paid_at`; dòng credit lấy từ ledger theo `created_at`, tách nạp/trừ/hoàn. Số dư và tài nguyên hiện tại không phụ thuộc khoảng ngày. Danh sách user, giao dịch và log phân trang ở server, trả các trường cho phép thay vì toàn bộ user/secret. Metadata tài nguyên dành cho vận hành; API nội dung PDF/review vẫn kiểm tra chủ sở hữu.
+
+`user_activity` ghi sự kiện upload/xóa, trạng thái review/format, đơn nạp, ledger và đăng nhập qua trigger trong cùng transaction nghiệp vụ. Thay đổi quyền lưu actor/trước/sau, thu hồi phiên khi deactive và kiểm tra lại quyền actor trong transaction. Log không chứa bản thảo/token/key và tồn tại sau khi xóa bài; chỉ bắt đầu từ lúc nâng cấp, không tạo lịch sử cũ giả.
+
+Frontend `admin.js`/`admin.css` cung cấp các trang vận hành và cấu hình độc lập trên sidebar, hồ sơ user, bộ lọc và biểu đồ tiền thu. Các PATCH cấu hình chỉ lưu nhóm đang sửa (billing/AI/auth hoặc storage/limits), tránh form ở một nhóm ghi đè nhóm khác. Mỗi trang có hướng dẫn tại chỗ; tài liệu đầy đủ ở [hướng dẫn quản trị](admin-guide.md).
+
 ### 10.1 Xác thực và phiên
 
 - Google ID token được kiểm tra chữ ký, audience, issuer, thời hạn, `email_verified`, subject và nonce.
@@ -657,6 +676,7 @@ Lệnh kiểm thử chuẩn:
 .venv/bin/python -m pytest -q
 node --check app/static/app.js
 node --check app/static/accounts.js
+node --check app/static/admin.js
 node --check app/static/review-types.js
 node --check app/static/formats.js
 python3 scripts/check_compose.py

@@ -224,7 +224,7 @@ def test_format_browser_workflow(env, tmp_path, monkeypatch):
         page.route('**/*', proxy)
         page.goto('http://localhost:8000/')
         expect(page.locator('#metric-total')).to_have_text('1')
-        page.locator('[data-view="formats"]').click()
+        page.locator('[data-view="admin-formats"]').click()
         expect(page.locator('.format-profile-card')).to_have_count(3)
         if os.getenv('PAPERSCOPE_SCREENSHOT_DIR'):
             page.screenshot(path=str(Path(os.environ['PAPERSCOPE_SCREENSHOT_DIR']) / 'formats-desktop.png'), full_page=True)
@@ -264,10 +264,10 @@ def test_format_browser_workflow(env, tmp_path, monkeypatch):
         for width in [390, 320]:
             page.set_viewport_size(dict(width=width, height=844))
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
-        for view in ('dashboard', 'papers', 'profile', 'wallet', 'admin'):
+        for view in ('dashboard', 'papers', 'profile', 'wallet', 'admin-dashboard'):
             page.locator('#mobile-menu').click()
             page.locator(f'[data-view="{view}"]').click()
-            expect(page.locator(f'#{view}-view')).to_be_visible()
+            expect(page.locator('#admin-view' if view.startswith('admin-') else f'#{view}-view')).to_be_visible()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), view
         login(client, db, 'reader')
         page.reload()

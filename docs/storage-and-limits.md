@@ -4,7 +4,7 @@
 
 | Cấu hình | Mặc định | Nơi thay đổi |
 | --- | --- | --- |
-| Dung lượng miễn phí mỗi tài khoản | 50 MB | Quản trị → Cấu hình lưu trữ và chống spam |
+| Dung lượng miễn phí mỗi tài khoản | 50 MB | Dung lượng & Drive |
 | Kích thước tối đa mỗi PDF | 50 MB | Cùng màn hình, tối đa cho phép cấu hình 200 MB |
 | Gói bổ sung | 100 MB, hiệu lực 30 ngày | Giá và bật/tắt bán gói do admin cấu hình |
 | Giá một gói | 10 credit | Giá mặc định của ứng dụng, admin nên đặt theo chính sách dịch vụ |
@@ -59,7 +59,7 @@ Vượt quota luôn chặn upload/review/check mới cho đến khi giải phón
 
 ### Cấu hình SMTP
 
-Đặt trong `.env` hoặc **Quản trị → Email & xử lý dữ liệu hết hạn**:
+Đặt trong `.env` hoặc **Email thông báo**:
 
 ```dotenv
 STORAGE_MAINTENANCE_ENABLED=true
@@ -144,7 +144,7 @@ docker compose -f docker-compose.yml -f docker-compose.drive.yml up -d --build -
 
 File trên host phải đọc được bởi UID/GID `10001:10001` trong container. Dùng owner/group và quyền hạn chế phù hợp; không bake credentials vào image. Các lệnh Compose sau đó dùng cùng hai `-f` để giữ mount.
 
-Trong **Quản trị → Cấu hình lưu trữ và chống spam**, nhập ID thư mục lấy từ URL Drive, bấm **Kiểm tra kết nối Drive**, chọn **Google Drive hệ thống** và lưu. Với My Drive, chọn thư mục do tài khoản hệ thống sở hữu; `canDeleteChildren` chỉ được Google trả cho Shared Drive, nên ứng dụng kiểm tra quyền sở hữu khi dùng My Drive. Xem [Google: khả năng và quyền sở hữu file](https://developers.google.com/workspace/drive/api/reference/rest/v3/files).
+Trong **Dung lượng & Drive**, nhập ID thư mục lấy từ URL Drive, bấm **Kiểm tra kết nối Drive**, chọn **Google Drive hệ thống** và lưu. Với My Drive, chọn thư mục do tài khoản hệ thống sở hữu; `canDeleteChildren` chỉ được Google trả cho Shared Drive, nên ứng dụng kiểm tra quyền sở hữu khi dùng My Drive. Xem [Google: khả năng và quyền sở hữu file](https://developers.google.com/workspace/drive/api/reference/rest/v3/files).
 
 Kiểm tra kết nối đọc metadata/quyền thư mục; việc upload, download, xóa thực tế cần kiểm tra bằng một bài thử của chính admin. Google Drive của bạn phải còn dung lượng vật lý; mua quota ứng dụng không mua thêm dung lượng từ Google.
 

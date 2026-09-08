@@ -4,6 +4,7 @@ async function loadReviewTypes() {
 
 async function renderReviewTypes(selectedId = null) {
   const types = await api('/api/admin/review-types');
+  if (state.currentView !== 'admin-review-types' || !$('#review-types-admin')) return;
   const selected = types.find(item => item.id === selectedId);
   $('#review-types-admin').innerHTML = `
     <div class="panel-heading"><div><p class="eyebrow">TIÊU CHÍ & MẪU ĐÁNH GIÁ</p><h2>Loại review</h2></div><button id="new-review-type" class="button button-secondary">＋ Thêm loại review</button></div>

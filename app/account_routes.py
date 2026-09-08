@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from payos import ForbiddenError, UnauthorizedError, TooManyRequestsError
 from payos.types import CreatePaymentLinkRequest
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError
 
 from app.security import PUBLIC_SETTINGS, SECRET_SETTINGS, Security, app_origin, user_profile
 
@@ -63,6 +63,27 @@ class ReviewTypeUpdate(StrictModel):
     description: str = Field(default='', max_length=500)
     instructions: str = Field(min_length=1, max_length=131072)
     active: StrictBool = True
+
+
+class BillingSettings(StrictModel):
+    credit_price_vnd: StrictInt = Field(ge=1, le=1_000_000)
+    minimum_topup_vnd: StrictInt = Field(ge=10000, le=50_000_000)
+    payos_client_id: str = Field(max_length=250)
+    payos_api_key: str | None = Field(default=None, max_length=500)
+    payos_checksum_key: str | None = Field(default=None, max_length=500)
+
+
+class AISettings(StrictModel):
+    gemini_model: str = Field(min_length=1, max_length=120, pattern=r'^[a-zA-Z0-9._/-]+$')
+    gemini_api_key: str | None = Field(default=None, max_length=500)
+    system_reviews_enabled: StrictBool
+
+
+class AuthSettings(StrictModel):
+    google_client_id: str = Field(max_length=250)
+    turnstile_site_key: str = Field(max_length=250)
+    turnstile_secret_key: str | None = Field(default=None, max_length=500)
+    captcha_enabled: StrictBool
 
 
 def validate_review_type(body):
@@ -148,7 +169,10 @@ def account_router(database, security: Security):
         old = request.cookies.get('paperscope_session', '')
         if old:
             database.logout(old)
-        token, csrf = database.new_session(user['id'])
+        try:
+            token, csrf = database.new_session(user['id'])
+        except ValueError as exc:
+            raise HTTPException(403, str(exc)) from exc
         response.set_cookie('paperscope_session', token, max_age=7 * 86400, httponly=True,
                             secure=app_origin().startswith('https://'), samesite='lax', path='/')
         response.delete_cookie('paperscope_login', path='/api/auth')
@@ -275,11 +299,26 @@ def account_router(database, security: Security):
 
     @router.put('/admin/settings')
     def update_settings(body: SettingsUpdate, user=Depends(security.admin)):
-        values = body.model_dump(exclude_none=True)
-        if body.minimum_topup_vnd % body.credit_price_vnd:
-            raise HTTPException(422, 'Mức nạp tối thiểu phải là bội số của giá credit')
+        return save_service_settings(body.model_dump(exclude_none=True), user)
+
+    @router.get('/admin/settings')
+    def service_settings(user=Depends(security.admin)):
+        return security.settings()
+
+    @router.patch('/admin/settings/{section}')
+    def update_section(section: Literal['billing', 'ai', 'auth'], body: dict, user=Depends(security.admin)):
+        model = {'billing': BillingSettings, 'ai': AISettings, 'auth': AuthSettings}[section]
+        try:
+            values = model.model_validate(body).model_dump(exclude_none=True)
+        except ValidationError:
+            raise HTTPException(422, 'Cấu hình không hợp lệ. Kiểm tra các trường và giới hạn trong hướng dẫn.') from None
+        return save_service_settings(values, user)
+
+    def save_service_settings(values, user):
         current = security.settings(reveal=True)
         merged = {**current, **values}
+        if merged['minimum_topup_vnd'] % merged['credit_price_vnd']:
+            raise HTTPException(422, 'Mức nạp tối thiểu phải là bội số của giá credit')
         if not merged['google_client_id']:
             raise HTTPException(422, 'Google Client ID không được để trống')
         if merged['captcha_enabled'] and not (merged['turnstile_site_key'] and merged['turnstile_secret_key']):

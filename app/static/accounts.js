@@ -183,7 +183,7 @@ function wireSync(root) {
     const path = button.dataset.admin === 'true' ? 'admin' : 'wallet';
     const result = await api(`/api/${path}/orders/${button.dataset.syncOrder}/sync`, {method: 'POST'});
     toast(orderLabels[result.status] || result.status);
-    path === 'admin' ? await renderAdmin() : await loadWallet();
+    path === 'admin' ? await renderAdmin(state.currentView) : await loadWallet();
   }));
 }
 
@@ -236,75 +236,14 @@ async function loadWallet() {
   $('#wallet-ledger').innerHTML = wallet.ledger.length ? `<div class="ledger-list">${wallet.ledger.map(row => `<div><span>${escapeHtml(labels[row.kind] || row.kind)}<small>${escapeHtml(row.reference)} · ${formatDate(row.created_at + 'Z')}</small></span><strong class="${row.delta > 0 ? 'credit-positive' : ''}">${row.delta > 0 ? '+' : ''}${row.delta}</strong></div>`).join('')}</div>` : '<p class="account-muted">Chưa có biến động credit.</p>';
 }
 
-async function renderAdmin() {
-  $('#admin-view').innerHTML = '<p class="account-muted" role="status">Đang tải cấu hình quản trị…</p>';
-  const data = await api('/api/admin'), s = data.settings;
-  const input = (name, label, type = 'text') => `<label>${label}<input name="${name}" type="${type}" value="${escapeHtml(s[name])}" required></label>`;
-  const secret = (name, label) => `<label>${label}<input name="${name}" type="password" autocomplete="new-password" placeholder="${s[name + '_configured'] ? 'Đã cấu hình — để trống để giữ nguyên' : 'Chưa cấu hình'}"><span class="check-label"><input type="checkbox" name="clear_${name}"> Xóa key đã lưu</span></label>`;
-  $('#admin-view').innerHTML = `
-    <section class="panel"><p class="eyebrow">QUẢN TRỊ HỆ THỐNG</p><h2>Cấu hình dịch vụ</h2>
-      <form id="settings-form" class="account-form">
-        <div class="settings-grid">${input('credit_price_vnd', 'Giá 1 credit (VNĐ)', 'number')}${input('minimum_topup_vnd', 'Nạp tối thiểu (VNĐ)', 'number')}
-          ${input('gemini_model', 'Gemini model')}${secret('gemini_api_key', 'Gemini key hệ thống')}
-          ${input('google_client_id', 'Google Client ID')}${input('turnstile_site_key', 'Turnstile site key')}
-          ${secret('turnstile_secret_key', 'Turnstile secret key')}${input('payos_client_id', 'PayOS Client ID')}
-          ${secret('payos_api_key', 'PayOS API key')}${secret('payos_checksum_key', 'PayOS checksum key')}
-        </div>
-        <label class="check-label"><input name="captcha_enabled" type="checkbox" ${s.captcha_enabled ? 'checked' : ''}> Bật CAPTCHA</label>
-        <label class="check-label"><input name="system_reviews_enabled" type="checkbox" ${s.system_reviews_enabled ? 'checked' : ''}> Cho phép review bằng key hệ thống (${publicConfig.system_review_cost} credit / lần)</label>
-        <p class="account-muted">Review bằng key cá nhân: ${publicConfig.personal_review_cost} credit / lần.</p>
-        <p class="account-muted">Giá mới áp dụng cho đơn nạp mới. Đơn đã tạo giữ nguyên số credit. Key để trống sẽ được giữ nguyên.</p>
-        <button class="button button-primary">Lưu cấu hình</button>
-      </form>
-    </section>
-    ${data.unassigned_papers ? `<section class="panel account-section"><h2>Dữ liệu trước khi có tài khoản</h2><p>Có ${data.unassigned_papers} bài báo chưa có chủ sở hữu.</p><button class="button button-secondary" id="claim-legacy">Nhận vào thư viện của tôi</button></section>` : ''}
-    <section class="panel account-section"><h2>Quản lý tài khoản</h2><p class="account-muted">${data.users.length} tài khoản gần nhất</p><div class="comparison-scroll"><table class="comparison-table"><thead><tr><th>Tài khoản</th><th>Credit</th><th>Quyền</th><th>Khóa</th><th></th></tr></thead><tbody>
-      ${data.users.map(user => `<tr data-user="${user.id}"><td><strong>${escapeHtml(user.name)}</strong><br>${escapeHtml(user.email)}</td><td>${user.credits}</td><td><select aria-label="Quyền của ${escapeHtml(user.email)}"><option value="user" ${user.role === 'user' ? 'selected' : ''}>User</option><option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option></select></td><td><input type="checkbox" aria-label="Khóa ${escapeHtml(user.email)}" ${user.disabled ? 'checked' : ''}></td><td><button class="text-button" data-save-user="${user.id}">Lưu</button></td></tr>`).join('')}
-      </tbody></table></div></section>
-    <section class="panel account-section"><h2>Đơn nạp gần đây</h2>${ordersTable(data.orders, true)}</section>
-    <section class="panel account-section"><h2>Nhật ký quản trị</h2><div class="ledger-list">${data.audit.map(row => `<div><span>Admin #${row.actor_id} · ${escapeHtml(row.action)}<small>${escapeHtml(row.detail)}</small></span><small>${formatDate(row.created_at + 'Z')}</small></div>`).join('') || '<p>Chưa có thay đổi.</p>'}</div></section>`;
-  const form = $('#settings-form');
-  ['turnstile_site_key', 'payos_client_id'].forEach(name => form.elements[name].required = false);
-  form.elements.credit_price_vnd.min = 1; form.elements.minimum_topup_vnd.min = 10000;
-  form.onsubmit = async event => {
-    event.preventDefault();
-    await withBusy($('button', form), async () => {
-      const values = Object.fromEntries(new FormData(form));
-      ['credit_price_vnd', 'minimum_topup_vnd'].forEach(key => values[key] = Number(values[key]));
-      ['captcha_enabled', 'system_reviews_enabled'].forEach(key => values[key] = form.elements[key].checked);
-      ['gemini_api_key', 'payos_api_key', 'payos_checksum_key', 'turnstile_secret_key'].forEach(key => {
-        if (form.elements['clear_' + key].checked) values[key] = '';
-        else if (!values[key]) delete values[key];
-        delete values['clear_' + key];
-      });
-      await api('/api/admin/settings', jsonRequest('PUT', values));
-      publicConfig = await api('/api/config'); toast('Đã lưu cấu hình.'); await renderAdmin();
-    });
-  };
-  $$('[data-save-user]').forEach(button => button.onclick = () => withBusy(button, async () => {
-    const row = button.closest('tr');
-    await api(`/api/admin/users/${button.dataset.saveUser}`, jsonRequest('PATCH', {role: $('select', row).value, disabled: $('input', row).checked}));
-    toast('Đã cập nhật tài khoản.'); await renderAdmin();
-  }));
-  if ($('#claim-legacy')) $('#claim-legacy').onclick = () => withBusy($('#claim-legacy'), async () => {
-    const result = await api('/api/admin/claim-legacy', {method: 'POST'});
-    toast(`Đã nhận ${result.count} bài báo.`); await renderAdmin(); await Promise.all([loadDashboard(), loadPapers()]);
-  });
-  wireSync($('#admin-view'));
-  const typePanel = document.createElement('section');
-  typePanel.id = 'review-types-admin'; typePanel.className = 'panel account-section';
-  $('#admin-view').prepend(typePanel);
-  await renderReviewTypes();
-  await renderStorageAdmin();
-}
 
 window.loadAccountView = async name => {
   clearInterval(walletTimer);
   try {
     if (name === 'profile') await renderProfile();
     if (name === 'wallet') await renderWallet();
-    if (name === 'admin') await renderAdmin();
-    if (name === 'formats') await renderFormatProfiles();
+    if (name.startsWith('admin-') && name !== 'admin-formats') await renderAdmin(name);
+    if (name === 'formats' || name === 'admin-formats') await renderFormatProfiles();
     if (name === 'storage') await renderStorage();
   } catch (error) { toast(error.message, 'error'); }
 };

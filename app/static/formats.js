@@ -3,14 +3,17 @@ const formatLabels = {pass: 'Đạt phép kiểm tra', fail: 'Sai quy tắc', wa
 const formatOutcomes = {needs_changes: 'Cần chỉnh sửa', needs_manual_review: 'Cần kiểm tra thêm', checks_passed: 'Các phép kiểm tra đều đạt'};
 
 async function renderFormatProfiles(selectedId = null, clone = false) {
-  const admin = state.user?.role === 'admin';
+  const requestedView = state.currentView;
+  const admin = state.user?.role === 'admin' && state.currentView === 'admin-formats';
   $('#formats-view').innerHTML = '<p class="account-muted" role="status">Đang tải chuẩn định dạng…</p>';
   const profiles = await api(admin ? '/api/admin/format-profiles' : '/api/format-profiles');
+  if (state.currentView !== requestedView) return;
   formatState.profiles = profiles.filter(p => p.active);
   const selected = profiles.find(p => p.id === selectedId);
   const rules = selected?.rules || {page_sizes: [], tolerance_mm: 2, font_tolerance_pt: .5, manual_checks: ['Đối chiếu với hướng dẫn của nơi nộp bài.']};
   const root = $('#formats-view');
   root.innerHTML = `
+    ${admin ? helpAdmin('admin-formats') : ''}
     <section class="format-intro"><div><p class="eyebrow">FORMAT STUDIO</p><h2>Đúng nội dung.<br><span>Chuẩn trình bày.</span></h2><p>Chọn cấu hình phù hợp với nơi nộp bài. Kiểm tra khổ giấy, cỡ chữ và bố cục PDF, với bằng chứng trên từng trang.</p></div><div class="format-intro-note"><strong>01 · Chọn chuẩn</strong><strong>02 · Mở bài trong thư viện</strong><strong>03 · Kiểm tra & chỉnh sửa</strong><small>Chạy tại máy chủ · Không trừ credit</small></div></section>
     <div class="section-heading"><div><p class="eyebrow">BỘ QUY TẮC</p><h2>Chuẩn định dạng</h2></div>${admin ? '<button id="new-format" class="button button-primary">＋ Tạo chuẩn</button>' : '<button class="button button-primary" data-format-library>Mở thư viện →</button>'}</div>
     <p class="account-muted">Các mẫu có sẵn là cấu hình khởi đầu theo biến thể. Kết quả chỉ bao phủ những quy tắc đã bật; luôn đối chiếu template của hội nghị hoặc tạp chí.</p>

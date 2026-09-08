@@ -151,8 +151,9 @@ function showStorageQuota(error) {
   $('#quota-cancel').onclick = () => dialog.close();
 }
 
-async function renderStorageAdmin() {
+async function renderStorageAdmin(section = 'storage') {
   const data = await api('/api/admin/storage/settings'), policy = data.settings;
+  if (state.currentView !== `admin-${section}`) return;
   const labels = {
     storage_base_mb: ['Dung lượng miễn phí mỗi user (MB)', 1, 102400], upload_max_mb: ['Upload tối đa mỗi PDF (MB)', 1, 200],
     storage_price_credits: ['Giá 100 MB / 30 ngày (credit)', 1, 1000000], requests_per_minute: ['API request / user / phút', 30, 10000],
@@ -161,8 +162,9 @@ async function renderStorageAdmin() {
     ai_global_concurrent: ['AI đồng thời toàn hệ thống', 1, 32], format_per_day: ['Kiểm tra format / user / ngày UTC', 1, 10000],
     format_global_concurrent: ['Kiểm tra format đồng thời toàn hệ thống', 1, 16],
   };
+  Object.keys(labels).forEach(key => { if ((section === 'storage') !== ['storage_base_mb', 'upload_max_mb', 'storage_price_credits'].includes(key)) delete labels[key]; });
   const panel = document.createElement('section'); panel.className = 'panel account-section'; panel.id = 'storage-admin';
-  panel.innerHTML = `<p class="eyebrow">DUNG LƯỢNG & GIỚI HẠN</p><h2>Cấu hình lưu trữ và chống spam</h2>
+  panel.innerHTML = `<p class="eyebrow">${section === 'storage' ? 'DUNG LƯỢNG' : 'GIỚI HẠN TÁC VỤ'}</p><h2>${section === 'storage' ? 'Dung lượng & Google Drive' : 'Chống spam & giới hạn AI'}</h2>
     <form class="account-form" id="storage-settings-form"><div class="settings-grid">${Object.entries(labels).map(([name, [label, min, max]]) => `<label>${label}<input type="number" name="${name}" value="${policy[name]}" min="${min}" max="${max}" step="1" required></label>`).join('')}</div>
       <label class="check-label"><input name="storage_sales_enabled" type="checkbox" ${policy.storage_sales_enabled ? 'checked' : ''}> Cho phép mua thêm dung lượng</label>
       <div class="settings-grid"><label>Nơi lưu file mới<select name="storage_backend"><option value="local" ${policy.storage_backend === 'local' ? 'selected' : ''}>Local server</option><option value="drive" ${policy.storage_backend === 'drive' ? 'selected' : ''}>Google Drive hệ thống</option></select></label><label>ID thư mục Drive<input name="drive_folder_id" value="${escapeHtml(policy.drive_folder_id)}" maxlength="200" pattern="[A-Za-z0-9_-]*"></label></div>
@@ -171,23 +173,27 @@ async function renderStorageAdmin() {
       <p id="storage-drive-status" role="status"></p>
       <p class="account-muted">Giá mới áp dụng cho giao dịch mua thêm và gia hạn tiếp theo. Gói hết hạn sẽ khóa thư viện nếu vượt mức miễn phí; tự xóa bài cũ vượt mức sau 7 ngày và sau khi đã gửi email thông báo. Hạ hạn mức riêng lẻ không kích hoạt tự xóa nếu chưa có gói hết hạn. Đổi nơi lưu chỉ áp dụng cho file mới; file cũ vẫn truy xuất theo database. Hướng dẫn tại docs/storage-and-limits.md.</p>
     </form>`;
-  $('#admin-view').prepend(panel);
+  $('#admin-view').append(panel);
   const form = $('#storage-settings-form');
+  if (section === 'limits') {
+    ['storage_sales_enabled', 'storage_backend', 'drive_folder_id'].forEach(key => form.elements[key].closest('label').remove());
+    $('#storage-drive-test').remove();
+    $$('.account-muted', panel).forEach(node => node.remove());
+  }
   form.onsubmit = event => {
     event.preventDefault();
     withBusy($('button', form), async () => {
       const values = Object.fromEntries(new FormData(form));
       Object.keys(labels).forEach(key => values[key] = Number(values[key]));
-      values.storage_sales_enabled = form.elements.storage_sales_enabled.checked;
-      await api('/api/admin/storage/settings', jsonRequest('PUT', values));
+      if (section === 'storage') values.storage_sales_enabled = form.elements.storage_sales_enabled.checked;
+      await api(`/api/admin/storage/settings/${section}`, jsonRequest('PATCH', values));
       publicConfig = await api('/api/config'); toast('Đã lưu hạn mức, giá gói và nơi lưu file.');
     });
   };
-  $('#storage-drive-test').onclick = () => withBusy($('#storage-drive-test'), async () => {
+  if ($('#storage-drive-test')) $('#storage-drive-test').onclick = () => withBusy($('#storage-drive-test'), async () => {
     const result = await api('/api/admin/storage/drive/test', jsonRequest('POST', {folder_id: form.elements.drive_folder_id.value}));
     $('#storage-drive-status').textContent = `Kết nối thành công: ${result.folder_name}`;
   });
-  renderStorageEmailAdmin(data);
 }
 
 function renderStorageEmailAdmin(data) {
@@ -204,7 +210,7 @@ function renderStorageEmailAdmin(data) {
       <div class="storage-admin-actions"><button class="button button-primary">Lưu cấu hình email</button><button type="button" id="storage-test-email" class="button button-ghost">Gửi email thử tới tài khoản admin này</button></div>
       <p id="storage-email-status" role="status"></p><p class="account-muted">Email nhắc trước 3 ngày, khi hết hạn và trước lúc xóa. Nội dung ghi tổng phí gia hạn và credit còn thiếu. SMTP lỗi sẽ được thử lại; chưa gửi thông báo thì chưa tự xóa. File chỉ bị xóa sau hạn giữ dữ liệu và khi tài khoản vẫn vượt dung lượng miễn phí.</p>
     </form>`;
-  $('#storage-admin').after(panel);
+  $('#admin-view').append(panel);
   const form = $('#storage-email-form');
   form.elements.smtp_port.min = 1; form.elements.smtp_port.max = 65535;
   form.onsubmit = event => {

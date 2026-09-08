@@ -131,6 +131,9 @@ class AccountsMixin:
     def new_session(self, user_id):
         value, csrf = secrets.token_urlsafe(48), secrets.token_urlsafe(32)
         with self.connect() as c:
+            c.execute('BEGIN IMMEDIATE')
+            if not c.execute('SELECT 1 FROM users WHERE id=? AND disabled=0', (user_id,)).fetchone():
+                raise ValueError('Tài khoản đã bị vô hiệu hóa')
             c.execute('DELETE FROM sessions WHERE expires_at<?', (int(time.time()),))
             c.execute('INSERT INTO sessions VALUES(?,?,?,?)',
                       (token_hash(value), user_id, csrf, int(time.time()) + 7 * 86400))
@@ -292,16 +295,24 @@ class AccountsMixin:
     def admin_user(self, actor_id, user_id, role, disabled):
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
+            actor = c.execute("SELECT 1 FROM users WHERE id=? AND role='admin' AND disabled=0", (actor_id,)).fetchone()
+            if not actor:
+                raise ValueError('Tài khoản quản trị không còn quyền thực hiện thao tác')
             row = c.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone()
             if not row:
                 raise LookupError('Không tìm thấy tài khoản')
             if user_id == actor_id and (disabled or role != 'admin'):
                 raise ValueError('Không thể tự khóa hoặc tự hạ quyền tài khoản quản trị')
+            if row['role'] == role and bool(row['disabled']) == disabled:
+                return
             c.execute('UPDATE users SET role=?,disabled=? WHERE id=?', (role, int(disabled), user_id))
             if disabled:
                 c.execute('DELETE FROM sessions WHERE user_id=?', (user_id,))
             c.execute('INSERT INTO admin_audit(actor_id,action,detail) VALUES(?,?,?)',
                       (actor_id, 'user', json.dumps({'id': user_id, 'role': role, 'disabled': disabled})))
+            c.execute('INSERT INTO user_activity(user_id,actor_id,action,detail) VALUES(?,?,?,?)',
+                      (user_id, actor_id, 'access_changed', json.dumps({'role': role, 'disabled': disabled,
+                       'previous_role': row['role'], 'previous_disabled': bool(row['disabled'])})))
 
     def claim_legacy(self, actor_id):
         with self.connect() as c:

@@ -29,6 +29,7 @@ pipeline {
                     node --check app/static/review-types.js
                     node --check app/static/formats.js
                     node --check app/static/storage.js
+                    node --check app/static/admin.js
                     python3 scripts/check_compose.py
                 '''
             }

@@ -340,8 +340,8 @@ def test_admin_authorization_secret_settings_and_disable(env):
     assert 'changed-secret-key' not in client.get('/api/admin').text
     assert security.settings(reveal=True)['gemini_api_key'] == 'changed-secret-key'
     assert client.patch(f'/api/admin/users/{admin["id"]}', json={'role': 'user', 'disabled': False}).status_code == 422
-    assert client.patch(f'/api/admin/users/{alice["id"]}', json={'role': 'user', 'disabled': True}).status_code == 200
     token, _ = db.new_session(alice['id'])
+    assert client.patch(f'/api/admin/users/{alice["id"]}', json={'role': 'user', 'disabled': True}).status_code == 200
     client.cookies.set('paperscope_session', token)
     assert client.get('/api/auth/me').status_code == 401
 
@@ -535,8 +535,8 @@ def test_browser_account_workflows(env, monkeypatch, tmp_path):
         assert 'payment=' not in page.url
         toast_box = page.locator('#toast-region').bounding_box()
         assert toast_box['y'] < 50 and toast_box['x'] > 800
-        page.locator('[data-view="admin"]').click()
-        expect(page.locator('#settings-form')).to_be_visible()
+        page.locator('[data-view="admin-review-types"]').click()
+        expect(page.locator('#review-type-form')).to_be_visible()
         md = '# Journal rubric\nEvaluate the methods. Return a Markdown table and a list.'
         page.locator('#review-type-file').set_input_files({'name': 'Journal.md', 'mimeType': 'text/markdown', 'buffer': md.encode()})
         expect(page.locator('#review-type-form textarea')).to_have_value(md)
@@ -558,7 +558,7 @@ def test_browser_account_workflows(env, monkeypatch, tmp_path):
         assert page.locator('#report-slot .language-tabs').count() == 0
         assert page.evaluate('window.injected === undefined')
         page.locator('#close-drawer').click()
-        page.locator('[data-view="admin"]').click()
+        page.locator('[data-view="admin-billing"]').click()
         expect(page.locator('#settings-form')).to_be_visible()
         page.locator('input[name="credit_price_vnd"]').fill('200')
         page.locator('#settings-form > button').click()

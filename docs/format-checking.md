@@ -4,7 +4,7 @@ Liêm Research Paper có hai luồng trên cùng một bài PDF:
 
 | Luồng | Cấu hình | Cách chạy | Chi phí |
 | --- | --- | --- | --- |
-| Review nội dung khoa học | Quản trị → Loại review, hướng dẫn Markdown | Chọn loại review, strictness, Gemini key | Theo giá review hiện tại |
+| Review nội dung khoa học | Menu Loại review, hướng dẫn Markdown | Chọn loại review, strictness, Gemini key | Theo giá review hiện tại |
 | Kiểm tra định dạng | Chuẩn định dạng → cấu hình / template | Chọn chuẩn → Kiểm tra định dạng | Không trừ credit, không gọi Gemini |
 
 Kết quả định dạng được lưu riêng, không thay đổi điểm khoa học, recommendation hoặc trạng thái review nội dung. Hỗ trợ bản thảo PDF; Word/LaTeX dùng làm **template tham chiếu**, bản thảo vẫn cần xuất PDF rồi tải vào thư viện.
@@ -23,7 +23,7 @@ Lần khởi động sau cập nhật tạo ba cấu hình và không ghi đè c
 
 ## Quản trị viên: tạo, nhập và quản lý
 
-1. Đăng nhập admin, mở **Chuẩn định dạng** trong thanh điều hướng.
+1. Đăng nhập admin, mở **Template định dạng** trong nhóm cấu hình ở thanh điều hướng. **Chuẩn định dạng** là trang tra cứu mẫu dành cho người dùng.
 2. Chọn **Quản lý** ở một cấu hình có sẵn, **Nhân bản** để tạo biến thể riêng, hoặc **Tạo chuẩn**.
 3. Nhập tên có ý nghĩa, ví dụ `ABC 2027 — Full paper — IEEE A4`; thêm URL hướng dẫn và mô tả phạm vi áp dụng.
 4. Chỉnh quy tắc trong biểu mẫu. Để trống các trường không cần kiểm tra. Có thể khai báo nhiều khổ giấy được chấp nhận, mỗi dòng `rộng x cao` tính bằng mm.

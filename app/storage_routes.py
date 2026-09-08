@@ -135,6 +135,23 @@ def storage_router(database, security, storage, mail, maintenance):
         database.save_settings(body.model_dump(), actor['id'])
         return {'saved': True}
 
+    @router.patch('/admin/storage/settings/{section}')
+    def save_section(section: Literal['storage', 'limits'], body: dict, actor=Depends(security.admin)):
+        storage_keys = {'storage_base_mb', 'upload_max_mb', 'storage_price_credits', 'storage_sales_enabled', 'storage_backend', 'drive_folder_id'}
+        keys = storage_keys if section == 'storage' else set(StorageSettings.model_fields) - storage_keys
+        if set(body) != keys:
+            raise HTTPException(422, 'Cần đúng các trường cấu hình của mục đang sửa')
+        try:
+            validated = StorageSettings.model_validate({**database.storage_policy(), **body})
+        except ValueError:
+            raise HTTPException(422, 'Cấu hình không hợp lệ. Kiểm tra giới hạn của từng trường.') from None
+        if section == 'storage' and validated.storage_backend == 'drive':
+            if not validated.drive_folder_id:
+                raise HTTPException(422, 'Cần ID thư mục Drive')
+            test_folder(validated.drive_folder_id)
+        database.save_settings(body, actor['id'])
+        return {'saved': True}
+
     def transfer(paper_id):
         try:
             storage.archive(paper_id, force=True)

@@ -7,11 +7,12 @@ Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản G
 - [Cấu hình, quản lý template và sử dụng kiểm tra định dạng](docs/format-checking.md)
 - [Cài đặt Linux, biến môi trường, Docker Compose và Jenkins](docs/deployment.md)
 - [Dung lượng 50 MB, gói mua bằng credit, Google Drive và rate limit](docs/storage-and-limits.md)
+- [Quản lý user, dashboard doanh thu/credit và hướng dẫn từng menu quản trị](docs/admin-guide.md)
 
 ## Chức năng
 
 - **Đăng ký / đăng nhập Google:** lần đăng nhập đầu tự tạo tài khoản; quản lý tên, tổ chức và giới thiệu trong hồ sơ. Không cần mật khẩu riêng.
-- **Thư viện riêng:** PDF, lịch sử review, báo cáo và dashboard chỉ truy cập được bởi chủ tài khoản, kể cả khi người truy cập khác là admin.
+- **Thư viện riêng:** nội dung PDF/review chỉ truy cập được bởi chủ tài khoản. Admin xem metadata tài nguyên, giao dịch và nhật ký phục vụ vận hành.
 - **Gemini cá nhân:** mở Google AI Studio để tạo key rồi lưu key mã hóa trong profile. Review dùng **3 credit Liêm Research Paper / lần**; chi phí / quota Gemini thuộc tài khoản Google của người dùng. Liêm Research Paper không phát hành API key Google.
 - **Gemini hệ thống:** **10 credit / lần review**; mặc định **10 credit = 1.000 VNĐ** (100đ / credit), nạp tối thiểu **10.000 VNĐ = 100 credit**. Mỗi lần review lại là một lần tính phí mới.
 - **PayOS:** tạo link thanh toán, lịch sử đơn nạp, đối soát, webhook có xác minh chữ ký, sổ biến động credit. Số tiền phải là bội số nguyên của giá credit.
@@ -45,7 +46,7 @@ Trang chủ chuyển về hostname được cấu hình trong `APP_BASE_URL` đ�
 
 ## Quản lý loại review
 
-1. Trong **Quản trị → Loại review**, chọn **Thêm loại review**.
+1. Trong menu **Loại review** của nhóm cấu hình quản trị, chọn **Thêm loại review**.
 2. Điền tên / mô tả và nhập hướng dẫn, hoặc chọn file `.md` UTF-8 tối đa 128 KB. File có thể mô tả tiêu chí, cấu trúc báo cáo, thang điểm và ngôn ngữ riêng.
 3. Bấm **Tạo loại review**. Loại đang bật xuất hiện trong danh sách lựa chọn trên bài báo của user.
 4. Chọn một loại đã có để sửa nội dung, tải lại `.md`, hoặc bỏ chọn “Cho phép người dùng chọn” và lưu để tắt.
@@ -60,7 +61,7 @@ Mỗi lần nhận review chụp lại tên loại, phiên bản, nội dung hư
 2. Authorized JavaScript origins phải chứa `APP_BASE_URL`, ví dụ `http://localhost:8000` hoặc `https://paperscope.example.com`. Ứng dụng dùng Google Identity Services popup + ID token; không dùng OAuth client secret hay redirect callback của ứng dụng.
 3. Đặt `GOOGLE_CLIENT_ID` trong `.env`.
 4. **Trước lần đăng nhập đầu của admin**, thêm email Gmail / Google Workspace vào `ADMIN_EMAILS` (nhiều email phân tách bằng dấu phẩy). Với Google account dùng miền email khác, dùng Google subject ID tin cậy trong `ADMIN_GOOGLE_SUBS`.
-5. Khi đã có admin, cấp / thu quyền tài khoản khác trong **Quản trị**. Thay `ADMIN_EMAILS` không tự nâng quyền một tài khoản đã tồn tại. Không tự cấp admin cho tài khoản đầu tiên bất kỳ.
+5. Khi đã có admin, mở **Người dùng**, chọn tài khoản rồi cấp / thu quyền. Thay `ADMIN_EMAILS` không tự nâng quyền một tài khoản đã tồn tại. Không tự cấp admin cho tài khoản đầu tiên bất kỳ.
 
 Google token được kiểm tra chữ ký, audience, issuer, hạn dùng, email verified và nonce dùng một lần. Phiên đăng nhập kéo dài 7 ngày, lưu cookie HttpOnly; các yêu cầu ghi cần CSRF token. Xem [hướng dẫn xác minh ID token của Google](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
 
@@ -108,7 +109,7 @@ Sinh khóa mã hóa cho production bằng:
 - **Chạy một API worker cho mỗi database**, không dùng nhiều replica chia sẻ database này. Khóa tiến trình ngăn worker thứ hai chạy nhầm quy trình phục hồi. Tắt `REVIEW_APP_RELOAD` khi vận hành thực tế. Kiến trúc hiện dùng tác vụ nền trong tiến trình, chưa có hàng đợi worker phân tán.
 - Chạy sau reverse proxy HTTPS, đặt giới hạn request body ít nhất `upload_max_mb + 1 MB` (mặc định 51 MB). Backend cũng kiểm tra tổng dung lượng, gồm request chunked. Chỉ tin forwarded headers từ reverse proxy được chỉ định, ví dụ `uvicorn app.main:app --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1`; không dùng `*` trên server có thể truy cập trực tiếp.
 - Rate limit lưu trong SQLite nên không mất khi reload. Không lấy IP từ header tùy ý do client gửi.
-- Ví hiển thị 100 đơn / biến động gần nhất; trang admin hiển thị 200 tài khoản / đơn gần nhất và 100 thay đổi cấu hình gần nhất. Dữ liệu đầy đủ vẫn lưu trong database.
+- Ví hiển thị 100 đơn / biến động gần nhất; các trang quản trị user, giao dịch, sổ credit và nhật ký có tìm kiếm/lọc và phân trang. Hồ sơ từng user thống kê tài nguyên, nạp, sử dụng và active/deactive. Dashboard thống kê tiền nạp đã thanh toán và credit theo ngày UTC. Xem [hướng dẫn quản trị](docs/admin-guide.md).
 
 ## Nâng cấp dữ liệu cũ
 
@@ -126,6 +127,7 @@ Trước khi nâng cấp bản đang chạy, dừng server và sao lưu database
 .venv/Scripts/python.exe -m pytest -q
 node --check app/static/app.js
 node --check app/static/accounts.js
+node --check app/static/admin.js
 ```
 
 Bộ kiểm thử sử dụng database tạm, Google / Turnstile / API thanh toán giả lập; kiểm tra chữ ký webhook qua PayOS SDK thật với khóa test, chống trùng và số dư khi chạy đồng thời. Không gọi Gemini tính phí, đăng nhập Google thật hay chuyển khoản thật. Cần kiểm thử cuối với thông tin tích hợp thật trên tên miền triển khai.

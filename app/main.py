@@ -26,6 +26,7 @@ from app.storage_routes import storage_router
 from app.storage_db import MB
 from app.storage_mail import StorageMail
 from app.storage_maintenance import StorageMaintenance
+from app.admin_routes import admin_router
 from app.security import Security, app_origin, production
 from app.server_lock import server_lock
 from app.pdf_utils import extract_pdf
@@ -60,6 +61,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Liêm Research Paper", version="1.0.0", lifespan=lifespan)
 app.include_router(account_router(database, security))
+app.include_router(admin_router(database, security))
 app.include_router(format_router(database, security, storage))
 app.include_router(storage_router(database, security, storage, storage_mail, storage_maintenance))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

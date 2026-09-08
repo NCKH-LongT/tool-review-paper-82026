@@ -465,13 +465,15 @@ def test_storage_browser_workflow(env, monkeypatch, tmp_path):
         expect(page.locator('#account-credit')).to_have_text('40 credit')
         expect(page.locator('[data-storage-open]')).to_be_enabled()
         assert client.get(f'/api/papers/{pid}/file').status_code == 200
-        page.locator('[data-view="admin"]').click()
+        page.locator('[data-view="admin-storage"]').click()
         expect(page.locator('#storage-settings-form')).to_be_visible()
-        expect(page.locator('#storage-email-form')).to_be_visible()
+        expect(page.locator('#storage-email-form')).to_have_count(0)
         page.locator('#storage-settings-form input[name="storage_price_credits"]').fill('25')
         page.locator('#storage-settings-form button').first.click()
         expect(page.locator('.toast-region')).to_contain_text('Đã lưu hạn mức')
         assert db.storage_policy()['storage_price_credits'] == 25
+        page.locator('[data-view="admin-email"]').click()
+        expect(page.locator('#storage-email-form')).to_be_visible()
         for width in (320, 390, 768):
             page.set_viewport_size({'width': width, 'height': 1000})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), width
