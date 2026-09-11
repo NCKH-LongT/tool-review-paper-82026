@@ -20,6 +20,10 @@ services:
     volumes:
       - paperscope-data:/app/data
       - paperscope-outputs:/app/outputs
+    networks:
+      proxy:
+        aliases:
+          - paperlens-production-app
     stop_grace_period: 60s
     security_opt:
       - no-new-privileges:true
@@ -38,3 +42,8 @@ services:
 volumes:
   paperscope-data:
   paperscope-outputs:
+
+networks:
+  proxy:
+    external: true
+    name: nginx-network
