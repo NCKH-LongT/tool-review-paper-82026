@@ -1,9 +1,5 @@
 pipeline {
     agent { label 'docker' }
-    parameters {
-        booleanParam(name: 'DEPLOY_PRODUCTION', defaultValue: false,
-            description: 'Deploy this validated build to review.paperlens.uk. Leave off for staging verification.')
-    }
     options {
         timestamps()
         skipDefaultCheckout(true)
@@ -67,7 +63,6 @@ pipeline {
             }
         }
         stage('Deploy production') {
-            when { expression { params.DEPLOY_PRODUCTION } }
             steps {
                 withCredentials([
                     usernamePassword(credentialsId: 'paperlens-github',
@@ -232,13 +227,7 @@ PAPERLENS_PY
             '''
         }
         success {
-            script {
-                if (params.DEPLOY_PRODUCTION) {
-                    echo "Production deployed: ${env.CI_IMAGE}. Check https://review.paperlens.uk."
-                } else {
-                    echo "Validated staging image: ${env.CI_IMAGE}. Production deployment was not requested."
-                }
-            }
+            echo "Production deployed: ${env.CI_IMAGE}. Configure/check https://review.paperlens.uk via Nginx Proxy Manager."
         }
     }
 }
