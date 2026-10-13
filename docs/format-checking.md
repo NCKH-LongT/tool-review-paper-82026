@@ -5,7 +5,7 @@ Liêm Research Paper có hai luồng trên cùng một bài PDF:
 | Luồng | Cấu hình | Cách chạy | Chi phí |
 | --- | --- | --- | --- |
 | Review nội dung khoa học | Menu Loại review, hướng dẫn Markdown | Chọn loại review, strictness, Gemini key | Theo giá review hiện tại |
-| Kiểm tra định dạng | Chuẩn định dạng → cấu hình / template | Chọn chuẩn → Kiểm tra định dạng | Không trừ credit, không gọi Gemini |
+| Kiểm tra định dạng | Chuẩn định dạng → cấu hình / template | Chọn chuẩn → Kiểm tra định dạng | Mặc định 20 credit/lần, admin chỉnh trên web; không gọi Gemini |
 
 Kết quả định dạng được lưu riêng, không thay đổi điểm khoa học, recommendation hoặc trạng thái review nội dung. Hỗ trợ bản thảo PDF; Word/LaTeX dùng làm **template tham chiếu**, bản thảo vẫn cần xuất PDF rồi tải vào thư viện.
 
@@ -102,3 +102,11 @@ Tổng kết **Các phép kiểm tra đều đạt** chỉ áp dụng cho tập 
 - Job đang dở khi máy chủ khởi động lại được đánh dấu thất bại để user chạy lại. Chạy đúng một API worker cho mỗi SQLite như luồng review hiện tại.
 
 Bộ đo sử dụng tọa độ ký tự và thuộc tính font do [pdfplumber](https://github.com/jsvine/pdfplumber) cung cấp; không gửi nội dung PDF hoặc template đến dịch vụ AI cho luồng kiểm tra định dạng.
+
+## Phí kiểm tra định dạng
+
+Vào **Quản trị → Template định dạng → Phí kiểm tra định dạng** để cấu hình credit/lần (mặc định **20**, số nguyên 0–1.000.000; 0 là miễn phí). Đây là phí dịch vụ xử lý PDF tại server, không có token AI. Giá đang hiển thị được gửi cùng yêu cầu; tab cũ chưa biết phí hoặc giá đã thay đổi sẽ bị từ chối và yêu cầu tải lại, không tự thu giá mới.
+
+Server kiểm tra số dư và trừ phí trong cùng transaction tạo lượt kiểm tra; UUID bảo đảm retry không thu trùng. Lượt đã nhận giữ giá cũ khi admin đổi cấu hình. Lỗi xử lý và gián đoạn khi restart được hoàn đúng phí đã thu, một lần. Kết quả hoàn tất nhưng phát hiện sai định dạng vẫn tính phí. Lịch sử hiển thị số credit/hoàn phí; ví ghi riêng “Phí kiểm tra định dạng”, dashboard admin thống kê credit định dạng riêng.
+
+Các lượt trước nâng cấp có phí 0 và không bị truy thu. Phí/hoàn phí lưu trong sổ credit ngay cả khi người dùng xóa bài. Việc nhập template và sửa bộ quy tắc không bị thu phí này. API nhận lượt dùng `expected_cost` để xác nhận giá đã hiển thị, bên cạnh `profile_id` và `request_id`.

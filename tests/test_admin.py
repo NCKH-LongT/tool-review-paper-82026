@@ -57,7 +57,7 @@ def test_revenue_uses_paid_dates_credit_uses_ledger_and_current_balance(env):
             c.execute('UPDATE users SET credits=credits+? WHERE id=?', (delta, user['id']))
     data = client.get('/api/admin/dashboard?start=2026-01-01&end=2026-01-31').json()
     assert data['financial'] == {'paid_orders':2,'revenue_vnd':30000,'paid_credits':300,'topup_credits':300,
-        'refunded_credits':10,'review_credits':10,'storage_credits':20,'spent_credits':30,'net_spent_credits':20}
+        'refunded_credits':10,'review_credits':10,'format_credits':0,'storage_credits':20,'spent_credits':30,'net_spent_credits':20}
     assert data['current']['outstanding_credits'] == 580
     assert len(data['daily']) == 31
     assert sum(d['revenue_vnd'] for d in data['daily']) == 30000

@@ -129,3 +129,5 @@ Danh sách mặc định 25 dòng, tối đa 100/lần; response gồm `items`, 
 ## Giá tác vụ AI, nội dung bài báo và thống kê token
 
 Xem [hướng dẫn cấu hình phí và hỗ trợ sửa bài](ai-assistance.md). Menu **AI & model** cho phép chỉnh phí từng tác vụ/key, **Bài báo toàn hệ thống** tìm và mở PDF/báo cáo của user, **Sử dụng token AI** thống kê theo bài, tài khoản và toàn hệ thống. Cấp admin tại **Người dùng → hồ sơ tài khoản → Quyền: Admin → Lưu quyền & trạng thái**.
+
+Phí kiểm tra định dạng cấu hình riêng tại **Template định dạng → Phí kiểm tra định dạng**, mặc định **20 credit/lần**. Lỗi xử lý hoàn phí; kết quả phát hiện sai định dạng vẫn tính phí. Đây là xử lý tại server, không sử dụng AI.

@@ -618,7 +618,7 @@ Hệ quả vận hành:
 - Không được chia nhiều replica cùng SQLite/filesystem.
 - File lock chặn worker thứ hai trên cùng đường dẫn database.
 - Khi tiến trình dừng, job đang chạy không thể tiếp tục; startup recovery chuyển job sang failed.
-- AI review được hoàn credit; format check không có phí và chỉ yêu cầu chạy lại.
+- AI review và format check lỗi/gián đoạn được hoàn đúng credit đã thu; format check mặc định 20 credit/lần, admin có thể chỉnh.
 
 Nếu cần scale ngang, phải tách job sang queue/worker, chuyển database sang hệ quản trị hỗ trợ nhiều node và dùng object storage cho PDF/artifact.
 

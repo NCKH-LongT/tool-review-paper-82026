@@ -37,6 +37,7 @@ class CheckInput(StrictModel):
     profile_id: StrictInt = Field(ge=1)
     request_id: UUID
     captcha_token: str = Field(default='', max_length=2048)
+    expected_cost: StrictInt | None = Field(default=None, ge=0, le=1000000)
 
 
 def format_router(database, security, storage):
@@ -123,16 +124,18 @@ def format_router(database, security, storage):
             database.update_format_check(check_id, 'completed', result)
         except Exception:
             logging.getLogger(__name__).warning('Format check %s failed; PDF may be unsupported', check_id)
-            database.update_format_check(check_id, 'failed', error='Không đọc được bố cục PDF hoặc vượt giới hạn 200 trang / 2 triệu ký tự. Kiểm tra file rồi thử lại.')
+            database.update_format_check(check_id, 'failed', error='Không đọc được bố cục PDF hoặc vượt giới hạn 200 trang / 2 triệu ký tự. Phí đã thu được hoàn. Kiểm tra file rồi thử lại.')
 
     @router.post('/papers/{paper_id}/format-checks', status_code=202)
     def start_check(paper_id: int, body: CheckInput, request: Request, background_tasks: BackgroundTasks,
                     user=Depends(security.current_user)):
         paper = own_paper(paper_id, user)
+        if body.expected_cost is None:
+            raise HTTPException(409, 'Hãy tải lại bài báo để xem và xác nhận phí kiểm tra định dạng trước khi chạy.')
         security.limit(request, 'format_check', user['id'], maximum=6)
         security.captcha(body.captcha_token, 'review')
         try:
-            check_id, created = database.reserve_format_check(paper_id, user['id'], body.profile_id, str(body.request_id))
+            check_id, created = database.reserve_format_check(paper_id, user['id'], body.profile_id, str(body.request_id), body.expected_cost)
         except LookupError as exc:
             raise HTTPException(404, str(exc)) from exc
         except ValueError as exc:

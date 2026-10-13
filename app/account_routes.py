@@ -54,6 +54,7 @@ class AIPricing(StrictModel):
 
 
 class SettingsUpdate(AIPricing):
+    format_check_cost: StrictInt | None = Field(default=None, ge=0, le=1000000)
     credit_price_vnd: StrictInt = Field(ge=1, le=1_000_000)
     minimum_topup_vnd: StrictInt = Field(ge=10000, le=50_000_000)
     gemini_model: str = Field(min_length=1, max_length=120, pattern=r'^[a-zA-Z0-9._/-]+$')
@@ -87,6 +88,10 @@ class AISettings(AIPricing):
     gemini_model: str = Field(min_length=1, max_length=120, pattern=r'^[a-zA-Z0-9._/-]+$')
     gemini_api_key: str | None = Field(default=None, max_length=500)
     system_reviews_enabled: StrictBool
+
+
+class FormatSettings(StrictModel):
+    format_check_cost: StrictInt = Field(ge=0, le=1000000)
 
 
 class AuthSettings(StrictModel):
@@ -316,12 +321,15 @@ def account_router(database, security: Security):
         return security.settings()
 
     @router.patch('/admin/settings/{section}')
-    def update_section(section: Literal['billing', 'ai', 'auth'], body: dict, user=Depends(security.admin)):
-        model = {'billing': BillingSettings, 'ai': AISettings, 'auth': AuthSettings}[section]
+    def update_section(section: Literal['billing', 'ai', 'auth', 'format'], body: dict, user=Depends(security.admin)):
+        model = {'billing': BillingSettings, 'ai': AISettings, 'auth': AuthSettings, 'format': FormatSettings}[section]
         try:
             values = model.model_validate(body).model_dump(exclude_none=True)
         except ValidationError:
             raise HTTPException(422, 'Cấu hình không hợp lệ. Kiểm tra các trường và giới hạn trong hướng dẫn.') from None
+        if section == 'format':
+            database.save_settings(values, user['id'])
+            return security.settings()
         return save_service_settings(values, user)
 
     def save_service_settings(values, user):
