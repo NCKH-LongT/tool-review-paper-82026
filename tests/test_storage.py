@@ -154,7 +154,8 @@ def test_hard_delete_ownership_cascade_outputs_and_ledger(env, tmp_path):
     assert not original.exists() and not directory.exists()
     assert db.get_paper(pid) is None and db.get_review(job['id']) is None and db.format_check(check) is None
     assert db.storage_usage(alice['id'])['used_bytes'] == 0
-    assert len(db.wallet(alice['id'])['ledger']) == 1
+    assert {r['kind'] for r in db.wallet(alice['id'])['ledger']} == {'review', 'format'}
+    assert sum(r['delta'] for r in db.wallet(alice['id'])['ledger']) == -30
     with db.connect() as c:
         assert not c.execute('SELECT * FROM stored_files').fetchall()
 
@@ -230,7 +231,7 @@ def test_drive_pdf_download_format_review_outputs_and_delete(env, monkeypatch, d
     assert not Path(db.get_paper(pid)['file_path']).exists()
     assert main.storage.files(pid)[0]['backend'] == 'drive'
     assert client.get(f'/api/papers/{pid}/file').content == pdf_bytes()
-    check = client.post(f'/api/papers/{pid}/format-checks', json={'profile_id': 1, 'request_id': str(uuid4())}).json()
+    check = client.post(f'/api/papers/{pid}/format-checks', json={'profile_id': 1, 'request_id': str(uuid4()), 'expected_cost': 20}).json()
     assert db.format_check(check['check_id'])['status'] == 'completed'
     class Provider:
         def __init__(self, **kwargs): pass

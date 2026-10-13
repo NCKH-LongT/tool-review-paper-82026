@@ -50,6 +50,7 @@ class AdminMixin:
             COALESCE(SUM(CASE WHEN kind='topup' THEN delta ELSE 0 END),0) topup_credits,
             COALESCE(SUM(CASE WHEN kind='refund' THEN delta ELSE 0 END),0) refunded_credits,
             COALESCE(SUM(CASE WHEN kind='review' AND delta<0 THEN -delta ELSE 0 END),0) review_credits,
+            COALESCE(SUM(CASE WHEN kind='format' AND delta<0 THEN -delta ELSE 0 END),0) format_credits,
             COALESCE(SUM(CASE WHEN kind='storage' AND delta<0 THEN -delta ELSE 0 END),0) storage_credits,
             COALESCE(SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END),0) spent_credits
             FROM credit_ledger WHERE {clause}''', args).fetchone())

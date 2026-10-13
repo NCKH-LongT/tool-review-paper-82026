@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from app.format_checker import PRESETS, FormatRules
+from app.config import DEFAULT_FORMAT_CHECK_COST
 
 
 SCHEMA = '''
@@ -40,6 +41,10 @@ class FormatMixin:
     def initialize_formats(self):
         with self.connect() as c:
             c.executescript(SCHEMA)
+            columns = {r['name'] for r in c.execute('PRAGMA table_info(format_checks)')}
+            for key in ('credit_cost', 'refunded'):
+                if key not in columns:
+                    c.execute(f'ALTER TABLE format_checks ADD COLUMN {key} INTEGER NOT NULL DEFAULT 0')
             # A migration marker prevents deleted/disabled presets being reintroduced.
             if not c.execute("SELECT 1 FROM app_migrations WHERE name='format_profiles_v1'").fetchone():
                 for p in PRESETS:
@@ -77,11 +82,13 @@ class FormatMixin:
                       (actor, 'format_profile', json.dumps({'id': profile_id, 'name': body['name'], 'active': body['active']}, ensure_ascii=False)))
         return next(p for p in self.format_profiles(admin=True) if p['id'] == profile_id)
 
-    def reserve_format_check(self, paper_id, owner_id, profile_id, request_id):
+    def reserve_format_check(self, paper_id, owner_id, profile_id, request_id, expected_cost=None):
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             if not c.execute('SELECT 1 FROM papers WHERE id=? AND owner_id=?', (paper_id, owner_id)).fetchone():
                 raise LookupError('Không tìm thấy bài báo')
+            if not c.execute('SELECT 1 FROM users WHERE id=? AND disabled=0', (owner_id,)).fetchone():
+                raise ValueError('Tài khoản đã bị vô hiệu hóa')
             existing = c.execute('SELECT * FROM format_checks WHERE owner_id=? AND request_id=?', (owner_id, request_id)).fetchone()
             if existing:
                 if existing['paper_id'] != paper_id or json.loads(existing['profile_json'])['id'] != profile_id:
@@ -96,8 +103,18 @@ class FormatMixin:
                 raise LookupError('Chuẩn không tồn tại hoặc đã tắt')
             if c.execute("SELECT COUNT(*) FROM format_checks WHERE owner_id=? AND status IN ('queued','running')", (owner_id,)).fetchone()[0] >= 2:
                 raise ValueError('Tối đa 2 kiểm tra định dạng đang xử lý mỗi tài khoản')
-            check_id = c.execute('INSERT INTO format_checks(paper_id,owner_id,request_id,profile_json) VALUES(?,?,?,?)',
-                                (paper_id, owner_id, request_id, json.dumps(profile_dict(row), ensure_ascii=False))).lastrowid
+            setting = c.execute("SELECT value FROM settings WHERE key='format_check_cost'").fetchone()
+            cost = json.loads(setting['value']) if setting else DEFAULT_FORMAT_CHECK_COST
+            if expected_cost is not None and expected_cost != cost:
+                raise ValueError('Phí kiểm tra định dạng đã thay đổi. Hãy tải lại để xem giá mới.')
+            if cost and not c.execute('UPDATE users SET credits=credits-? WHERE id=? AND credits>=? AND disabled=0',
+                                      (cost, owner_id, cost)).rowcount:
+                raise ValueError('Không đủ credit. Vui lòng nạp thêm credit.')
+            check_id = c.execute('INSERT INTO format_checks(paper_id,owner_id,request_id,profile_json,credit_cost) VALUES(?,?,?,?,?)',
+                                (paper_id, owner_id, request_id, json.dumps(profile_dict(row), ensure_ascii=False), cost)).lastrowid
+            if cost:
+                c.execute('INSERT INTO credit_ledger(user_id,delta,kind,reference) VALUES(?,?,?,?)',
+                          (owner_id, -cost, 'format', f'format:{check_id}'))
             return check_id, True
 
     def format_check(self, check_id, owner_id=None):
@@ -119,13 +136,33 @@ class FormatMixin:
         checks = [self.format_check(r['id'], owner_id) for r in rows]
         return [{k: v for k, v in r.items() if k != 'result'} for r in checks]
 
+    def _refund_format_check(self, c, check_id):
+        row = c.execute("SELECT * FROM format_checks WHERE id=? AND status='failed' AND refunded=0 AND credit_cost>0",
+                        (check_id,)).fetchone()
+        if row:
+            c.execute('UPDATE users SET credits=credits+? WHERE id=?', (row['credit_cost'], row['owner_id']))
+            c.execute('INSERT INTO credit_ledger(user_id,delta,kind,reference) VALUES(?,?,?,?)',
+                      (row['owner_id'], row['credit_cost'], 'refund', f'format-refund:{check_id}'))
+            c.execute('UPDATE format_checks SET refunded=1 WHERE id=?', (check_id,))
+
     def update_format_check(self, check_id, status, result=None, error=''):
+        if status not in {'running', 'completed', 'failed'}:
+            raise ValueError('Trạng thái kiểm tra không hợp lệ')
         with self.connect() as c:
-            c.execute('''UPDATE format_checks SET status=?,result_json=?,error=?,
-                completed_at=CASE WHEN ? IN ('completed','failed') THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=?''',
+            c.execute('BEGIN IMMEDIATE')
+            c.execute("""UPDATE format_checks SET status=?,result_json=?,error=?,
+                completed_at=CASE WHEN ? IN ('completed','failed') THEN CURRENT_TIMESTAMP ELSE NULL END
+                WHERE id=? AND status IN ('queued','running')""",
                 (status, json.dumps(result, ensure_ascii=False) if result else None, error, status, check_id))
+            if status == 'failed':
+                self._refund_format_check(c, check_id)
 
     def recover_format_checks(self):
         with self.connect() as c:
-            c.execute("""UPDATE format_checks SET status='failed',error='Kiểm tra bị gián đoạn do máy chủ khởi động lại. Hãy chạy lại.',
+            c.execute('BEGIN IMMEDIATE')
+            c.execute("""UPDATE format_checks SET status='failed',
+                error='Kiểm tra bị gián đoạn do máy chủ khởi động lại. Phí đã thu được hoàn; hãy chạy lại.',
                 completed_at=CURRENT_TIMESTAMP WHERE status IN ('queued','running')""")
+            ids = [r['id'] for r in c.execute("SELECT id FROM format_checks WHERE status='failed' AND refunded=0 AND credit_cost>0")]
+            for check_id in ids:
+                self._refund_format_check(c, check_id)

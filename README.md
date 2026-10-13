@@ -2,7 +2,7 @@
 
 Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản Google, review khoa học song ngữ bằng Gemini và thanh toán credit qua PayOS.
 
-**Mới:** kiểm tra định dạng PDF với các cấu hình IEEE Conference A4 / US Letter, Springer LNCS; admin nạp template PDF, Word `.docx`, LaTeX `.tex` hoặc JSON quy tắc. Giao diện có mục **Chuẩn định dạng** và hỗ trợ desktop, tablet, điện thoại.
+**Mới:** kiểm tra định dạng PDF với các cấu hình IEEE Conference A4 / US Letter, Springer LNCS; admin nạp template PDF, Word `.docx`, LaTeX `.tex` hoặc JSON quy tắc. Kiểm tra mặc định **20 credit/lần**, cấu hình tại **Quản trị → Template định dạng**; lỗi xử lý được hoàn phí. Giao diện có mục **Chuẩn định dạng** và hỗ trợ desktop, tablet, điện thoại.
 
 - [Cấu hình, quản lý template và sử dụng kiểm tra định dạng](docs/format-checking.md)
 - [Cài đặt Linux, biến môi trường, Docker Compose và Jenkins](docs/deployment.md)

@@ -43,8 +43,11 @@ def env(tmp_path, monkeypatch):
         yield client, main.database
 
 
-def login(client, db, sub='alice', admin=False):
+def login(client, db, sub='alice', admin=False, credits=0):
     user = db.google_user(sub, sub + '@gmail.com', sub, admin)
+    if credits:
+        with db.connect() as c:
+            c.execute('UPDATE users SET credits=? WHERE id=?', (credits, user['id']))
     token, csrf = db.new_session(user['id'])
     client.cookies.set('paperscope_session', token)
     client.headers['X-CSRF-Token'] = csrf
@@ -154,23 +157,24 @@ def test_admin_permissions_import_revision_and_export(env):
     assert client.put(f'/api/admin/format-profiles/{pid}', json=body).status_code == 403
 
 
-def test_check_lifecycle_snapshot_ownership_no_charge(env, tmp_path):
+def test_check_lifecycle_snapshot_ownership_billed(env, tmp_path):
     client, db = env
-    alice = login(client, db, admin=True)
+    alice = login(client, db, admin=True, credits=20)
     pid = paper(db, tmp_path, alice)
-    request = dict(profile_id=1, request_id=str(uuid4()))
+    request = dict(profile_id=1, request_id=str(uuid4()), expected_cost=20)
     response = client.post(f'/api/papers/{pid}/format-checks', json=request)
     assert response.status_code == 202, response.text
     check_id = response.json()['check_id']
     check = client.get(f'/api/format-checks/{check_id}').json()
     assert check['status'] == 'completed'
+    assert check['credit_cost'] == 20 and not check['refunded']
     assert db.user(alice['id'])['credits'] == 0
     assert client.post(f'/api/papers/{pid}/format-checks', json=request).json()['check_id'] == check_id
     assert client.post(f'/api/papers/{pid}/format-checks', json={**request, 'profile_id': 2}).status_code == 409
     profile = db.format_profiles(True)[0]
     db.save_format_profile(alice['id'], {**profile, 'name': 'Edited', 'active': False}, 1)
     assert client.get(f'/api/format-checks/{check_id}').json()['profile']['name'] != 'Edited'
-    assert client.post(f'/api/papers/{pid}/format-checks', json=dict(profile_id=1, request_id=str(uuid4()))).status_code == 404
+    assert client.post(f'/api/papers/{pid}/format-checks', json=dict(profile_id=1, request_id=str(uuid4()), expected_cost=20)).status_code == 404
     assert client.get(f'/api/format-checks/{check_id}/report').status_code == 200
     exported = client.get(f'/api/format-checks/{check_id}/report?kind=json').json()
     assert exported['result'] == check['result']
@@ -184,7 +188,7 @@ def test_check_lifecycle_snapshot_ownership_no_charge(env, tmp_path):
 
 def test_concurrency_idempotency_recovery(env, tmp_path):
     client, db = env
-    user = login(client, db)
+    user = login(client, db, credits=40)
     pid = paper(db, tmp_path, user)
     with ThreadPoolExecutor(max_workers=5) as pool:
         jobs = list(pool.map(lambda _: db.reserve_format_check(pid, user['id'], 1, 'same'), range(5)))
@@ -192,7 +196,10 @@ def test_concurrency_idempotency_recovery(env, tmp_path):
     db.reserve_format_check(pid, user['id'], 2, 'second')
     with pytest.raises(ValueError):
         db.reserve_format_check(pid, user['id'], 3, 'third')
+    assert db.user(user['id'])['credits'] == 0
     db.recover_format_checks()
+    db.recover_format_checks()
+    assert db.user(user['id'])['credits'] == 40
     assert all(c['status'] == 'failed' for c in db.list_format_checks(pid, user['id']))
     assert client.get(f'/api/format-checks/{jobs[0][0]}/report').status_code == 409
 
@@ -205,7 +212,7 @@ def test_format_browser_workflow(env, tmp_path, monkeypatch):
     from playwright.sync_api import sync_playwright, expect
     client, db = env
     monkeypatch.setenv('APP_BASE_URL', 'http://localhost:8000')
-    user = login(client, db, 'admin', True)
+    user = login(client, db, 'admin', True, credits=100)
     pid = paper(db, tmp_path, user)
     errors = []
     with sync_playwright() as p:
@@ -228,6 +235,10 @@ def test_format_browser_workflow(env, tmp_path, monkeypatch):
         expect(page.locator('.format-profile-card')).to_have_count(3)
         if os.getenv('PAPERSCOPE_SCREENSHOT_DIR'):
             page.screenshot(path=str(Path(os.environ['PAPERSCOPE_SCREENSHOT_DIR']) / 'formats-desktop.png'), full_page=True)
+        expect(page.locator('#format-pricing-form input')).to_have_value('20')
+        page.locator('#format-pricing-form input').fill('27')
+        page.locator('#format-pricing-form button').click()
+        expect(page.locator('.toast-region')).to_contain_text('Đã lưu phí kiểm tra định dạng.')
         page.locator('#format-import input[type=file]').set_input_files(dict(name='Example.tex', mimeType='text/plain', buffer=br'\documentclass[a4paper,10pt]{article}'))
         page.locator('#format-import button').click()
         expect(page.locator('.format-profile-card')).to_have_count(4)
@@ -238,8 +249,11 @@ def test_format_browser_workflow(env, tmp_path, monkeypatch):
         page.locator('[data-view="papers"]').click()
         page.locator('#paper-list [data-paper-id]').click()
         expect(page.locator('#paper-format-select option')).to_have_count(4)
+        expect(page.locator('#run-format-check')).to_contain_text('27 credit')
         page.locator('#run-format-check').click()
         expect(page.locator('[data-format-report]')).to_have_count(1)
+        expect(page.locator('.format-history')).to_contain_text('27 credit')
+        assert db.user(user['id'])['credits'] == 73
         page.locator('[data-format-report]').click()
         expect(page.locator('.format-finding')).not_to_have_count(0)
         assert not errors, errors

@@ -1,4 +1,4 @@
-const formatState = {profiles: [], requests: new Map(), selections: new Map(), timer: null};
+const formatState = {profiles: [], requests: new Map(), selections: new Map(), running: new Set(), timer: null};
 const formatLabels = {pass: 'Đạt phép kiểm tra', fail: 'Sai quy tắc', warning: 'Cần đối chiếu', not_assessed: 'Chưa đánh giá'};
 const formatOutcomes = {needs_changes: 'Cần chỉnh sửa', needs_manual_review: 'Cần kiểm tra thêm', checks_passed: 'Các phép kiểm tra đều đạt'};
 
@@ -6,15 +6,16 @@ async function renderFormatProfiles(selectedId = null, clone = false) {
   const requestedView = state.currentView;
   const admin = state.user?.role === 'admin' && state.currentView === 'admin-formats';
   $('#formats-view').innerHTML = '<p class="account-muted" role="status">Đang tải chuẩn định dạng…</p>';
-  const profiles = await api(admin ? '/api/admin/format-profiles' : '/api/format-profiles');
+  const [profiles, config] = await Promise.all([api(admin ? '/api/admin/format-profiles' : '/api/format-profiles'), api('/api/config')]);
+  publicConfig = config;
   if (state.currentView !== requestedView) return;
   formatState.profiles = profiles.filter(p => p.active);
   const selected = profiles.find(p => p.id === selectedId);
   const rules = selected?.rules || {page_sizes: [], tolerance_mm: 2, font_tolerance_pt: .5, manual_checks: ['Đối chiếu với hướng dẫn của nơi nộp bài.']};
   const root = $('#formats-view');
   root.innerHTML = `
-    ${admin ? helpAdmin('admin-formats') : ''}
-    <section class="format-intro"><div><p class="eyebrow">FORMAT STUDIO</p><h2>Đúng nội dung.<br><span>Chuẩn trình bày.</span></h2><p>Chọn cấu hình phù hợp với nơi nộp bài. Kiểm tra khổ giấy, cỡ chữ và bố cục PDF, với bằng chứng trên từng trang.</p></div><div class="format-intro-note"><strong>01 · Chọn chuẩn</strong><strong>02 · Mở bài trong thư viện</strong><strong>03 · Kiểm tra & chỉnh sửa</strong><small>Chạy tại máy chủ · Không trừ credit</small></div></section>
+    ${admin ? helpAdmin('admin-formats') + `<section class="panel account-section"><h3>Phí kiểm tra định dạng</h3><form id="format-pricing-form" class="admin-toolbar"><label>Credit / lần kiểm tra<input name="format_check_cost" type="number" min="0" max="1000000" step="1" required value="${config.format_check_cost}"></label><button class="button button-primary">Lưu phí kiểm tra</button></form><p class="account-muted">Mặc định 20 credit. Đặt 0 để miễn phí. Giá mới chỉ áp dụng lượt mới; lỗi xử lý được hoàn đúng phí đã thu. Đây là phí dịch vụ kiểm tra tại server, không sử dụng AI.</p></section>` : ''}
+    <section class="format-intro"><div><p class="eyebrow">FORMAT STUDIO</p><h2>Đúng nội dung.<br><span>Chuẩn trình bày.</span></h2><p>Chọn cấu hình phù hợp với nơi nộp bài. Kiểm tra khổ giấy, cỡ chữ và bố cục PDF, với bằng chứng trên từng trang.</p></div><div class="format-intro-note"><strong>01 · Chọn chuẩn</strong><strong>02 · Mở bài trong thư viện</strong><strong>03 · Kiểm tra & chỉnh sửa</strong><small>Chạy tại máy chủ · ${config.format_check_cost} credit/lần · Không dùng AI</small></div></section>
     <div class="section-heading"><div><p class="eyebrow">BỘ QUY TẮC</p><h2>Chuẩn định dạng</h2></div>${admin ? '<button id="new-format" class="button button-primary">＋ Tạo chuẩn</button>' : '<button class="button button-primary" data-format-library>Mở thư viện →</button>'}</div>
     <p class="account-muted">Các mẫu có sẵn là cấu hình khởi đầu theo biến thể. Kết quả chỉ bao phủ những quy tắc đã bật; luôn đối chiếu template của hội nghị hoặc tạp chí.</p>
     <div class="format-profile-grid">${profiles.map(p => `<article class="format-profile-card ${p.id === selectedId ? 'selected' : ''}"><div class="paper-card-top"><span class="file-type">${p.template_filename ? escapeHtml(p.template_filename.split('.').pop().toUpperCase()) : 'PRESET'}</span><span class="status-chip ${p.active ? 'reviewed' : 'pending'}">${p.active ? 'Đang bật' : 'Bản nháp / Đã tắt'}</span></div><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description)}</p><div class="format-facts"><span>v${p.revision}</span><span>${p.rules.body_font_pt ? p.rules.body_font_pt + ' pt' : 'Cỡ chữ tùy chọn'}</span><span>${p.rules.columns ? p.rules.columns + ' cột' : 'Cột tùy chọn'}</span></div><div class="detail-actions"><button class="button button-ghost" data-format-select="${p.id}">${admin ? 'Quản lý' : 'Xem quy tắc'}</button>${admin ? `<button class="text-button" data-format-clone="${p.id}">Nhân bản</button>` : ''}</div></article>`).join('') || '<div class="empty-state">Chưa có chuẩn đang bật. Liên hệ quản trị viên để cấu hình.</div>'}</div>
@@ -45,6 +46,13 @@ async function renderFormatProfiles(selectedId = null, clone = false) {
   $$('[data-format-select]', root).forEach(b => b.onclick = () => renderFormatProfiles(Number(b.dataset.formatSelect)).then(() => $('#format-editor')?.scrollIntoView({behavior: 'smooth'})).catch(e => toast(e.message, 'error')));
   $$('[data-format-clone]', root).forEach(b => b.onclick = () => renderFormatProfiles(Number(b.dataset.formatClone), true).then(() => $('#format-editor')?.scrollIntoView({behavior: 'smooth'})).catch(e => toast(e.message, 'error')));
   if (!admin) return;
+  $('#format-pricing-form').onsubmit = event => {
+    event.preventDefault(); const form = event.currentTarget;
+    withBusy($('button', form), async () => {
+      await api('/api/admin/settings/format', jsonRequest('PATCH', {format_check_cost: Number(form.elements.format_check_cost.value)}));
+      await renderFormatProfiles(selectedId, clone); toast('Đã lưu phí kiểm tra định dạng.');
+    });
+  };
   $('#new-format').onclick = () => renderFormatProfiles().then(() => $('#format-editor').scrollIntoView({behavior: 'smooth'})).catch(e => toast(e.message, 'error'));
   $('#format-import').onsubmit = async event => {
     event.preventDefault(); const form = event.currentTarget;
@@ -102,23 +110,25 @@ async function loadFormatPanel(paperId) {
   const root = $('#paper-format-panel');
   if (!root) return;
   try {
-    const [profiles, checks] = await Promise.all([api('/api/format-profiles'), api(`/api/papers/${paperId}/format-checks`)]);
+    const [profiles, checks, config] = await Promise.all([api('/api/format-profiles'), api(`/api/papers/${paperId}/format-checks`), api('/api/config')]);
     if (!root.isConnected || state.selectedPaper?.id !== paperId) return;
     const running = checks.some(c => ['queued', 'running'].includes(c.status));
-    root.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">FORMAT CHECK</p><h3>Kiểm tra định dạng</h3></div><span class="panel-badge">Miễn phí</span></div>
-      <p class="account-muted">Đối chiếu PDF với chuẩn hoặc template đã cấu hình. Báo cáo gồm số đo từng trang và mục cần kiểm tra thêm.</p>
-      <div class="format-check-controls"><label>Chuẩn định dạng<select id="paper-format-select">${profiles.map(p => `<option value="${p.id}" ${formatState.selections.get(paperId) === p.id ? 'selected' : ''}>${escapeHtml(p.name)} · v${p.revision}</option>`).join('')}</select></label><button id="run-format-check" class="button button-secondary" ${running || !profiles.length ? 'disabled' : ''}>${running ? 'Đang kiểm tra…' : 'Kiểm tra định dạng'}</button></div>
+    if (running) formatState.running.add(paperId);
+    else if (formatState.running.delete(paperId)) await refreshAccount();
+    root.innerHTML = `<div class="panel-heading"><div><p class="eyebrow">FORMAT CHECK</p><h3>Kiểm tra định dạng</h3></div><span class="panel-badge">${config.format_check_cost} credit / lần</span></div>
+      <p class="account-muted">Đối chiếu PDF với chuẩn hoặc template đã cấu hình. Báo cáo gồm số đo từng trang và mục cần kiểm tra thêm. Phí được thu khi nhận lượt kiểm tra; lỗi xử lý được hoàn credit. Kết quả phát hiện sai định dạng vẫn là lượt kiểm tra hoàn tất.</p>
+      <div class="format-check-controls"><label>Chuẩn định dạng<select id="paper-format-select">${profiles.map(p => `<option value="${p.id}" ${formatState.selections.get(paperId) === p.id ? 'selected' : ''}>${escapeHtml(p.name)} · v${p.revision}</option>`).join('')}</select></label><button id="run-format-check" class="button button-secondary" ${running || !profiles.length ? 'disabled' : ''}>${running ? 'Đang kiểm tra…' : `Kiểm tra · ${config.format_check_cost} credit`}</button></div>
       ${!profiles.length ? '<p>Chưa có chuẩn khả dụng. Quản trị viên cần bật chuẩn trong mục Chuẩn định dạng.</p>' : ''}
-      <div class="format-history">${checks.map(c => `<article class="review-row"><div><strong>${escapeHtml(c.profile.name)} · v${c.profile.revision}</strong><p>${formatDate(c.created_at)} · ${c.status === 'completed' ? 'Hoàn tất' : c.status === 'failed' ? 'Thất bại' : 'Đang xử lý'}</p>${c.error ? `<p class="error-box">${escapeHtml(c.error)}</p>` : ''}</div>${c.status === 'completed' ? `<button class="text-button" data-format-report="${c.id}">Xem kết quả →</button>` : ''}</article>`).join('') || '<p class="account-muted">Chưa có kiểm tra định dạng cho bài này.</p>'}</div><div id="format-report-slot" aria-live="polite"></div>`;
+      <div class="format-history">${checks.map(c => `<article class="review-row"><div><strong>${escapeHtml(c.profile.name)} · v${c.profile.revision}</strong><p>${formatDate(c.created_at)} · ${c.status === 'completed' ? 'Hoàn tất' : c.status === 'failed' ? 'Thất bại' : 'Đang xử lý'}</p><p>${c.credit_cost || 0} credit${c.refunded ? ' · Đã hoàn credit' : ''}</p>${c.error ? `<p class="error-box">${escapeHtml(c.error)}</p>` : ''}</div>${c.status === 'completed' ? `<button class="text-button" data-format-report="${c.id}">Xem kết quả →</button>` : ''}</article>`).join('') || '<p class="account-muted">Chưa có kiểm tra định dạng cho bài này.</p>'}</div><div id="format-report-slot" aria-live="polite"></div>`;
     const select = $('#paper-format-select');
     select.onchange = () => formatState.selections.set(paperId, Number(select.value));
     $('#run-format-check').onclick = () => withBusy($('#run-format-check'), async () => {
       const profileId = Number(select.value), key = `${paperId}:${profileId}`;
       if (!formatState.requests.has(key)) formatState.requests.set(key, crypto.randomUUID());
       const captcha = await captchaToken('review');
-      await api(`/api/papers/${paperId}/format-checks`, jsonRequest('POST', {profile_id: profileId, request_id: formatState.requests.get(key), captcha_token: captcha}));
+      await api(`/api/papers/${paperId}/format-checks`, jsonRequest('POST', {profile_id: profileId, request_id: formatState.requests.get(key), captcha_token: captcha, expected_cost: config.format_check_cost}));
       formatState.requests.delete(key); formatState.selections.set(paperId, profileId);
-      toast('Đã nhận kiểm tra định dạng. Không trừ credit.'); await loadFormatPanel(paperId);
+      toast('Đã nhận kiểm tra định dạng.'); await refreshAccount(); await loadFormatPanel(paperId);
     });
     $$('[data-format-report]', root).forEach(b => b.onclick = () => showFormatReport(Number(b.dataset.formatReport)).catch(e => toast(e.message, 'error')));
     if (running) formatState.timer = setTimeout(() => { if ($('#detail-drawer').classList.contains('open')) loadFormatPanel(paperId); }, 2000);

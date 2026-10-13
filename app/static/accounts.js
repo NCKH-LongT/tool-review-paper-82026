@@ -232,7 +232,7 @@ async function loadWallet() {
   $('#wallet-balance').textContent = wallet.credits;
   $('#wallet-orders').innerHTML = ordersTable(wallet.orders);
   wireSync($('#wallet-orders'));
-  const labels = {topup: 'Nạp PayOS', review: 'Phí tác vụ AI', refund: 'Hoàn credit AI', storage: 'Mua gói dung lượng'};
+  const labels = {topup: 'Nạp PayOS', review: 'Phí tác vụ AI', format: 'Phí kiểm tra định dạng', refund: 'Hoàn credit', storage: 'Mua gói dung lượng'};
   $('#wallet-ledger').innerHTML = wallet.ledger.length ? `<div class="ledger-list">${wallet.ledger.map(row => `<div><span>${escapeHtml(labels[row.kind] || row.kind)}<small>${escapeHtml(row.reference)} · ${formatDate(row.created_at + 'Z')}</small></span><strong class="${row.delta > 0 ? 'credit-positive' : ''}">${row.delta > 0 ? '+' : ''}${row.delta}</strong></div>`).join('')}</div>` : '<p class="account-muted">Chưa có biến động credit.</p>';
 }
 
