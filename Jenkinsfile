@@ -30,6 +30,7 @@ pipeline {
                     node --check app/static/formats.js
                     node --check app/static/storage.js
                     node --check app/static/admin.js
+                    node --check app/static/ai-tools.js
                     python3 scripts/check_compose.py
                 '''
             }

@@ -292,6 +292,7 @@ Mỗi thao tác mở một SQLite connection riêng. Các thay đổi cần tín
 | Paper/review | `papers`, `reviews`, `review_types` | Metadata PDF, owner, job, điểm, báo cáo và snapshot template review |
 | Định dạng | `format_templates`, `format_profiles`, `format_checks` | File template dạng BLOB, rules, revision và snapshot kết quả |
 | Thanh toán | `orders`, `credit_ledger` | Đơn PayOS, số credit và sổ biến động bất biến theo reference |
+| Telemetry AI | `ai_usage` | Token do provider trả về theo API call/job/paper/user, giữ lại sau khi xóa bài |
 | Vận hành | `settings`, `rate_limits`, `admin_audit`, `app_migrations` | Cấu hình, rate limit, nhật ký admin và migration marker |
 | File lưu trữ | `stored_files`, `upload_reservations` | Vị trí/checksum file và dung lượng giữ chỗ |
 | Gói dung lượng | `storage_subscriptions`, `storage_quotes`, `storage_purchases` | Một gói chung/user, báo giá có revision và lịch sử thanh toán bất biến |
@@ -401,8 +402,8 @@ sequenceDiagram
 
 Hai chế độ billing:
 
-- Key hệ thống: 10 credit/lần, dùng Gemini key do admin cấu hình.
-- Key cá nhân: 3 credit/lần, dùng key Fernet mã hóa trong profile người dùng.
+- Key hệ thống: phí cấu hình trên web (mặc định 10 credit/lần), dùng Gemini key do admin cấu hình.
+- Key cá nhân: phí cấu hình trên web (mặc định 3 credit/lần), dùng key Fernet mã hóa trong profile người dùng.
 
 `request_id` làm idempotency key. Cùng UUID và cùng cấu hình trả lại job cũ; cùng UUID với cấu hình khác bị từ chối. Một paper chỉ có một review queued/running; mặc định mỗi tài khoản tối đa hai review đồng thời, toàn hệ thống tám, admin chỉnh được. Budget phút/ngày lưu trong `usage_budgets`; quota/concurrency/budget và trừ credit cùng transaction tạo job. Xóa bài không đặt lại budget.
 
@@ -529,7 +530,7 @@ Xóa là thao tác nhiều bước: khóa bài → cờ `deletion_pending` → x
 
 ## 10. Kiến trúc bảo mật
 
-Quản trị dùng `admin_routes.py` + `AdminMixin` để đọc báo cáo trong SQLite transaction nhất quán. Tiền thu tính từ đơn `paid` theo `paid_at`; dòng credit lấy từ ledger theo `created_at`, tách nạp/trừ/hoàn. Số dư và tài nguyên hiện tại không phụ thuộc khoảng ngày. Danh sách user, giao dịch và log phân trang ở server, trả các trường cho phép thay vì toàn bộ user/secret. Metadata tài nguyên dành cho vận hành; API nội dung PDF/review vẫn kiểm tra chủ sở hữu.
+Quản trị dùng `admin_routes.py` + `AdminMixin` để đọc báo cáo trong SQLite transaction nhất quán. Tiền thu tính từ đơn `paid` theo `paid_at`; dòng credit lấy từ ledger theo `created_at`, tách nạp/trừ/hoàn. Số dư và tài nguyên hiện tại không phụ thuộc khoảng ngày. Danh sách user, giao dịch và log phân trang ở server, trả các trường cho phép thay vì toàn bộ user/secret. API thư viện cá nhân kiểm tra chủ sở hữu; API quản trị riêng cho phép admin đọc nội dung PDF/review và ghi audit.
 
 `user_activity` ghi sự kiện upload/xóa, trạng thái review/format, đơn nạp, ledger và đăng nhập qua trigger trong cùng transaction nghiệp vụ. Thay đổi quyền lưu actor/trước/sau, thu hồi phiên khi deactive và kiểm tra lại quyền actor trong transaction. Log không chứa bản thảo/token/key và tồn tại sau khi xóa bài; chỉ bắt đầu từ lúc nâng cấp, không tạo lịch sử cũ giả.
 
@@ -734,3 +735,7 @@ Lộ trình scale hợp lý:
 - `docs/storage-and-limits.md`: quota, gói credit, xóa vĩnh viễn, Drive và giới hạn tác vụ.
 - `scientific_paper_review_agent_codex_prompt_v2_bilingual.md`: đặc tả review hội nghị mặc định.
 - `AGENTS.md`: quy tắc cấp project cho quy trình review khoa học.
+
+## 18. Hỗ trợ chỉnh sửa và truy xuất đoạn bản thảo
+
+`ai_features.py` bổ sung chính sách giá theo tác vụ/key và telemetry provider. `reviews` giữ `task_kind`, `user_input`, `context_mode`; dùng chung cơ chế quota, transaction, idempotency và hoàn phí. `manuscript_tools.py` cung cấp function tools chỉ đọc trong phạm vi job cho tác vụ hỗ trợ; không mở remote MCP endpoint. Review khoa học vẫn đọc toàn văn. `ai-tools.js` cung cấp form góp ý/reviewer, admin search và token. Xem [thiết kế và giới hạn](ai-assistance.md).

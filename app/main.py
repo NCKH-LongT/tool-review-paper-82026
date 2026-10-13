@@ -29,6 +29,8 @@ from app.storage_maintenance import StorageMaintenance
 from app.admin_routes import admin_router
 from app.security import Security, app_origin, production
 from app.server_lock import server_lock
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
 from app.pdf_utils import extract_pdf
 from app.reviewer import GeminiReviewProvider, write_artifacts, safe_slug
 from starlette.background import BackgroundTask
@@ -61,7 +63,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Liêm Research Paper", version="1.0.0", lifespan=lifespan)
 app.include_router(account_router(database, security))
-app.include_router(admin_router(database, security))
+app.include_router(admin_router(database, security, storage))
 app.include_router(format_router(database, security, storage))
 app.include_router(storage_router(database, security, storage, storage_mail, storage_maintenance))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -184,6 +186,22 @@ def get_review(review_id: int, user=Depends(security.current_user)) -> dict[str,
     return public_review(review)
 
 
+class PaperMetadata(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    topic: str = Field(default='', max_length=200)
+    keywords: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.patch('/api/papers/{paper_id}/metadata')
+def update_metadata(paper_id: int, body: PaperMetadata, user=Depends(security.current_user)):
+    if not database.get_paper(paper_id, owner_id=user['id']):
+        raise HTTPException(404, 'Không tìm thấy bài báo')
+    if any(len(k) > 100 for k in body.keywords):
+        raise HTTPException(422, 'Mỗi keyword tối đa 100 ký tự')
+    database.update_paper_profile(paper_id, topic=body.topic.strip(), keywords=[k.strip() for k in body.keywords if k.strip()])
+    return {'ok': True}
+
+
 @app.post("/api/papers", status_code=201)
 async def upload_paper(
     request: Request,
@@ -256,6 +274,9 @@ def start_review(
     request_id: uuid.UUID | None = Form(default=None),
     strictness: str = Form(default="balanced"),
     review_type_id: int = Form(default=1),
+    task_kind: Literal['review', 'improve', 'response'] = Form(default='review'),
+    user_input: str = Form(default='', max_length=24000),
+    expected_cost: int | None = Form(default=None, ge=0, le=1000000),
 ) -> dict[str, object]:
     if strictness not in ALLOWED_STRICTNESS:
         raise HTTPException(status_code=422, detail="Strictness không hợp lệ")
@@ -278,7 +299,7 @@ def start_review(
     model = settings["gemini_model"]
     try:
         job, created = database.reserve_review(paper_id, user["id"], strictness, model, billing_mode,
-                                               str(request_id) if request_id else None, review_type_id)
+                                               str(request_id) if request_id else None, review_type_id, task_kind, user_input, expected_cost)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     except ValueError as exc:
@@ -295,17 +316,25 @@ def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, a
     try:
         job = database.get_review(review_id)
         with storage.materialize(paper_id) as local_pdf:
-            result = GeminiReviewProvider(model=model, api_key=api_key, review_type=job).review(local_pdf, strictness)
+            provider = GeminiReviewProvider(model=model, api_key=api_key, review_type=job)
+            call_index = 0
+            def record_usage(usage):
+                nonlocal call_index
+                call_index += 1
+                database.record_ai_usage(review_id, call_index, usage)
+            provider.usage_callback = record_usage
+            result = provider.review(local_pdf, strictness)
         scores, report, output_dir = write_artifacts(result, path, strictness, review_id)
         storage.register_outputs(paper_id, review_id, output_dir)
         storage.archive(paper_id)
         profile = result["profile"]
-        database.update_paper_profile(
-            paper_id,
-            title=profile.get("title") or path.stem,
-            authors=profile.get("authors", ""),
-            paper_type=profile.get("paper_type", "Other"),
-        )
+        if job['task_kind'] == 'review':
+            database.update_paper_profile(
+                paper_id,
+                title=profile.get("title") or path.stem,
+                authors=profile.get("authors", ""),
+                paper_type=profile.get("paper_type", "Other"),
+            )
         database.complete_review(review_id, paper_id, scores, report, str(output_dir.resolve()))
     except Exception:
         try:

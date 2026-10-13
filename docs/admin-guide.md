@@ -33,9 +33,9 @@ Deactive xóa các phiên đăng nhập hiện tại và chặn truy cập mới
 
 Không thể tự vô hiệu hóa/tự hạ quyền admin đang thao tác. Server kiểm tra lại quyền người thao tác ngay trong transaction cập nhật để hai admin không thể đồng thời khóa lẫn nhau và để lại hệ thống không có admin hoạt động. Mỗi thay đổi ghi actor, trạng thái trước/sau; gửi lại cùng trạng thái không ghi thay đổi giả.
 
-Admin xem metadata tài nguyên và số liệu vận hành, không có quyền ngầm tải PDF hoặc đọc nội dung review riêng của user khác. Màn hình không hiển thị key cá nhân, token phiên, mật khẩu SMTP hay thông tin xác thực Drive. Các bài nhập cũ chưa có chủ có nút **Nhận vào thư viện của tôi** ở danh sách user, có xác nhận trước khi gán.
+Admin có API và màn hình riêng để xem metadata, PDF và nội dung review/kiểm tra định dạng của user; thao tác đọc được ghi audit. API thư viện cá nhân vẫn giới hạn chủ sở hữu. Màn hình không hiển thị key cá nhân, token phiên, mật khẩu SMTP hay thông tin xác thực Drive. Các bài nhập cũ chưa có chủ có nút **Nhận vào thư viện của tôi** ở danh sách user, có xác nhận trước khi gán.
 
-“Tài nguyên” ở đây là dung lượng PDF/artifact, upload giữ chỗ, gói/quota và bộ đếm job. Không đo CPU/RAM hoặc token/chi phí Gemini thực tế riêng theo user. Số job hiện tại chỉ tính bản ghi còn trong thư viện; lịch sử đã xóa tra qua nhật ký và sổ credit.
+“Tài nguyên” ở đây là dung lượng PDF/artifact, upload giữ chỗ, gói/quota và bộ đếm job. CPU/RAM và chi phí hóa đơn Gemini không được đo ở đây; token Gemini được báo cáo riêng tại **Sử dụng token AI**, lọc theo user hoặc bài. Số job hiện tại chỉ tính bản ghi còn trong thư viện; lịch sử đã xóa tra qua nhật ký và sổ credit.
 
 ## 3. Dashboard doanh thu và credit
 
@@ -73,7 +73,7 @@ Giá mới chỉ áp dụng đơn mới. Trường secret để trống giữ ke
 
 ### AI & model
 
-Nhập model và Gemini API key hệ thống, bật **Cho phép review bằng key hệ thống**. Phí hiện tại: hệ thống 10 credit/review, key cá nhân 3 credit/review; review lỗi hoàn đúng khoản đã trừ. Các quota phút/ngày/đồng thời nằm ở menu **Giới hạn & chống spam**. Thay model không sửa báo cáo đã lưu.
+Nhập model và Gemini API key hệ thống, bật **Cho phép review bằng key hệ thống**. Sáu ô phí cho review/cải tiến/phản hồi reviewer theo key hệ thống/cá nhân; mặc định 10/3 credit, có thể đặt 0; review lỗi hoàn đúng khoản đã trừ. Các quota phút/ngày/đồng thời nằm ở menu **Giới hạn & chống spam**. Thay model không sửa báo cáo đã lưu.
 
 ### Đăng nhập & CAPTCHA
 
@@ -125,3 +125,7 @@ Tất cả yêu cầu quyền admin; thao tác ghi còn kiểm tra CSRF/Origin t
 | `PATCH /api/admin/storage/settings/{section}` | `storage/limits`; tách quota/backend với chống spam |
 
 Danh sách mặc định 25 dòng, tối đa 100/lần; response gồm `items`, `total`, `page`, `limit`. `GET /api/admin` và các endpoint PUT cấu hình cũ vẫn giữ để tương thích, giao diện mới sử dụng các endpoint theo từng mục.
+
+## Giá tác vụ AI, nội dung bài báo và thống kê token
+
+Xem [hướng dẫn cấu hình phí và hỗ trợ sửa bài](ai-assistance.md). Menu **AI & model** cho phép chỉnh phí từng tác vụ/key, **Bài báo toàn hệ thống** tìm và mở PDF/báo cáo của user, **Sử dụng token AI** thống kê theo bài, tài khoản và toàn hệ thống. Cấp admin tại **Người dùng → hồ sơ tài khoản → Quyền: Admin → Lưu quyền & trạng thái**.

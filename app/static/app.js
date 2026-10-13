@@ -153,7 +153,7 @@ function renderPaperDetail(paper) {
         <div class="review-title-line"><span class="strictness-chip ${escapeHtml(review.strictness)}">${escapeHtml(strictnessLabel(review.strictness))}</span><h4>${review.status === "completed" ? escapeHtml(review.recommendation || "Review") : `Review #${review.id}`}</h4></div>
         <p>${escapeHtml(review.review_type_name || 'Review hội nghị')} · v${review.review_type_revision || 1} · ${escapeHtml(review.model || "—")} · ${formatDate(review.completed_at || review.created_at)}</p>
         <p>${review.credit_cost || 0} credit${review.refunded ? ' · Đã hoàn credit' : ''}</p>
-        ${review.status === "completed" && review.scores ? `<div class="review-score-preview"><span>Khoa học <b>${review.scores.scientific_quality || "—"}</b></span><span>Tính mới <b>${review.scores.originality || "—"}</b></span><span>Trình bày <b>${review.scores.quality_of_writing || "—"}</b></span></div>` : ""}
+        ${review.status === "completed" && review.output_format !== 'markdown' && review.scores ? `<div class="review-score-preview"><span>Khoa học <b>${review.scores.scientific_quality || "—"}</b></span><span>Tính mới <b>${review.scores.originality || "—"}</b></span><span>Trình bày <b>${review.scores.quality_of_writing || "—"}</b></span></div>` : ""}
         ${review.error ? `<div class="error-box">${escapeHtml(review.error)}</div>` : ""}
       </div>
       ${review.status === "completed" ? `<button class="button button-ghost" data-view-review="${review.id}">Xem báo cáo</button>` : `<span class="status-chip reviewing">${escapeHtml(review.status)}</span>`}
@@ -191,6 +191,7 @@ function renderPaperDetail(paper) {
     </div>
     <p class="strictness-note" id="strictness-note-${paper.id}"><strong>Balanced:</strong> ${strictnessDescription("balanced")}</p>
     <section id="paper-format-panel" class="paper-format-panel"><p class="account-muted">Đang tải chuẩn định dạng…</p></section>
+    <section id="paper-assistance-panel"></section>
     <div class="panel-heading"><div><p class="eyebrow">REVIEW HISTORY</p><h3>Lịch sử đánh giá</h3></div></div>
     <div class="review-history">${history}</div>
     ${comparison}
@@ -211,10 +212,12 @@ function renderPaperDetail(paper) {
   });
   $$('[data-view-review]').forEach(button => button.addEventListener("click", () => showReview(Number(button.dataset.viewReview))));
   loadFormatPanel(paper.id);
+  renderAssistancePanel(paper, Boolean(running));
 }
 
 async function openPaper(id) {
   try {
+    publicConfig = await api('/api/config');
     const paper = await api(`/api/papers/${id}`);
     state.selectedPaper = paper;
     renderPaperDetail(paper);
@@ -235,6 +238,7 @@ async function startReview(paperId) {
   const strictness = $(`#strictness-${paperId}`).value;
   const form = new FormData(); form.append("strictness", strictness);
   form.append('billing_mode', $(`#billing-${paperId}`).value);
+  form.append('expected_cost', publicConfig[form.get('billing_mode') + '_review_cost']);
   form.append('review_type_id', $(`#review-type-${paperId}`).value);
   const requestKey = `${paperId}:${strictness}:${form.get('billing_mode')}:${form.get('review_type_id')}`;
   if (!state.reviewRequests.has(requestKey)) state.reviewRequests.set(requestKey, crypto.randomUUID());

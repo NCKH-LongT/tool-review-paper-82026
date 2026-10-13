@@ -43,7 +43,17 @@ class UserAccess(StrictModel):
     disabled: StrictBool
 
 
-class SettingsUpdate(StrictModel):
+class AIPricing(StrictModel):
+    system_review_cost: StrictInt | None = Field(default=None, ge=0, le=1000000)
+    personal_review_cost: StrictInt | None = Field(default=None, ge=0, le=1000000)
+    system_improve_cost: StrictInt | None = Field(default=None, ge=0, le=1000000)
+    personal_improve_cost: StrictInt | None = Field(default=None, ge=0, le=1000000)
+    system_response_cost: StrictInt | None = Field(default=None, ge=0, le=1000000)
+    personal_response_cost: StrictInt | None = Field(default=None, ge=0, le=1000000)
+    assistance_context_mode: Literal['full', 'retrieval'] | None = None
+
+
+class SettingsUpdate(AIPricing):
     credit_price_vnd: StrictInt = Field(ge=1, le=1_000_000)
     minimum_topup_vnd: StrictInt = Field(ge=10000, le=50_000_000)
     gemini_model: str = Field(min_length=1, max_length=120, pattern=r'^[a-zA-Z0-9._/-]+$')
@@ -73,7 +83,7 @@ class BillingSettings(StrictModel):
     payos_checksum_key: str | None = Field(default=None, max_length=500)
 
 
-class AISettings(StrictModel):
+class AISettings(AIPricing):
     gemini_model: str = Field(min_length=1, max_length=120, pattern=r'^[a-zA-Z0-9._/-]+$')
     gemini_api_key: str | None = Field(default=None, max_length=500)
     system_reviews_enabled: StrictBool

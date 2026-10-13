@@ -12,11 +12,12 @@ from google.oauth2 import id_token
 from payos import PayOS
 
 from app.config import DATA_DIR
+from app.ai_features import AI_DEFAULTS
 
 
 SECRET_SETTINGS = {'gemini_api_key', 'payos_api_key', 'payos_checksum_key', 'turnstile_secret_key'}
 PUBLIC_SETTINGS = {'credit_price_vnd', 'minimum_topup_vnd', 'gemini_model', 'google_client_id',
-                   'turnstile_site_key', 'captcha_enabled', 'payos_client_id', 'system_reviews_enabled'}
+                   'turnstile_site_key', 'captcha_enabled', 'payos_client_id', 'system_reviews_enabled'} | set(AI_DEFAULTS)
 
 
 def production():
@@ -68,6 +69,7 @@ class Security:
 
     def settings(self, reveal=False):
         values = {
+            **AI_DEFAULTS,
             'credit_price_vnd': 100, 'minimum_topup_vnd': 10000,
             'gemini_model': os.getenv('GEMINI_MODEL', 'gemini-3.7-flash'),
             'google_client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
@@ -88,7 +90,7 @@ class Security:
         return {**{k: s[k] for k in ('google_client_id', 'turnstile_site_key', 'captcha_enabled',
                                      'credit_price_vnd', 'minimum_topup_vnd', 'gemini_model')},
                 'upload_max_mb': self.db.storage_policy()['upload_max_mb'],
-                'review_cost': 10, 'system_review_cost': 10, 'personal_review_cost': 3,
+                'review_cost': s['system_review_cost'], **{k: s[k] for k in AI_DEFAULTS},
                 'system_ready': s['system_reviews_enabled'] and s['gemini_api_key_configured'],
                 'payos_ready': all(s[k] for k in ('payos_client_id', 'payos_api_key_configured', 'payos_checksum_key_configured'))}
 

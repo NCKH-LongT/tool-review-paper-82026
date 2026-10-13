@@ -1,4 +1,5 @@
 const adminTitles = {
+  'admin-papers': 'Bài báo toàn hệ thống', 'admin-tokens': 'Sử dụng token AI',
   'admin-dashboard': 'Doanh thu & credit', 'admin-users': 'Quản lý người dùng',
   'admin-payments': 'Giao dịch nạp tiền', 'admin-credits': 'Sổ credit', 'admin-activity': 'Nhật ký hoạt động',
   'admin-billing': 'Cấu hình thanh toán', 'admin-ai': 'Cấu hình AI', 'admin-auth': 'Đăng nhập & CAPTCHA',
@@ -6,13 +7,15 @@ const adminTitles = {
   'admin-storage': 'Dung lượng & Drive', 'admin-limits': 'Giới hạn & chống spam', 'admin-email': 'Email thông báo',
 };
 const adminHelp = {
+  'admin-papers': 'Tìm bài theo tiêu đề, tác giả, tài khoản, keyword và chủ đề; lọc trạng thái và ngày upload. Mở bài để xem PDF, lịch sử review, góp ý AI và kết quả kiểm tra định dạng. Các lần admin đọc nội dung được ghi nhật ký.',
+  'admin-tokens': 'Số token do Gemini trả về theo từng lần gọi API, kể cả phản hồi không hợp lệ. Lọc theo ID user hoặc bài để xem tổng và chi tiết. Cached là phần đã cache, không cộng thêm vào tổng. Lượt cũ hoặc lỗi không nhận được usage được ghi là chưa có dữ liệu, không suy ra bằng 0. Đây không phải hóa đơn chi phí Gemini.',
   'admin-dashboard': 'Chọn khoảng ngày UTC, tối đa 366 ngày. Tiền thu là tổng đơn PayOS đã thanh toán theo ngày thanh toán; đơn chờ/hủy không được tính. Credit đã dùng lấy từ sổ giao dịch, hoàn phí hiển thị riêng. Số dư và tài nguyên là số hiện tại của toàn hệ thống, không bị lọc theo ngày. Tiền thu từ nạp ví không phải lợi nhuận; chưa trừ chi phí AI/hạ tầng.',
   'admin-users': 'Tìm theo tên, email hoặc ID và lọc trạng thái. Mở từng user để xem tài nguyên, tổng nạp/sử dụng, lịch sử giao dịch và log. Vô hiệu hóa thu hồi phiên đăng nhập và chặn truy cập mới; kích hoạt lại yêu cầu đăng nhập lại. Job đã nhận vẫn hoàn tất, webhook thanh toán hợp lệ vẫn được xử lý. Vô hiệu hóa không dừng thời hạn gói dung lượng và chính sách tự dọn. Không thể tự khóa hoặc tự hạ quyền admin.',
   'admin-payments': 'Danh sách theo ngày tạo đơn (UTC). Chỉ đơn đã thanh toán mới tạo doanh thu và cộng credit. “Kiểm tra PayOS” đối soát với cổng thanh toán; không cộng tiền thủ công và không cộng trùng đơn đã xử lý. Mở user để đối chiếu sổ credit.',
   'admin-credits': 'Mỗi dòng là một biến động credit: nạp ví, phí review, mua/gia hạn dung lượng hoặc hoàn review lỗi. Giá trị dương cộng vào ví, âm trừ khỏi ví. Lịch sử được giữ khi xóa bài. Không quy đổi credit đã dùng thành doanh thu lần nữa vì tiền nạp đã được thống kê ở giao dịch PayOS.',
   'admin-activity': 'Log nghiệp vụ ghi từ lần nâng cấp này: đăng nhập, upload/xóa bài, tạo/chuyển trạng thái review và format, nạp/sử dụng credit, thay đổi quyền. Log giữ lại khi bài bị xóa; lịch sử trước nâng cấp tra ở sổ credit và giao dịch. Tab quản trị ghi người thao tác và tên cấu hình được sửa. Không ghi API key, mật khẩu hoặc nội dung bản thảo.',
   'admin-billing': 'Đặt giá VNĐ/credit và mức nạp tối thiểu (ít nhất 10.000đ, là bội số giá credit). Điền Client ID, API key và checksum key của PayOS; cấu hình webhook /api/payos/webhook trên domain HTTPS của ứng dụng. Đối soát hết đơn đang chờ trước khi đổi tài khoản PayOS. Giá mới chỉ áp dụng cho đơn mới. Key để trống giữ nguyên; đánh dấu xóa để gỡ.',
-  'admin-ai': 'Nhập model và Gemini API key của hệ thống, bật nhận review bằng key hệ thống khi sẵn sàng. Phí review: hệ thống 10 credit, key cá nhân 3 credit. Giới hạn phút/ngày/đồng thời nằm ở menu Giới hạn & chống spam. Key để trống giữ nguyên. Thay model không thay đổi kết quả review đã lưu.',
+  'admin-ai': 'Nhập model và Gemini API key của hệ thống, bật nhận review bằng key hệ thống khi sẵn sàng. Cấu hình phí riêng cho review, cải tiến và phản hồi reviewer, theo key hệ thống/key cá nhân; 0 là miễn phí. Giá mới chỉ áp dụng lượt mới. Chế độ đọc đoạn liên quan chỉ áp dụng góp ý; review đầy đủ luôn đọc toàn văn. Giới hạn phút/ngày/đồng thời nằm ở menu Giới hạn & chống spam. Key để trống giữ nguyên. Thay model không thay đổi kết quả review đã lưu.',
   'admin-auth': 'Google Client ID phải khớp OAuth web client; authorized JavaScript origin trùng APP_BASE_URL. Turnstile cần cả site key và secret key trước khi bật CAPTCHA; domain phải có trong cấu hình Turnstile. APP_BASE_URL, HTTPS và admin đầu tiên được cấu hình bằng ENV. Không dùng API key Gemini vào ô Google Client ID.',
   'admin-review-types': 'Tạo hoặc nạp hướng dẫn Markdown UTF-8 tối đa 128 KB, đặt tên/mô tả rồi bật cho người dùng. Nội dung hướng dẫn quyết định tiêu chí review. Sửa tạo phiên bản mới; review cũ giữ bản hướng dẫn đã dùng. Tắt loại review để ngừng nhận lượt mới.',
   'admin-formats': 'Bắt đầu từ preset IEEE/Springer hoặc nạp PDF, Word .docx, LaTeX .tex, JSON tối đa 10 MB. File .doc cần đổi sang .docx. Template nhập tạo bản nháp; xem lại quy tắc khổ giấy, font, cột, số trang và mục kiểm tra thủ công trước khi bật. Template không tự bảo đảm mọi quy định của nơi nộp bài đều được kiểm tra.',
@@ -47,6 +50,8 @@ async function renderAdmin(name = 'admin-dashboard') {
   const current = () => generation === adminGeneration && state.currentView === name;
   try {
     if (name === 'admin-dashboard') await renderAdminDashboard(root, current);
+    else if (name === 'admin-papers') await renderAdminPapers(root);
+    else if (name === 'admin-tokens') await renderTokenUsage(root);
     else if (name === 'admin-users') await (adminState.selected ? renderAdminUser(root, current) : renderAdminUsers(root, current));
     else if (['admin-payments', 'admin-credits', 'admin-activity'].includes(name)) {
       const kind = {'admin-payments': 'orders', 'admin-credits': 'credits', 'admin-activity': 'activity'}[name];
@@ -106,8 +111,9 @@ async function renderAdminUser(root, current) {
   root.insertAdjacentHTML('beforeend', `<section class="panel account-section"><button id="admin-user-back" class="text-button">← Danh sách người dùng</button><h2>${escapeHtml(u.name)}</h2><p>${escapeHtml(u.email)} · #${u.id} · ${u.disabled ? 'Vô hiệu hóa' : 'Đang hoạt động'}</p><p class="account-muted">Tham gia ${adminDate(u.created_at)} · ${data.active_sessions} phiên còn hạn<br>${escapeHtml(u.affiliation)}</p>
     <form id="admin-user-access" class="admin-toolbar"><label>Quyền<select name="role"><option value="user">User</option><option value="admin">Admin</option></select></label><label>Trạng thái<select name="disabled"><option value="false">Active · Đang hoạt động</option><option value="true">Deactive · Vô hiệu hóa</option></select></label><button class="button button-primary" ${u.id === state.user.id ? 'disabled' : ''}>Lưu quyền & trạng thái</button></form></section>
     <div class="admin-metrics account-section">${adminCard('Số dư hiện tại', `${adminNumber(u.credits)} credit`)}${adminCard('Tổng tiền đã nạp', money(f.revenue_vnd), `${f.paid_orders} đơn đã thanh toán`)}${adminCard('Đã dùng / Đã hoàn', `${adminNumber(f.spent_credits)} / ${adminNumber(f.refunded_credits)}`, `Credit nạp ${adminNumber(f.topup_credits)}`)}${adminCard('Dung lượng', `${storageBytes(s.used_bytes)} / ${storageBytes(s.quota_bytes)}`, data.library_locked ? 'Thư viện đang khóa do hết hạn' : s.over_quota ? 'Đang vượt hạn mức' : 'Trong hạn mức')}</div>
-    <section class="panel account-section"><h2>Tài nguyên & sử dụng</h2><p>PDF ${storageBytes(s.pdf_bytes)} · Kết quả ${storageBytes(s.artifact_bytes)} · Upload giữ chỗ ${storageBytes(s.reserved_bytes)}</p><p>Gói mua thêm: ${sub.units * 100} MB${sub.expires_at ? ` · ${sub.active ? 'Còn hạn' : 'Hết hạn'} ${storageDate(sub.expires_at)} · Gia hạn ${sub.renewal_cost} credit` : ''}</p>${adminTable(['Tác vụ hiện còn', 'Trạng thái', 'Số lượng'], Object.entries(data.jobs).flatMap(([kind, rows]) => rows.map(r => [kind === 'reviews' ? 'Review AI' : 'Format', escapeHtml(r.status), r.count])))}<details><summary>Bộ đếm chống spam gần đây (UTC)</summary>${adminTable(['Loại', 'Bắt đầu cửa sổ', 'Lượt'], data.budgets.map(b => [escapeHtml(b.action), new Date(b.window * 1000).toISOString(), b.count]))}</details></section>
+    <section class="panel account-section"><button class="button button-ghost" id="user-token-usage">Xem token AI của tài khoản</button><h2>Tài nguyên & sử dụng</h2><p>PDF ${storageBytes(s.pdf_bytes)} · Kết quả ${storageBytes(s.artifact_bytes)} · Upload giữ chỗ ${storageBytes(s.reserved_bytes)}</p><p>Gói mua thêm: ${sub.units * 100} MB${sub.expires_at ? ` · ${sub.active ? 'Còn hạn' : 'Hết hạn'} ${storageDate(sub.expires_at)} · Gia hạn ${sub.renewal_cost} credit` : ''}</p>${adminTable(['Tác vụ hiện còn', 'Trạng thái', 'Số lượng'], Object.entries(data.jobs).flatMap(([kind, rows]) => rows.map(r => [kind === 'reviews' ? 'Review AI' : 'Format', escapeHtml(r.status), r.count])))}<details><summary>Bộ đếm chống spam gần đây (UTC)</summary>${adminTable(['Loại', 'Bắt đầu cửa sổ', 'Lượt'], data.budgets.map(b => [escapeHtml(b.action), new Date(b.window * 1000).toISOString(), b.count]))}</details></section>
     <section class="panel account-section"><div class="admin-tabs" role="group" aria-label="Thông tin người dùng"><button class="button button-ghost" data-user-report="papers">Bài & tài nguyên</button><button class="button button-ghost" data-user-report="orders">Nạp tiền</button><button class="button button-ghost" data-user-report="credits">Sử dụng credit</button><button class="button button-ghost" data-user-report="activity">Nhật ký</button></div><div id="admin-user-records"></div></section>`);
+  $('#user-token-usage').onclick = () => { tokenFilters = {user_id: id}; showView('admin-tokens'); };
   $('#admin-user-back').onclick = () => { adminState.selected = null; renderAdmin('admin-users').catch(e => toast(e.message, 'error')); };
   const form = $('#admin-user-access'); form.elements.role.value = u.role; form.elements.disabled.value = String(Boolean(u.disabled));
   form.onsubmit = event => {
@@ -142,7 +148,7 @@ async function adminReport(root, kind, userId = null) {
       rows = data.items.map(r => [userLink(r), `${r.delta > 0 ? '+' : ''}${adminNumber(r.delta)}`, escapeHtml({topup:'Nạp',review:'Review',storage:'Dung lượng',refund:'Hoàn phí'}[r.kind] || r.kind), escapeHtml(r.reference), adminDate(r.created_at)]);
     } else if (kind === 'papers') {
       heads = ['Bài', 'Trạng thái', 'Dung lượng', 'Lưu trữ', 'Upload'];
-      rows = data.items.map(r => [`#${r.id} · ${escapeHtml(r.title)}<small>${escapeHtml(r.filename)}</small>`, r.deletion_pending ? 'Đang xóa' : escapeHtml(r.status), storageBytes(r.file_size + r.artifact_bytes), r.drive_files ? 'Có file trên Drive' : 'Local', adminDate(r.uploaded_at)]);
+      rows = data.items.map(r => [`<button class="text-button" data-admin-paper="${r.id}">#${r.id} · ${escapeHtml(r.title)}</button><small>${escapeHtml(r.filename)}</small>`, r.deletion_pending ? 'Đang xóa' : escapeHtml(r.status), storageBytes(r.file_size + r.artifact_bytes), r.drive_files ? 'Có file trên Drive' : 'Local', adminDate(r.uploaded_at)]);
     } else {
       heads = ['Tài khoản', 'Sự kiện', 'Đối tượng / Người thao tác', 'Chi tiết', 'Ngày UTC'];
       rows = data.items.map(r => [userLink(r), escapeHtml(activityLabels[r.action] || r.action), `${r.entity_id ? '#' + r.entity_id : '—'}${r.actor_id ? ' · Admin #' + r.actor_id : ''}`, `<code>${escapeHtml(r.detail)}</code>`, escapeHtml(r.created_at)]);
@@ -152,6 +158,7 @@ async function adminReport(root, kind, userId = null) {
     $('[data-admin-next]', content).onclick = () => { page++; load().catch(e => toast(e.message, 'error')); };
     $$('[data-admin-sync]', content).forEach(button => button.onclick = () => withBusy(button, async () => { await api(`/api/admin/orders/${button.dataset.adminSync}/sync`, {method:'POST'}); toast('Đã đối soát đơn nạp.'); await load(); }));
     wireAdminUsers(content);
+    wireAdminPapers(content);
   }
   form.onsubmit = event => { event.preventDefault(); page = 1; withBusy($('button', form), load); };
   $$('[data-log-kind]', root).forEach(button => button.onclick = () => adminReport(root, button.dataset.logKind).catch(e => toast(e.message, 'error')));
@@ -165,17 +172,18 @@ async function renderAdminSettings(section, root, current) {
   const check = (name, label) => `<label class="check-label"><input type="checkbox" name="${name}" ${s[name] ? 'checked' : ''}> ${label}</label>`;
   const fields = {
     billing: input('credit_price_vnd','Giá 1 credit (VNĐ)','number') + input('minimum_topup_vnd','Nạp tối thiểu (VNĐ)','number') + input('payos_client_id','PayOS Client ID','text',false) + secret('payos_api_key','PayOS API key') + secret('payos_checksum_key','PayOS checksum key'),
-    ai: input('gemini_model','Gemini model') + secret('gemini_api_key','Gemini key hệ thống') + check('system_reviews_enabled','Cho phép review bằng key hệ thống'),
+    ai: input('gemini_model','Gemini model') + Object.entries(aiPriceLabels).map(([key, label]) => input(key,label,'number')).join('') + `<label>Ngữ cảnh góp ý<select name="assistance_context_mode"><option value="full">Đọc toàn văn</option><option value="retrieval">AI chọn đoạn liên quan (thử nghiệm)</option></select></label>` + secret('gemini_api_key','Gemini key hệ thống') + check('system_reviews_enabled','Cho phép review bằng key hệ thống'),
     auth: input('google_client_id','Google Client ID') + input('turnstile_site_key','Turnstile site key','text',false) + secret('turnstile_secret_key','Turnstile secret key') + check('captcha_enabled','Bật CAPTCHA'),
   };
   root.insertAdjacentHTML('beforeend', `<section class="panel account-section"><h2>${adminTitles['admin-' + section]}</h2><form id="settings-form" class="account-form"><div class="settings-grid">${fields[section]}</div><button class="button button-primary">Lưu cấu hình</button></form></section>`);
   const form = $('#settings-form');
+  if (section === 'ai') { form.elements.assistance_context_mode.value = s.assistance_context_mode; Object.keys(aiPriceLabels).forEach(k => {form.elements[k].min = 0; form.elements[k].max = 1000000; form.elements[k].step = 1;}); }
   if (section === 'billing') { form.elements.credit_price_vnd.min = 1; form.elements.minimum_topup_vnd.min = 10000; }
   form.onsubmit = event => {
     event.preventDefault();
     withBusy($('button', form), async () => {
       const values = Object.fromEntries(new FormData(form));
-      ['credit_price_vnd','minimum_topup_vnd'].forEach(key => { if (key in values) values[key] = Number(values[key]); });
+      ['credit_price_vnd','minimum_topup_vnd',...Object.keys(aiPriceLabels)].forEach(key => { if (key in values) values[key] = Number(values[key]); });
       ['system_reviews_enabled','captcha_enabled'].forEach(key => { if (form.elements[key]) values[key] = form.elements[key].checked; });
       ['gemini_api_key','payos_api_key','payos_checksum_key','turnstile_secret_key'].forEach(key => {
         if (!form.elements[key]) return;
