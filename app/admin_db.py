@@ -117,20 +117,26 @@ class AdminMixin:
                 'active_sessions': c.execute('SELECT COUNT(*) FROM sessions WHERE user_id=? AND expires_at>?', (user_id, int(time.time()))).fetchone()[0],
                 'budgets': [dict(r) for r in c.execute('SELECT action,window,count FROM usage_budgets WHERE user_id=? ORDER BY window DESC,action', (user_id,))]}
 
-    def admin_records(self, kind, user_id=None, page=1, limit=25, status='', start=None, end=None):
+    def admin_records(self, kind, user_id=None, page=1, limit=25, status='', start=None, end=None, q='', keyword='', topic=''):
         # Every SQL identifier below is chosen here, never from a query parameter.
         config = {
             'orders': ('orders r', 'r.user_id', 'r.created_at', 'r.id,r.user_id,r.amount,r.credits,r.status,r.created_at,r.paid_at'),
             'credits': ('credit_ledger r', 'r.user_id', 'r.created_at', 'r.id,r.user_id,r.delta,r.kind,r.reference,r.created_at'),
             'activity': ('user_activity r', 'r.user_id', 'r.created_at', 'r.id,r.user_id,r.actor_id,r.action,r.entity_id,r.detail,r.created_at'),
             'audit': ('admin_audit r', 'r.actor_id', 'r.created_at', 'r.id,r.actor_id,r.action,r.detail,r.created_at'),
-            'papers': ('papers r', 'r.owner_id', 'r.uploaded_at', "r.id,r.owner_id,r.title,r.filename,r.status,r.file_size,r.uploaded_at,r.deletion_pending,(SELECT COALESCE(SUM(size),0) FROM stored_files f WHERE f.paper_id=r.id AND kind='artifact') artifact_bytes,(SELECT COUNT(*) FROM stored_files f WHERE f.paper_id=r.id AND backend='drive') drive_files"),
+            'papers': ('papers r', 'r.owner_id', 'r.uploaded_at', "r.id,r.owner_id,r.title,r.filename,r.topic,r.keywords,r.status,r.file_size,r.uploaded_at,r.deletion_pending,(SELECT COALESCE(SUM(size),0) FROM stored_files f WHERE f.paper_id=r.id AND kind='artifact') artifact_bytes,(SELECT COUNT(*) FROM stored_files f WHERE f.paper_id=r.id AND backend='drive') drive_files"),
         }
         source, owner, stamp, fields = config[kind]
         terms, args = ['1'], []
         if user_id is not None:
             terms.append(f'{owner}=?'); args.append(user_id)
-        if status and kind == 'orders':
+        if kind == 'papers':
+            for value, fields_to_search in ((q, ('r.title', 'r.authors', 'r.abstract', 'u.email', 'u.name')),
+                                             (keyword, ('r.keywords',)), (topic, ('r.topic', 'r.abstract', 'r.title'))):
+                if value:
+                    terms.append('(' + ' OR '.join(f'{f} LIKE ?' for f in fields_to_search) + ')')
+                    args.extend([f'%{value}%'] * len(fields_to_search))
+        if status and kind in {'orders', 'papers'}:
             terms.append('r.status=?'); args.append(status)
         if start:
             terms += [f'datetime({stamp})>=?', f'datetime({stamp})<?']
@@ -138,7 +144,7 @@ class AdminMixin:
         clause = ' AND '.join(terms)
         with self.connect() as c:
             c.execute('BEGIN')
-            total = c.execute(f'SELECT COUNT(*) FROM {source} JOIN users u ON u.id={owner} WHERE {clause}', args).fetchone()[0]
+            total = c.execute(f'SELECT COUNT(*) FROM {source} LEFT JOIN users u ON u.id={owner} WHERE {clause}', args).fetchone()[0]
             rows = [dict(r) for r in c.execute(f'''SELECT {fields},u.email,u.name FROM {source}
-                JOIN users u ON u.id={owner} WHERE {clause} ORDER BY r.id DESC LIMIT ? OFFSET ?''', [*args, limit, (page-1)*limit])]
+                LEFT JOIN users u ON u.id={owner} WHERE {clause} ORDER BY r.id DESC LIMIT ? OFFSET ?''', [*args, limit, (page-1)*limit])]
             return {'items': rows, 'total': total, 'page': page, 'limit': limit}

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Liêm Research Paper — quản lý, review và kiểm tra định dạng bài báo khoa học">
   <title>Liêm Research Paper</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20260908-1">
-  <link rel="stylesheet" href="/static/studio.css?v=20260908-2">
-  <link rel="stylesheet" href="/static/admin.css?v=20260908-1">
+  <link rel="stylesheet" href="/static/styles.css?v=20261014-1">
+  <link rel="stylesheet" href="/static/studio.css?v=20261014-1">
+  <link rel="stylesheet" href="/static/admin.css?v=20261014-1">
 </head>
 <body>
   <section id="auth-loading" class="login-screen" role="status" aria-live="polite">
@@ -49,6 +49,8 @@
         <p class="admin-nav-title">VẬN HÀNH</p>
         <button class="nav-item" data-view="admin-dashboard"><span class="nav-icon">◴</span><span>Doanh thu & credit</span></button>
         <button class="nav-item" data-view="admin-users"><span class="nav-icon">♙</span><span>Người dùng</span></button>
+        <button class="nav-item" data-view="admin-papers"><span class="nav-icon">▧</span><span>Bài báo toàn hệ thống</span></button>
+        <button class="nav-item" data-view="admin-tokens"><span class="nav-icon">✧</span><span>Sử dụng token AI</span></button>
         <button class="nav-item" data-view="admin-payments"><span class="nav-icon">◈</span><span>Giao dịch nạp tiền</span></button>
         <button class="nav-item" data-view="admin-credits"><span class="nav-icon">▤</span><span>Sổ credit</span></button>
         <button class="nav-item" data-view="admin-activity"><span class="nav-icon">≡</span><span>Nhật ký hoạt động</span></button>
@@ -173,6 +175,7 @@
         <div><p class="eyebrow">NEW MANUSCRIPT</p><h2 id="upload-title">Upload bài báo</h2></div>
         <button class="icon-button" data-close-modal aria-label="Đóng">×</button>
       </div>
+      <p class="account-muted">Bài báo và kết quả được lưu theo tài khoản. Quản trị viên hệ thống có quyền xem nội dung để quản lý và hỗ trợ.</p>
       <form id="upload-form">
         <label class="dropzone" id="dropzone">
           <input type="file" id="pdf-file" name="file" accept="application/pdf,.pdf" required>
@@ -197,11 +200,12 @@
     <h2 id="storage-quota-title">Không đủ dung lượng upload</h2><p id="storage-quota-message"></p>
     <div class="storage-admin-actions"><button id="quota-cleanup" class="button button-primary">Chọn bài cũ để xóa</button><button id="quota-buy" class="button button-ghost">Mua thêm dung lượng</button><button id="quota-cancel" class="button button-ghost">Để sau</button></div>
   </dialog>
-  <script src="/static/app.js?v=20260908-4" defer></script>
-  <script src="/static/review-types.js?v=20260908-2" defer></script>
-  <script src="/static/formats.js?v=20260908-2" defer></script>
-  <script src="/static/storage.js?v=20260908-4" defer></script>
-  <script src="/static/admin.js?v=20260908-1" defer></script>
-  <script src="/static/accounts.js?v=20260908-4" defer></script>
+  <script src="/static/app.js?v=20261014-1" defer></script>
+  <script src="/static/ai-tools.js?v=20261014-1" defer></script>
+  <script src="/static/review-types.js?v=20261014-1" defer></script>
+  <script src="/static/formats.js?v=20261014-1" defer></script>
+  <script src="/static/storage.js?v=20261014-1" defer></script>
+  <script src="/static/admin.js?v=20261014-1" defer></script>
+  <script src="/static/accounts.js?v=20261014-1" defer></script>
 </body>
 </html>

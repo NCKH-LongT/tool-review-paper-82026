@@ -194,3 +194,7 @@ docker run --rm paperscope:test
 ```
 
 Google Login, Gemini tính phí, PayOS và HTTPS cần kiểm tra với cấu hình triển khai thực tế. Kiểm tra định dạng chạy local và có thể dùng khi các tích hợp AI/thanh toán chưa cấu hình, sau khi đăng nhập Google.
+
+## Staging và tùy chọn triển khai production
+
+Nhánh staging chạy validate, test, build và smoke test. Tham số Jenkins `DEPLOY_PRODUCTION` mặc định `false`; push nhánh không tự chạy bước **Deploy production**. Chỉ bật tham số trong **Build with Parameters** khi chủ động muốn triển khai image đã kiểm thử lên `https://review.paperlens.uk`. Các credentials, volume và cấu hình proxy production hiện có được giữ nguyên. Thông báo thành công phân biệt build kiểm thử và deployment thực tế.

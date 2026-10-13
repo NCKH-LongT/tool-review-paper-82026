@@ -6,6 +6,8 @@ import json
 import secrets
 import time
 
+from app.ai_features import TASKS
+
 
 ACCOUNT_SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -170,31 +172,48 @@ class AccountsMixin:
             c.execute('INSERT INTO admin_audit(actor_id,action,detail) VALUES(?,?,?)',
                       (actor_id, 'settings', json.dumps(sorted(values))))
 
-    def reserve_review(self, paper_id, user_id, strictness, model, mode, request_id=None, review_type_id=1):
+    def reserve_review(self, paper_id, user_id, strictness, model, mode, request_id=None, review_type_id=1, task_kind="review", user_input="", expected_cost=None):
         """The ownership check, duplicate check, debit and job creation are one transaction."""
+        if task_kind not in {'review', *TASKS}:
+            raise ValueError('Tác vụ AI không hợp lệ')
+        if task_kind == 'response' and not user_input.strip():
+            raise ValueError('Hãy nhập ý kiến reviewer')
+        if len(user_input.encode('utf-8')) > 24000:
+            raise ValueError('Nội dung yêu cầu tối đa 24 KB UTF-8')
+        if task_kind != 'review':
+            review_type_id = 0
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             if not c.execute('SELECT 1 FROM papers WHERE id=? AND owner_id=?', (paper_id, user_id)).fetchone():
                 raise LookupError('Không tìm thấy bài báo')
+            if not c.execute('SELECT 1 FROM users WHERE id=? AND disabled=0', (user_id,)).fetchone():
+                raise ValueError('Tài khoản đã bị vô hiệu hóa')
             if request_id:
                 replay = c.execute('SELECT * FROM reviews WHERE billing_user_id=? AND request_id=?', (user_id, request_id)).fetchone()
                 if replay:
-                    if (replay['paper_id'], replay['strictness'], replay['billing_mode'], replay['review_type_id']) != (paper_id, strictness, mode, review_type_id):
+                    if (replay['paper_id'], replay['strictness'], replay['billing_mode'], replay['review_type_id'], replay['task_kind'], replay['user_input']) != (paper_id, strictness, mode, review_type_id, task_kind, user_input):
                         raise ValueError('Mã yêu cầu review đã được sử dụng với cấu hình khác')
                     return {'id': replay['id'], 'status': replay['status']}, False
-            existing = c.execute("SELECT id,status FROM reviews WHERE paper_id=? AND status IN ('queued','running')",
+            existing = c.execute("SELECT * FROM reviews WHERE paper_id=? AND status IN ('queued','running')",
                                  (paper_id,)).fetchone()
             if existing:
-                return dict(existing), False
+                if not request_id and (existing['strictness'], existing['billing_mode'], existing['review_type_id'], existing['task_kind'], existing['user_input']) == (strictness, mode, review_type_id, task_kind, user_input):
+                    return {'id': existing['id'], 'status': existing['status']}, False
+                raise ValueError('Bài báo đã có tác vụ AI đang xử lý')
             self.assert_paper_idle_storage(c, paper_id)
             self.assert_capacity(user_id, 0, c)
-            template = c.execute('SELECT * FROM review_types WHERE id=? AND active=1', (review_type_id,)).fetchone()
+            template = (c.execute('SELECT * FROM review_types WHERE id=? AND active=1', (review_type_id,)).fetchone()
+                        if task_kind == 'review' else dict(id=0, name=TASKS[task_kind][0], revision=1,
+                            instructions=TASKS[task_kind][1], output_format='markdown'))
             if not template:
                 raise ValueError('Loại review không tồn tại hoặc đã được tắt')
             self.consume_job_budget(c, user_id, 'ai')
             if mode not in {'system', 'personal'}:
                 raise ValueError('Chế độ thanh toán không hợp lệ')
-            cost = 10 if mode == 'system' else 3
+            policy = self.ai_policy(c)
+            cost = policy[f'{mode}_{task_kind}_cost']
+            if expected_cost is not None and expected_cost != cost:
+                raise ValueError('Giá AI đã thay đổi. Hãy tải lại bài báo để xem giá mới trước khi chạy.')
             if cost and not c.execute('UPDATE users SET credits=credits-? WHERE id=? AND credits>=? AND disabled=0',
                                       (cost, user_id, cost)).rowcount:
                 raise ValueError('Không đủ credit. Vui lòng nạp thêm credit.')
@@ -204,6 +223,8 @@ class AccountsMixin:
                                (paper_id, strictness, model, user_id, mode, cost, request_id,
                                 template['id'], template['name'], template['revision'], template['instructions'], template['output_format']))
             review_id = cursor.lastrowid
+            c.execute('UPDATE reviews SET task_kind=?,user_input=?,context_mode=? WHERE id=?',
+                      (task_kind, user_input, 'full' if task_kind == 'review' else policy['assistance_context_mode'], review_id))
             if cost:
                 c.execute('INSERT INTO credit_ledger(user_id,delta,kind,reference) VALUES(?,?,?,?)',
                           (user_id, -cost, 'review', f'review:{review_id}'))

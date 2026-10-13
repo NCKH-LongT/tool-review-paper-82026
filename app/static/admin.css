@@ -31,3 +31,5 @@
   .admin-help { padding: 16px; }
   .admin-pagination span { width: 100%; }
 }
+
+.admin-paper-source { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }

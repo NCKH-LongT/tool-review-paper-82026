@@ -13,6 +13,7 @@ from app.review_types import ReviewTypesMixin
 from app.format_db import FormatMixin
 from app.storage_db import StorageMixin
 from app.admin_db import AdminMixin
+from app.ai_features import AIFeaturesMixin
 
 
 SCHEMA = """
@@ -60,7 +61,7 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-class Database(AccountsMixin, ReviewTypesMixin, FormatMixin, StorageMixin, AdminMixin):
+class Database(AccountsMixin, ReviewTypesMixin, FormatMixin, StorageMixin, AdminMixin, AIFeaturesMixin):
     def __init__(self, path: Path | str = DB_PATH) -> None:
         self.path = Path(path)
 
@@ -85,6 +86,7 @@ class Database(AccountsMixin, ReviewTypesMixin, FormatMixin, StorageMixin, Admin
         self.initialize_formats()
         self.initialize_storage()
         self.initialize_admin()
+        self.initialize_ai_features()
 
     @staticmethod
     def _paper_dict(row: sqlite3.Row) -> dict[str, Any]:
@@ -189,7 +191,7 @@ class Database(AccountsMixin, ReviewTypesMixin, FormatMixin, StorageMixin, Admin
         return paper
 
     def update_paper_profile(self, paper_id: int, **fields: Any) -> None:
-        allowed = {"title", "authors", "abstract", "keywords", "paper_type", "status"}
+        allowed = {"title", "authors", "abstract", "keywords", "paper_type", "status", "topic"}
         updates: list[str] = []
         values: list[Any] = []
         for key, value in fields.items():

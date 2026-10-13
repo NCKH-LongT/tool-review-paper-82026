@@ -7,16 +7,17 @@ Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản G
 - [Cấu hình, quản lý template và sử dụng kiểm tra định dạng](docs/format-checking.md)
 - [Cài đặt Linux, biến môi trường, Docker Compose và Jenkins](docs/deployment.md)
 - [Dung lượng 50 MB, gói mua bằng credit, Google Drive và rate limit](docs/storage-and-limits.md)
+- [Cấu hình phí AI, góp ý sửa bài, phản hồi reviewer, quản trị bài báo và token](docs/ai-assistance.md)
 - [Quản lý user, dashboard doanh thu/credit và hướng dẫn từng menu quản trị](docs/admin-guide.md)
 
 ## Chức năng
 
 - **Đăng ký / đăng nhập Google:** lần đăng nhập đầu tự tạo tài khoản; quản lý tên, tổ chức và giới thiệu trong hồ sơ. Không cần mật khẩu riêng.
-- **Thư viện riêng:** nội dung PDF/review chỉ truy cập được bởi chủ tài khoản. Admin xem metadata tài nguyên, giao dịch và nhật ký phục vụ vận hành.
-- **Gemini cá nhân:** mở Google AI Studio để tạo key rồi lưu key mã hóa trong profile. Review dùng **3 credit Liêm Research Paper / lần**; chi phí / quota Gemini thuộc tài khoản Google của người dùng. Liêm Research Paper không phát hành API key Google.
-- **Gemini hệ thống:** **10 credit / lần review**; mặc định **10 credit = 1.000 VNĐ** (100đ / credit), nạp tối thiểu **10.000 VNĐ = 100 credit**. Mỗi lần review lại là một lần tính phí mới.
+- **Thư viện riêng:** thư viện cá nhân chỉ hiển thị bài của chủ tài khoản. Admin có trang riêng để tìm kiếm và xem nội dung PDF/review/kiểm tra định dạng của các tài khoản; các lượt đọc được ghi nhật ký.
+- **Gemini cá nhân:** mở Google AI Studio để tạo key rồi lưu key mã hóa trong profile. Review mặc định dùng **3 credit Liêm Research Paper / lần**; chi phí / quota Gemini thuộc tài khoản Google của người dùng. Liêm Research Paper không phát hành API key Google.
+- **Gemini hệ thống:** mặc định **10 credit / lần review**; mặc định **10 credit = 1.000 VNĐ** (100đ / credit), nạp tối thiểu **10.000 VNĐ = 100 credit**. Mỗi lần review lại là một lần tính phí mới.
 - **PayOS:** tạo link thanh toán, lịch sử đơn nạp, đối soát, webhook có xác minh chữ ký, sổ biến động credit. Số tiền phải là bội số nguyên của giá credit.
-- **Admin:** quản lý giá credit, mức nạp tối thiểu, model / key Gemini, Google Client ID, CAPTCHA, PayOS, khóa / mở khóa và cấp quyền tài khoản, đối soát đơn. Thay đổi cấu hình và quyền được ghi nhật ký; giá mới không thay đổi số credit của đơn cũ.
+- **Admin:** cấu hình riêng phí review/cải tiến/phản hồi reviewer cho key hệ thống và cá nhân trên web; thống kê token theo bài/user/toàn hệ thống; quản lý giá credit, mức nạp tối thiểu, model / key Gemini, Google Client ID, CAPTCHA, PayOS, khóa / mở khóa và cấp quyền tài khoản, đối soát đơn. Thay đổi cấu hình và quyền được ghi nhật ký; giá mới không thay đổi số credit của đơn cũ.
 - **Dung lượng:** miễn phí 50 MB/tài khoản; admin chỉnh quota, giới hạn mỗi PDF và giá 100 MB/30 ngày. Mua thêm cộng dồn vào một gói, thu đủ phí phần thêm và giữ ngày gia hạn chung; gia hạn thanh toán toàn bộ dung lượng.
 - **Hết hạn và email:** vượt mức miễn phí sẽ khóa xem toàn bộ thư viện; vẫn cho gia hạn hoặc chọn bài xóa cứng DB + PDF + artifact. Sau 7 ngày tự dọn bài cũ nhất vượt mức, có email ghi phí gia hạn và credit còn thiếu. SMTP chưa gửi được thông báo thì chưa tự xóa; cấu hình SMTP qua ENV hoặc admin.
 - **Local/Google Drive:** quản lý vị trí từng file trong DB. Drive ghi local trước, upload và xác minh size/checksum rồi mới xóa local; lỗi giữ file để thử chuyển lại. Chọn local thì giữ file trên server.
@@ -103,7 +104,7 @@ Sinh khóa mã hóa cho production bằng:
 
 ## Tính phí và vận hành
 
-- Khi nhận review: kiểm tra quyền sở hữu và loại review đang bật, chống trùng job, kiểm tra credit, trừ **10 credit với key hệ thống / 3 credit với key cá nhân** và tạo job trong cùng transaction SQLite.
+- Khi nhận review: kiểm tra quyền sở hữu và loại review đang bật, chống trùng job, kiểm tra credit, trừ phí đã cấu hình theo tác vụ và key (review mặc định **10 credit với key hệ thống / 3 credit với key cá nhân**) và tạo job trong cùng transaction SQLite.
 - Review hoàn tất giữ khoản trừ. Review lỗi hoặc job gián đoạn khi máy chủ khởi động lại được đánh dấu thất bại và hoàn đúng khoản đã trừ một lần, kể cả key cá nhân.
 - Frontend gắn UUID cho yêu cầu review và nạp tiền. Retry cùng UUID không tạo thêm khoản trừ / đơn nạp; UUID review được lưu cả khi job đã hoàn tất.
 - **Chạy một API worker cho mỗi database**, không dùng nhiều replica chia sẻ database này. Khóa tiến trình ngăn worker thứ hai chạy nhầm quy trình phục hồi. Tắt `REVIEW_APP_RELOAD` khi vận hành thực tế. Kiến trúc hiện dùng tác vụ nền trong tiến trình, chưa có hàng đợi worker phân tán.
@@ -128,6 +129,7 @@ Trước khi nâng cấp bản đang chạy, dừng server và sao lưu database
 node --check app/static/app.js
 node --check app/static/accounts.js
 node --check app/static/admin.js
+node --check app/static/ai-tools.js
 ```
 
 Bộ kiểm thử sử dụng database tạm, Google / Turnstile / API thanh toán giả lập; kiểm tra chữ ký webhook qua PayOS SDK thật với khóa test, chống trùng và số dư khi chạy đồng thời. Không gọi Gemini tính phí, đăng nhập Google thật hay chuyển khoản thật. Cần kiểm thử cuối với thông tin tích hợp thật trên tên miền triển khai.
@@ -148,4 +150,4 @@ $env:PAPERSCOPE_BROWSER_TEST='1'
 - Artifact: `outputs/<paper_slug>/review_<id>_<strictness>/`.
 - Khóa local: `data/.encryption-key` (không dùng khi đã có `APP_ENCRYPTION_KEY`).
 
-Chỉ public thư mục `app/static/`; không public trực tiếp `data/` hoặc `outputs/`. API đọc PDF / báo cáo luôn yêu cầu phiên và chủ sở hữu. Toàn văn bản thảo được gửi tới Gemini khi người dùng chạy review.
+Chỉ public thư mục `app/static/`; không public trực tiếp `data/` hoặc `outputs/`. API thư viện cá nhân yêu cầu phiên và chủ sở hữu; API đọc nội dung quản trị yêu cầu quyền admin và ghi audit. Toàn văn bản thảo được gửi tới Gemini khi người dùng chạy review.
