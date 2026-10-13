@@ -176,7 +176,7 @@ Các PDF ở thư mục gốc và artifact cũ trong `outputs/` là dữ liệu 
 | Google Identity Services script | Hiển thị popup đăng nhập Google |
 | Turnstile script | Hiển thị CAPTCHA khi được bật |
 
-Frontend không sử dụng React/Vue, Node runtime, npm package hoặc bundler. Node.js chỉ được Jenkins dùng để chạy `node --check` trên JavaScript.
+Frontend không sử dụng React/Vue, Node runtime, npm package hoặc bundler. Jenkins chạy `node --check` trong Docker stage `frontend-check` dùng `node:22-alpine`; agent không cần cài Node.js.
 
 ### 4.5 Kiểm thử và triển khai
 

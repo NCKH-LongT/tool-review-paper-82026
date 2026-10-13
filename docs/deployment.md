@@ -144,20 +144,20 @@ Repo có `Jenkinsfile` Declarative Pipeline. Tạo Pipeline from SCM hoặc Mult
 Agent Linux gắn label **docker** cần:
 
 - Docker CLI và quyền truy cập Docker Engine đang chạy, Docker Compose;
-- Node.js 22+ để kiểm tra cú pháp JavaScript;
+- Không cần cài Node.js trên agent: Docker stage `frontend-check` dùng `node:22-alpine` để kiểm tra tất cả `app/static/*.js`; Docker Engine cần tải được image này;
 - Python 3 để chạy các script CI nhỏ (test ứng dụng chạy trong image Python 3.12);
 - plugin Pipeline, Git và JUnit của Jenkins.
 
 Pipeline theo [cú pháp Jenkins Declarative](https://www.jenkins.io/doc/book/pipeline/syntax/) thực hiện:
 
 1. Checkout mã nguồn; tạo tên container/image riêng theo job/build.
-2. Kiểm tra cú pháp bốn file JavaScript và Compose với `.env.example` tạm.
+2. Kiểm tra cú pháp toàn bộ `app/static/*.js` trong Docker và Compose với `.env.example` tạm.
 3. Build Docker stage `test`, chạy pytest và thu `test-results.xml` vào JUnit.
 4. Build stage `runtime`.
 5. Khởi động container thử với dữ liệu tmpfs mới và chờ healthy; không truyền secret, không publish cổng host.
 6. Dọn container thử và image test; giữ image runtime `paperscope:<jenkins-build-tag>` trên agent khi build xong.
 
-Pipeline không yêu cầu credential production, không tự push registry hoặc triển khai. Để triển khai image đã kiểm thử trên cùng máy Docker, đặt `PAPERSCOPE_IMAGE` bằng tag Jenkins đã báo, sau đó:
+Pipeline staging tự triển khai production sau smoke test, sử dụng credentials `paperlens-github` và `paperlens-production-env` đã cấu hình trong Jenkins; không tự push registry. Khi triển khai thủ công trên cùng máy Docker, đặt `PAPERSCOPE_IMAGE` bằng tag đã kiểm thử, sau đó:
 
 ```bash
 docker compose up -d --no-build --wait
@@ -198,3 +198,7 @@ Google Login, Gemini tính phí, PayOS và HTTPS cần kiểm tra với cấu h�
 ## Staging và tự động triển khai production
 
 Nhánh staging giữ luồng tự động triển khai production: Jenkins chạy validate, test, build và smoke test, sau đó chạy **Deploy production** lên `https://review.paperlens.uk` khi các bước trước thành công. Không cần bật tham số `DEPLOY_PRODUCTION`. Các credentials, volume và cấu hình proxy production hiện có được giữ nguyên. Việc push kích hoạt triển khai khi webhook/job Jenkins của repository đã được cấu hình.
+
+### Lỗi `node: not found` trên Jenkins
+
+Bước validate chạy `docker build --target frontend-check` thay cho lệnh `node` trên agent. Source JavaScript được COPY vào image, không bind mount workspace nên dùng được cả khi Jenkins ở container và kết nối Docker Engine bên ngoài. Nếu validate thất bại trước khi chạy test, Jenkins báo chưa có JUnit report; không đọc nhầm report của build trước.

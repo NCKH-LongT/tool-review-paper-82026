@@ -11,9 +11,11 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+                sh 'rm -f test-results.xml'
                 script {
                     env.CI_SUFFIX = env.BUILD_TAG.toLowerCase().replaceAll('[^a-z0-9_.-]', '-').take(100)
                     env.CI_IMAGE = "paperscope:${env.CI_SUFFIX}"
+                    env.CI_FRONTEND_IMAGE = "paperscope-frontend:${env.CI_SUFFIX}"
                     env.CI_TEST_IMAGE = "paperscope-test:${env.CI_SUFFIX}"
                     env.CI_TEST_CONTAINER = "${env.CI_SUFFIX}-tests"
                     env.CI_SMOKE_CONTAINER = "${env.CI_SUFFIX}-smoke"
@@ -22,15 +24,10 @@ pipeline {
         }
         stage('Validate frontend & Compose') {
             steps {
-                // The agent needs Node.js 22+ and Docker Compose. No production .env is read.
+                // Node runs inside the build stage; no agent install or workspace bind mount.
+                // Only allowlisted source files enter Docker. No production .env is read.
                 sh '''
-                    node --check app/static/app.js
-                    node --check app/static/accounts.js
-                    node --check app/static/review-types.js
-                    node --check app/static/formats.js
-                    node --check app/static/storage.js
-                    node --check app/static/admin.js
-                    node --check app/static/ai-tools.js
+                    docker build --target frontend-check -t "$CI_FRONTEND_IMAGE" .
                     python3 scripts/check_compose.py
                 '''
             }
@@ -219,10 +216,17 @@ PAPERLENS_PY
     }
     post {
         always {
-            junit allowEmptyResults: true, testResults: 'test-results.xml'
+            script {
+                if (fileExists('test-results.xml')) {
+                    junit testResults: 'test-results.xml'
+                } else {
+                    echo 'No JUnit report was produced; the test stage did not complete.'
+                }
+            }
             sh '''
                 if [ -n "${CI_TEST_CONTAINER:-}" ]; then docker rm -f "$CI_TEST_CONTAINER" >/dev/null 2>&1 || true; fi
                 if [ -n "${CI_SMOKE_CONTAINER:-}" ]; then docker rm -f "$CI_SMOKE_CONTAINER" >/dev/null 2>&1 || true; fi
+                if [ -n "${CI_FRONTEND_IMAGE:-}" ]; then docker image rm "$CI_FRONTEND_IMAGE" >/dev/null 2>&1 || true; fi
                 if [ -n "${CI_TEST_IMAGE:-}" ]; then docker image rm "$CI_TEST_IMAGE" >/dev/null 2>&1 || true; fi
             '''
         }
