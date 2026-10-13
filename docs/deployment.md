@@ -144,7 +144,7 @@ Repo có `Jenkinsfile` Declarative Pipeline. Tạo Pipeline from SCM hoặc Mult
 Agent Linux gắn label **docker** cần:
 
 - Docker CLI và quyền truy cập Docker Engine đang chạy, Docker Compose;
-- Node.js 22+ để kiểm tra cú pháp JavaScript;
+- Không cần cài Node.js trên agent: Docker stage `frontend-check` dùng `node:22-alpine` để kiểm tra tất cả `app/static/*.js`; Docker Engine cần tải được image này;
 - Python 3 để chạy các script CI nhỏ (test ứng dụng chạy trong image Python 3.12);
 - plugin Pipeline, Git và JUnit của Jenkins.
 
@@ -194,3 +194,7 @@ docker run --rm paperscope:test
 ```
 
 Google Login, Gemini tính phí, PayOS và HTTPS cần kiểm tra với cấu hình triển khai thực tế. Kiểm tra định dạng chạy local và có thể dùng khi các tích hợp AI/thanh toán chưa cấu hình, sau khi đăng nhập Google.
+
+### Lỗi `node: not found` trên Jenkins
+
+Bước validate chạy `docker build --target frontend-check` thay cho lệnh `node` trên agent. Source JavaScript được COPY vào image, không bind mount workspace nên dùng được cả khi Jenkins ở container và kết nối Docker Engine bên ngoài. Nếu validate thất bại trước khi chạy test, Jenkins báo chưa có JUnit report; không đọc nhầm report của build trước.
