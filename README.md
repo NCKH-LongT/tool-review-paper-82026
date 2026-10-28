@@ -56,6 +56,23 @@ Trang chủ chuyển về hostname được cấu hình trong `APP_BASE_URL` đ�
 
 Mỗi lần nhận review chụp lại tên loại, phiên bản, nội dung hướng dẫn, định dạng báo cáo và phí. Sửa hoặc tắt loại review không làm thay đổi job đã nhận / báo cáo cũ. Bản chụp nằm trong database và các artifact `review_template.md`, `review_metadata.json`; báo cáo tùy chỉnh nằm ở `final_review.md`. Báo cáo hội nghị giữ các artifact song ngữ cũ.
 
+## Chọn hướng review hiệu quả
+
+| Mục tiêu | Loại / công cụ | Kết quả |
+|---|---|---|
+| Đánh giá khoa học tổng thể theo phiếu TPC | Review hội nghị | Báo cáo Anh–Việt, điểm 1–5, chín artifact và khuyến nghị hội nghị. |
+| Chuẩn bị bài ứng dụng / đóng góp tăng tiến cho tạp chí | Review bài báo ứng dụng (định hướng Q4) | P1–P11, Writing Craft R1–R7, claim–evidence A1–A4, kế hoạch sửa ưu tiên. |
+| Kiểm tra template, khổ giấy, bố cục | Chuẩn định dạng | Báo cáo định dạng riêng theo template đã chọn. |
+| Sửa một phần hoặc chuẩn bị phản hồi reviewer | Góp ý sửa bài / phản hồi reviewer | Gợi ý có bằng chứng; thực nghiệm cần bổ sung được tách khỏi sửa văn bản. |
+
+Loại review bài báo ứng dụng được thêm **một lần khi khởi động bản nâng cấp**, dùng ID tự cấp và giữ nguyên loại tùy chỉnh đã có. Admin có thể sửa hoặc tắt trong **Loại review**; khởi động lại không ghi đè. Chọn loại này trên bài báo rồi chạy review theo cơ chế phí hiện có. Báo cáo là Markdown và giữ snapshot hướng dẫn; không đưa điểm /100 vào thống kê điểm hội nghị /5.
+
+Bộ tiêu chí thích nghi từ file `review-baibao-1.md`: tổng P1–P10 thực tế **101**, chuẩn hóa /100 theo mục áp dụng; R1–R7 báo riêng /17; P11 là trạng thái đạo đức. Đây là rubric nội bộ, không phải tiêu chuẩn Scopus chung hay bảo đảm nhận bài. Mốc độ dài, số baseline, DPI phải xét theo loại bài và yêu cầu venue được cung cấp. Không suy luận tác giả dùng AI từ văn phong.
+
+Luồng đề xuất: review toàn văn → xử lý lỗi khoa học và claim thiếu bằng chứng → bổ sung thực nghiệm cần thiết → sửa từng mục → kiểm tra định dạng → review lại cùng loại và mức nghiêm để đối chiếu. Với mỗi vấn đề, theo dõi vị trí, ưu tiên, cách sửa và bằng chứng hoàn thành.
+
+Xem [đối chiếu tiêu chí, giới hạn và hướng mở rộng](docs/review-workflow.md) và [rubric tích hợp](app/review_templates/applied_journal.md).
+
 ## Cấu hình đăng nhập và admin
 
 1. Tạo OAuth Client ID loại **Web application** trong Google Cloud, cấu hình consent screen, thêm người thử nghiệm nếu ứng dụng còn ở chế độ testing.

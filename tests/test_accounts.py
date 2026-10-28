@@ -594,7 +594,7 @@ def test_review_type_admin_import_edit_disable_and_validation(env):
     assert client.get(f'/api/admin/review-types/{template["id"]}/file').text == markdown
     result = client.put(f'/api/admin/review-types/{template["id"]}', json={'name': 'Tạp chí v2', 'instructions': '# Changed', 'active': False})
     assert result.status_code == 200 and result.json()['revision'] == 2
-    assert len(client.get('/api/review-types').json()) == 1
+    assert {item['id'] for item in client.get('/api/review-types').json()} == {item['id'] for item in types}
     for filename, content, expected in [('bad.txt', b'text', 415), ('empty.md', b' ', 422), ('invalid.md', b'\xff', 422), ('big.md', b'x' * 131073, 413)]:
         assert client.post('/api/admin/review-types/import', data={'name': 'Test'},
                            files={'file': (filename, content, 'text/markdown')}).status_code == expected

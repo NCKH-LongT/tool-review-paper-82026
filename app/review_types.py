@@ -1,5 +1,6 @@
 """Versioned review instructions authored by administrators."""
 import json
+from pathlib import Path
 
 from app.config import PROJECT_AGENT_PATH, REVIEW_SPEC_PATH
 
@@ -24,6 +25,21 @@ class ReviewTypesMixin:
                                 + '\n\nCANONICAL SPECIFICATION:\n' + REVIEW_SPEC_PATH.read_text(encoding='utf-8'))
                 c.execute("INSERT INTO review_types(id,name,description,instructions,output_format) VALUES(1,?,?,?,'conference')",
                           ('Review hội nghị', 'Đánh giá khoa học song ngữ theo phiếu hội nghị hiện tại.', instructions))
+            # A migration marker preserves administrator edits, disabling and deletion.
+            # Allocate the ID dynamically: existing custom types may already use ID 2.
+            migration = 'applied_journal_review_v1'
+            c.execute('CREATE TABLE IF NOT EXISTS app_migrations ('
+                      'name TEXT PRIMARY KEY, detail TEXT NOT NULL, '
+                      'applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)')
+            if not c.execute('SELECT 1 FROM app_migrations WHERE name=?', (migration,)).fetchone():
+                instructions = (Path(__file__).parent / 'review_templates' / 'applied_journal.md').read_text(encoding='utf-8')
+                cursor = c.execute(
+                    "INSERT INTO review_types(name,description,instructions,output_format) VALUES(?,?,?,'markdown')",
+                    ('Review bài báo ứng dụng (định hướng Q4)',
+                     'Kỹ thuật P1–P11, Writing Craft R1–R7, claim–evidence A1–A4 và kế hoạch sửa ưu tiên; rubric nội bộ.',
+                     instructions))
+                c.execute('INSERT INTO app_migrations(name,detail) VALUES(?,?)',
+                          (migration, json.dumps({'review_type_id': cursor.lastrowid})))
             columns = {r['name'] for r in c.execute('PRAGMA table_info(reviews)')}
             for name, definition in {
                 'review_type_id': 'INTEGER NOT NULL DEFAULT 1',
