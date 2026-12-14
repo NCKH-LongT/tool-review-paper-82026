@@ -202,9 +202,12 @@ def test_last_credit_cannot_fund_two_papers(env, tmp_path):
     assert db.user(user['id'])['credits'] == 0
 
 
-def test_review_personal_key_and_failure_refund(env, tmp_path, monkeypatch):
+@pytest.mark.parametrize('admin', [False, True])
+def test_review_personal_key_and_failure_refund(env, tmp_path, monkeypatch, admin):
     client, db, security = env
-    user = login(client, db, credits=10)
+    user = login(client, db, admin=admin, credits=0 if admin else 10)
+    costs = {'system': 0, 'personal': 0} if admin else {'system': 10, 'personal': 3}
+    assert client.get('/api/auth/me').json()['user']['review_costs'] == costs
     pid = paper(db, tmp_path, user['id'])
     personal_key = 'personal-secret-not-system-key'
     db.update_user(user['id'], gemini_key=security.encrypt(personal_key))
@@ -219,10 +222,16 @@ def test_review_personal_key_and_failure_refund(env, tmp_path, monkeypatch):
         result = client.post(f'/api/papers/{pid}/review', data={'billing_mode': mode})
         assert result.status_code == 202
         review = client.get('/api/reviews/' + str(result.json()['review_id']))
-        assert review.json()['status'] == 'failed'
+        job = review.json()
+        assert job['status'] == 'failed' and job['credit_cost'] == costs[mode]
+        assert bool(job['refunded']) == (not admin)
+        if admin:
+            assert 'credit' not in job['error']
         assert personal_key not in review.text
         assert used[-1] == expected_key
-        assert db.user(user['id'])['credits'] == 10
+        assert db.user(user['id'])['credits'] == user['credits']
+    if admin:
+        assert db.wallet(user['id'])['ledger'] == []
 
 
 def test_review_success_charged_once_and_restart_refund(env, tmp_path, monkeypatch):
@@ -249,11 +258,30 @@ def test_review_preconditions_do_not_debit(env, tmp_path):
     client, db, _ = env
     user = login(client, db)
     pid = paper(db, tmp_path, user['id'])
-    assert client.post(f'/api/papers/{pid}/review').status_code == 409
+    assert client.post(f'/api/papers/{pid}/review', data={'role': 'admin', 'credit_cost': 0}).status_code == 409
     assert client.post(f'/api/papers/{pid}/review', data={'billing_mode': 'personal'}).status_code == 422
     assert client.post(f'/api/papers/{pid}/review', data={'billing_mode': 'free'}).status_code == 422
     assert db.wallet(user['id'])['ledger'] == []
     assert db.get_paper(pid)['reviews'] == []
+
+
+def test_review_checks_active_owner_role_at_reservation(env, tmp_path):
+    client, db, _ = env
+    other = login(client, db)
+    pid = paper(db, tmp_path, other['id'])
+    admin = login(client, db, 'admin', admin=True)
+    assert client.post(f'/api/papers/{pid}/review').status_code == 404
+    own = paper(db, tmp_path, admin['id'], 'own.pdf')
+    assert client.post(f'/api/papers/{own}/review', data={'billing_mode': 'personal'}).status_code == 422
+    with db.connect() as c:
+        c.execute("UPDATE users SET role='user' WHERE id=?", (admin['id'],))
+    with pytest.raises(ValueError, match='Không đủ credit'):
+        db.reserve_review(own, admin['id'], 'balanced', 'test', 'system')
+    with db.connect() as c:
+        c.execute("UPDATE users SET role='admin', disabled=1 WHERE id=?", (admin['id'],))
+    with pytest.raises(LookupError):
+        db.reserve_review(own, admin['id'], 'balanced', 'test', 'system')
+    assert db.get_paper(own)['reviews'] == []
 
 
 def signed_webhook(order, **changes):
@@ -510,6 +538,7 @@ def test_browser_account_workflows(env, monkeypatch, tmp_path):
         expect(page.locator('#metric-total')).to_have_text('1')
         assert page.evaluate('window.loginWasVisible') is False
         page.locator('[data-view="profile"]').click()
+        expect(page.locator('#profile-view')).to_contain_text('key cá nhân dùng 0 credit')
         page.locator('#profile-form input[name="name"]').fill('Researcher Updated')
         page.locator('#profile-form button').click()
         expect(page.locator('#account-name')).to_have_text('Researcher Updated')
@@ -519,6 +548,8 @@ def test_browser_account_workflows(env, monkeypatch, tmp_path):
         assert security.decrypt(db.user(user['id'])['gemini_key']) == 'personal-browser-test-secret'
         page.locator('[data-view="wallet"]').click()
         expect(page.locator('#wallet-balance')).to_have_text('10')
+        expect(page.locator('.wallet-hero')).to_contain_text('Key hệ thống: 0 credit')
+        expect(page.locator('.wallet-hero')).to_contain_text('Key cá nhân: 0 credit')
         expect(page.locator('#credit-estimate')).to_have_text('Nhận 100 credit')
         page.locator('[data-amount="20000"]').click()
         expect(page.locator('#credit-estimate')).to_have_text('Nhận 200 credit')
@@ -546,16 +577,22 @@ def test_browser_account_workflows(env, monkeypatch, tmp_path):
         page.locator('[data-view="papers"]').click()
         page.locator('#paper-list [data-paper-id]').first.click()
         expect(page.locator('#review-type-1 option')).to_have_count(2)
+        expect(page.locator('#billing-1 option')).to_have_text(['Hệ thống · 0 credit', 'Key cá nhân · 0 credit'])
+        expect(page.locator('#drawer-body')).to_contain_text('Không giới hạn lượt review')
         page.locator('.review-options summary').click()
         page.locator('#venue_constraints-1').fill('Computer science')
         page.locator('#style_preferences-1').fill('Concise prose')
         page.locator('#review-type-1').select_option(str(custom_id))
         page.locator('#billing-1').select_option('personal')
-        job, _ = db.reserve_review(1, user['id'], 'balanced', 'test', 'personal', 'browser-report', custom_id)
+        monkeypatch.setattr(main, 'run_review_job', lambda *args: None)
+        page.locator('#start-review').click()
+        expect(page.locator('.review-history')).to_contain_text('0 credit')
+        job = db.get_paper(1)['reviews'][0]
+        assert job['review_type_id'] == custom_id and job['billing_mode'] == 'personal'
+        assert job['credit_cost'] == 0 and db.user(user['id'])['credits'] == 110
         report = '# Custom report\n\n| Item | Finding |\n| --- | --- |\n| Method | Good |\n\n- Evidence\n\n```text\n<script>window.injected=true</script>\n```'
         db.complete_review(job['id'], 1, {}, report, '')
-        page.evaluate('openPaper(1)')
-        page.locator(f'[data-view-review="{job["id"]}"]').click()
+        page.locator(f'[data-view-review="{job["id"]}"]').click(timeout=15000)
         expect(page.locator('#report-slot table')).to_be_visible()
         expect(page.locator('#report-slot ul li')).to_have_text('Evidence')
         assert page.locator('#report-slot .language-tabs').count() == 0
@@ -609,15 +646,16 @@ def test_custom_review_uses_snapshot_without_conference_schema(env, tmp_path, mo
     import json
     import app.reviewer as reviewer
     client, db, _ = env
-    user = login(client, db, 'admin', admin=True, credits=20)
+    admin = login(client, db, 'admin', admin=True)
+    user = login(client, db, credits=20)
     pid = paper(db, tmp_path, user['id'], 'paper.md')
     (tmp_path / 'paper.md').write_text('# Intro\n# Methods\nFull methods', encoding='utf-8')
-    template = db.save_review_type(user['id'], 'Method review', '', '# Original rubric: evaluate methods only')
+    template = db.save_review_type(admin['id'], 'Method review', '', '# Original rubric: evaluate methods only')
     job, _ = db.reserve_review(pid, user['id'], 'balanced', 'test-model', 'personal', 'snapshot', template['id'])
     assert db.user(user['id'])['credits'] == 17
     snapshot = db.get_review(job['id'])
     assert snapshot['credit_cost'] == 3
-    db.save_review_type(user['id'], 'Changed name', '', '# Changed rubric', False, template['id'])
+    db.save_review_type(admin['id'], 'Changed name', '', '# Changed rubric', False, template['id'])
     request = {}
     def create(**kwargs):
         if 'evidence_supported' in kwargs['response_format']['schema']['properties']:

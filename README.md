@@ -21,7 +21,8 @@ Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản G
 - **Dung lượng:** miễn phí 50 MB/tài khoản; admin chỉnh quota, giới hạn mỗi PDF và giá 100 MB/30 ngày. Mua thêm cộng dồn vào một gói, thu đủ phí phần thêm và giữ ngày gia hạn chung; gia hạn thanh toán toàn bộ dung lượng.
 - **Hết hạn và email:** vượt mức miễn phí sẽ khóa xem toàn bộ thư viện; vẫn cho gia hạn hoặc chọn bài xóa cứng DB + PDF + artifact. Sau 7 ngày tự dọn bài cũ nhất vượt mức, có email ghi phí gia hạn và credit còn thiếu. SMTP chưa gửi được thông báo thì chưa tự xóa; cấu hình SMTP qua ENV hoặc admin.
 - **Local/Google Drive:** quản lý vị trí từng file trong DB. Drive ghi local trước, upload và xác minh size/checksum rồi mới xóa local; lỗi giữ file để thử chuyển lại. Chọn local thì giữ file trên server.
-- **Chống spam:** CAPTCHA tùy chọn; rate limit IP/tài khoản; AI mặc định 6 lần/phút, 50 lần/ngày UTC, 2 tác vụ đồng thời/user và 8 toàn hệ thống, admin có thể chỉnh. Xóa bài không reset budget AI.
+- **Review của admin** dùng 0 credit với cả key hệ thống và key cá nhân, kể cả khi ví trống. Admin không bị giới hạn lượt review theo phút, ngày hoặc số bài chạy đồng thời. Hạn mức Gemini, dung lượng, CAPTCHA và giới hạn API chung vẫn áp dụng. Mỗi bài chỉ chạy một review tại một thời điểm.
+- **Chống spam** áp dụng giới hạn theo IP và tài khoản. Với người dùng thường, review AI mặc định có 6 lượt/phút, 50 lượt/ngày UTC, 2 bài đồng thời/tài khoản và 8 bài đồng thời trên toàn bộ nhóm. Admin có thể chỉnh các mức này. Xóa bài không đặt lại lượt đã dùng.
 - **Review khoa học** hỗ trợ PDF, Markdown và TXT UTF-8, ba mức `lenient / balanced / strict`, yêu cầu hội nghị và tùy chọn văn phong. Hệ thống lưu bằng chứng, kiểm tra điểm và rà soát bản Anh–Việt trước khi xuất báo cáo.
 - **Nhiều loại review:** admin thêm / sửa / bật tắt loại review bằng hướng dẫn Markdown. User chọn loại trước khi review; mỗi kết quả giữ phiên bản hướng dẫn đã sử dụng.
 
@@ -106,7 +107,7 @@ Sinh khóa mã hóa cho production bằng:
 
 ## Tính phí và vận hành
 
-- Khi nhận review: kiểm tra quyền sở hữu và loại review đang bật, chống trùng job, kiểm tra credit, trừ **10 credit với key hệ thống / 3 credit với key cá nhân** và tạo job trong cùng transaction SQLite.
+- Khi nhận review, hệ thống kiểm tra chủ bài, vai trò tài khoản và loại review, chống trùng, tính phí và tạo tác vụ trong cùng giao dịch SQLite. Người dùng thường trả **10 credit với key hệ thống / 3 credit với key cá nhân**. Review của admin không phát sinh giao dịch ví.
 - Review hoàn tất giữ khoản trừ. Review lỗi hoặc job gián đoạn khi máy chủ khởi động lại được đánh dấu thất bại và hoàn đúng khoản đã trừ một lần, kể cả key cá nhân.
 - Frontend gắn UUID cho yêu cầu review và nạp tiền. Retry cùng UUID không tạo thêm khoản trừ / đơn nạp; UUID review được lưu cả khi job đã hoàn tất.
 - **Chạy một API worker cho mỗi database**, không dùng nhiều replica chia sẻ database này. Khóa tiến trình ngăn worker thứ hai chạy nhầm quy trình phục hồi. Tắt `REVIEW_APP_RELOAD` khi vận hành thực tế. Kiến trúc hiện dùng tác vụ nền trong tiến trình, chưa có hàng đợi worker phân tán.

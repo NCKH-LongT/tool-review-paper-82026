@@ -59,7 +59,10 @@ def storage_router(database, security, storage, mail, maintenance):
 
     @router.get('/storage')
     def dashboard(user=Depends(security.current_user)):
-        return database.storage_dashboard(user['id'])
+        result = database.storage_dashboard(user['id'])
+        if user['role'] == 'admin':
+            result['limits'].update(ai_per_minute=None, ai_per_day=None, ai_concurrent=None)
+        return result
 
     @router.post('/storage/purchases')
     def purchase(body: Purchase, request: Request, user=Depends(security.current_user)):

@@ -132,7 +132,7 @@ async function renderProfile() {
       </section>
       <section class="panel"><p class="eyebrow">GEMINI CÁ NHÂN</p><h2>API key của bạn</h2>
         <span class="status-chip ${user.has_gemini_key ? 'reviewed' : ''}">${user.has_gemini_key ? 'Đã lưu key' : 'Chưa có key'}</span>
-        <p class="account-muted">Review bằng key cá nhân dùng ${publicConfig.personal_review_cost} credit Liêm Research Paper / lần. Chi phí và hạn mức Gemini thuộc tài khoản Google của bạn.</p>
+        <p class="account-muted">Review bằng key cá nhân dùng ${user.review_costs.personal} credit Liêm Research Paper / lần. Chi phí và hạn mức Gemini thuộc tài khoản Google của bạn.</p>
         <a class="button button-ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Tạo key trên Google AI Studio ↗</a>
         <form id="key-form" class="account-form">
           <label>${user.has_gemini_key ? 'Thay API key' : 'Lưu API key'}<input type="password" name="key" autocomplete="new-password" required minlength="20" maxlength="256" placeholder="Dán Gemini API key"></label>
@@ -191,7 +191,9 @@ async function renderWallet() {
   $('#wallet-view').innerHTML = `
     <div class="account-grid">
       <section class="wallet-hero"><p class="hero-kicker">VÍ LIÊM RESEARCH PAPER</p><h2><span id="wallet-balance">${state.user.credits}</span> <small>credit</small></h2>
-        <p>10 credit = ${money(publicConfig.credit_price_vnd * 10)}.</p><p>Key hệ thống: ${publicConfig.system_review_cost} credit / lần.<br>Key cá nhân: ${publicConfig.personal_review_cost} credit / lần.</p><p>Review thất bại được hoàn credit tự động.</p></section>
+        <p>10 credit = ${money(publicConfig.credit_price_vnd * 10)}.</p>
+        <p>Key hệ thống: ${state.user.review_costs.system} credit / lần.<br>Key cá nhân: ${state.user.review_costs.personal} credit / lần.</p>
+        <p>${state.user.role === 'admin' ? 'Admin được review không giới hạn lượt. Phí mua dung lượng vẫn áp dụng.' : 'Review thất bại được hoàn credit tự động.'}</p></section>
       <section class="panel"><h2>Nạp credit qua PayOS</h2>
         <p class="account-muted">${money(publicConfig.credit_price_vnd)} / credit · Nạp tối thiểu ${money(publicConfig.minimum_topup_vnd)}.</p>
         <form id="topup-form" class="account-form"><label>Số tiền (VNĐ)<input name="amount" type="number" min="${publicConfig.minimum_topup_vnd}" max="50000000" step="${publicConfig.credit_price_vnd}" value="${publicConfig.minimum_topup_vnd}" required></label>

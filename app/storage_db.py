@@ -166,8 +166,10 @@ class StorageMixin(SubscriptionMixin):
         windows = [(86400, policy['ai_per_day'] if action == 'ai' else policy['format_per_day'])]
         if action == 'ai':
             windows.append((60, policy['ai_per_minute']))
-            active = c.execute("SELECT COUNT(*) FROM reviews WHERE billing_user_id=? AND status IN ('queued','running')", (user_id,)).fetchone()[0]
-            total = c.execute("SELECT COUNT(*) FROM reviews WHERE status IN ('queued','running')").fetchone()[0]
+            # Count paid jobs using the price at submission, even if the owner changes role.
+            active, total = c.execute('''SELECT COUNT(CASE WHEN billing_user_id=? THEN 1 END), COUNT(*)
+                                         FROM reviews WHERE status IN ('queued','running') AND credit_cost>0''',
+                                      (user_id,)).fetchone()
             if active >= policy['ai_concurrent'] or total >= policy['ai_global_concurrent']:
                 raise HTTPException(429, 'Đã đạt số review AI đồng thời. Hãy chờ tác vụ hiện tại.', headers={'Retry-After': '15'})
         elif c.execute("SELECT COUNT(*) FROM format_checks WHERE status IN ('queued','running')").fetchone()[0] >= policy['format_global_concurrent']:

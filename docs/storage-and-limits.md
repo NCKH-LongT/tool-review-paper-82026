@@ -176,7 +176,9 @@ Kiểm tra kết nối đọc metadata/quyền thư mục; việc upload, downlo
 | Xóa bài / tài khoản | 30 request/phút | Giới hạn endpoint |
 | Tải PDF / tài khoản | 20 request/phút | Giới hạn endpoint |
 
-Các giới hạn áp dụng cả admin và key Gemini cá nhân/hệ thống. Rate limit request là cửa sổ 60 giây bắt đầu từ request đầu; budget AI/format dùng phút/ngày UTC cố định. Phản hồi `429` có `Retry-After`; frontend hiển thị số giây cần chờ. Healthcheck được miễn giới hạn API tổng.
+Ba dòng review AI trong bảng chỉ áp dụng cho người dùng thường. Với cả key cá nhân và hệ thống, admin dùng 0 credit, không bị giới hạn lượt review theo phút hoặc ngày và không chiếm suất chạy đồng thời. Với admin, `GET /api/storage` trả `null` cho `ai_per_minute`, `ai_per_day` và `ai_concurrent`. Mỗi bài vẫn chỉ có một review đang chờ hoặc đang chạy. Hạn mức Gemini và các giới hạn khác trong bảng vẫn áp dụng.
+
+Giới hạn request dùng cửa sổ 60 giây bắt đầu từ request đầu. Hạn mức AI và kiểm tra định dạng dùng phút/ngày UTC cố định. Phản hồi `429` có `Retry-After` để giao diện hiển thị số giây cần chờ. Healthcheck được miễn giới hạn API tổng.
 
 `usage_budgets` lưu độc lập với bài/review nên xóa bài, đăng xuất hoặc khởi động lại không đặt lại quota AI. Job lỗi/hoàn credit vẫn tính lượt chống spam. Request bị từ chối trước khi nhận job không trừ credit hay budget; retry UUID job cũ không tính job mới (nhưng vẫn là một HTTP request). Kiểm tra quota/concurrency/budget, trừ credit và tạo review nằm trong một transaction.
 

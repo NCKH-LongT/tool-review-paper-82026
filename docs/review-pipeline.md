@@ -22,7 +22,9 @@ Mẫu tùy chỉnh tạo báo cáo Markdown theo tiêu chí admin, có danh sác
 
 ## Chi phí và giới hạn
 
-Một review hội nghị thường dùng 4 lượt AI, mẫu Markdown dùng 2 lượt. Vòng sửa có thể chạy lại các bước phụ thuộc, tối đa 8 hoặc 4 lượt tương ứng, chưa kể thử lại ở tầng kết nối. Cả phân tích và kiểm tra cuối đều gửi ảnh trang PDF và văn bản đến mô hình. Cấu hình model phải hỗ trợ ảnh và JSON có schema. Credit ứng dụng được trừ một lần theo job và hoàn nếu job thất bại. Hạn mức và chi phí nhà cung cấp tính theo các lượt gọi thực tế.
+Một review hội nghị thường dùng 4 lượt AI, mẫu Markdown dùng 2 lượt. Vòng sửa có thể chạy lại các bước phụ thuộc, tối đa 8 hoặc 4 lượt tương ứng, chưa kể thử lại ở tầng kết nối. Cả phân tích và kiểm tra cuối đều gửi ảnh trang PDF và văn bản đến mô hình. Cấu hình model phải hỗ trợ ảnh và JSON có schema.
+
+Người dùng thường trả credit một lần cho mỗi review và được hoàn nếu review thất bại. Admin không mất credit và không bị giới hạn số lượt review hoặc số bài chạy đồng thời. Với mọi tài khoản, nhà cung cấp tính hạn mức và chi phí theo các lượt gọi thực tế.
 
 | Biến | Mặc định | Công dụng |
 |---|---|---|

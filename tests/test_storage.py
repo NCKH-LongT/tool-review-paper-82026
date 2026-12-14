@@ -307,6 +307,45 @@ def test_ai_budget_survives_delete_failure_restart_and_is_per_user(env, tmp_path
     assert db.reserve_review(bob_pid, bob['id'], 'balanced', 'mock', 'system')[1]
 
 
+def test_admin_reviews_skip_ai_limits_without_taking_user_slots(env, tmp_path, monkeypatch):
+    client, db, security = env
+    admin = login(client, db, 'admin', admin=True)
+    setting(db, admin, ai_per_minute=1, ai_per_day=1, ai_concurrent=1, ai_global_concurrent=1)
+    limits = client.get('/api/storage').json()['limits']
+    assert all(limits[key] is None for key in ('ai_per_minute', 'ai_per_day', 'ai_concurrent'))
+    db.update_user(admin['id'], gemini_key=security.encrypt('personal-key'))
+    submitted = []
+    monkeypatch.setattr(main, 'run_review_job', lambda job_id, *args: submitted.append(job_id))
+    first, second = [paper(db, tmp_path, admin['id'], name) for name in ('a.pdf', 'b.pdf')]
+    url = f'/api/papers/{first}/review'
+    request = {'request_id': str(uuid4())}
+    job = client.post(url, data=request).json()['review_id']
+    assert client.post(url).json()['review_id'] == job
+    queued = client.post(f'/api/papers/{second}/review', data={'billing_mode': 'personal'})
+    assert queued.status_code == 202
+    assert submitted == [job, queued.json()['review_id']]
+    db.complete_review(job, first, {}, 'Done', '')
+    assert client.post(url, data=request).json() == {'review_id': job, 'status': 'completed'}
+    assert client.post(url).status_code == 202
+    assert len(submitted) == 3
+    assert all(db.get_review(j)['credit_cost'] == 0 for j in submitted)
+    with db.connect() as c:
+        assert not c.execute('SELECT 1 FROM usage_budgets WHERE user_id=?', (admin['id'],)).fetchone()
+        assert not c.execute("SELECT 1 FROM rate_limits WHERE bucket LIKE 'review:%'").fetchone()
+
+    user = login(client, db, credits=20)
+    assert client.get('/api/storage').json()['limits']['ai_per_day'] == 1
+    pid = paper(db, tmp_path, user['id'], 'user.pdf')
+    assert client.post(f'/api/papers/{pid}/review').status_code == 202
+    assert db.user(user['id'])['credits'] == 10
+    assert client.post(f'/api/papers/{pid}/review').status_code == 429
+    db.recover_reviews()
+    assert db.user(user['id'])['credits'] == 20
+    assert db.wallet(admin['id'])['ledger'] == []
+    assert db.user(admin['id'])['credits'] == 0
+    assert 'credit' not in db.get_review(queued.json()['review_id'])['error'].lower()
+
+
 def test_global_ai_limit_atomic_and_rejected_work_not_charged(env, tmp_path):
     client, db, _ = env
     alice = login(client, db, credits=100)
@@ -434,6 +473,7 @@ def test_storage_browser_workflow(env, monkeypatch, tmp_path):
         expect(page.locator('#storage-quota-dialog')).to_be_visible()
         page.locator('#quota-cleanup').click()
         expect(page.locator('.storage-paper')).to_have_count(1)
+        expect(page.locator('#storage-view')).to_contain_text('Admin được review không giới hạn lượt')
         page.locator('[data-select-paper]').check()
         page.locator('#storage-delete-selected').click()
         expect(page.locator('.storage-paper')).to_have_count(0)

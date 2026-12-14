@@ -6,6 +6,7 @@ import json
 import secrets
 import time
 
+from app.config import review_costs
 from app.review_prompts import VERSION as REVIEW_VERSION
 
 
@@ -177,7 +178,9 @@ class AccountsMixin:
         """The ownership check, duplicate check, debit and job creation are one transaction."""
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
-            if not c.execute('SELECT 1 FROM papers WHERE id=? AND owner_id=?', (paper_id, user_id)).fetchone():
+            owner = c.execute('''SELECT u.role FROM papers p JOIN users u ON u.id=p.owner_id
+                                 WHERE p.id=? AND u.id=? AND u.disabled=0''', (paper_id, user_id)).fetchone()
+            if not owner:
                 raise LookupError('Không tìm thấy bài báo')
             if request_id:
                 replay = c.execute('SELECT * FROM reviews WHERE billing_user_id=? AND request_id=?', (user_id, request_id)).fetchone()
@@ -196,13 +199,15 @@ class AccountsMixin:
             template = c.execute('SELECT * FROM review_types WHERE id=? AND active=1', (review_type_id,)).fetchone()
             if not template:
                 raise ValueError('Loại review không tồn tại hoặc đã được tắt')
-            self.consume_job_budget(c, user_id, 'ai')
-            if mode not in {'system', 'personal'}:
+            costs = review_costs(owner['role'])
+            if mode not in costs:
                 raise ValueError('Chế độ thanh toán không hợp lệ')
-            cost = 10 if mode == 'system' else 3
-            if cost and not c.execute('UPDATE users SET credits=credits-? WHERE id=? AND credits>=? AND disabled=0',
-                                      (cost, user_id, cost)).rowcount:
-                raise ValueError('Không đủ credit. Vui lòng nạp thêm credit.')
+            cost = costs[mode]
+            if cost:
+                self.consume_job_budget(c, user_id, 'ai')
+                if not c.execute('UPDATE users SET credits=credits-? WHERE id=? AND credits>=? AND disabled=0',
+                                 (cost, user_id, cost)).rowcount:
+                    raise ValueError('Không đủ credit. Vui lòng nạp thêm credit.')
             cursor = c.execute('''INSERT INTO reviews(paper_id,strictness,model,created_at,billing_user_id,billing_mode,credit_cost,request_id,
                                   review_type_id,review_type_name,review_type_revision,review_instructions,output_format,
                                   venue_constraints,style_preferences,pipeline_version)
@@ -236,7 +241,7 @@ class AccountsMixin:
         with self.connect() as c:
             rows = c.execute("SELECT id,paper_id FROM reviews WHERE status IN ('queued','running')").fetchall()
         for row in rows:
-            self.fail_review(row['id'], row['paper_id'], 'Máy chủ đã khởi động lại. Credit được hoàn; vui lòng review lại.')
+            self.fail_review(row['id'], row['paper_id'], 'Máy chủ đã khởi động lại. Vui lòng review lại.')
         with self.connect() as c:
             rows = c.execute("SELECT id FROM reviews WHERE status='failed' AND refunded=0 AND credit_cost>0").fetchall()
         for row in rows:

@@ -73,7 +73,9 @@ Giá mới chỉ áp dụng đơn mới. Trường secret để trống giữ ke
 
 ### AI & model
 
-Nhập model và Gemini API key hệ thống, bật **Cho phép review bằng key hệ thống**. Phí hiện tại: hệ thống 10 credit/review, key cá nhân 3 credit/review; review lỗi hoàn đúng khoản đã trừ. Các quota phút/ngày/đồng thời nằm ở menu **Giới hạn & chống spam**. Thay model không sửa báo cáo đã lưu.
+Nhập model và Gemini API key hệ thống, bật **Cho phép review bằng key hệ thống**. Người dùng thường trả 10 credit với key hệ thống hoặc 3 credit với key cá nhân cho mỗi review. Review lỗi được hoàn đúng khoản đã trừ. Thay model không sửa báo cáo đã lưu.
+
+**Admin có thể review khi ví còn 0 credit.** Cả hai loại key đều dùng 0 credit và không tạo giao dịch ví. Gemini vẫn tính chi phí và hạn mức theo key đã chọn. Phí mua dung lượng vẫn áp dụng.
 
 ### Đăng nhập & CAPTCHA
 
@@ -95,7 +97,9 @@ Local giữ file ở server. Drive cần credentials hệ thống ngoài Git, kh
 
 ### Giới hạn & chống spam
 
-Điều chỉnh API/upload theo phút, AI theo phút/ngày UTC, số review/format đồng thời theo user/toàn hệ thống. Lượt lỗi vẫn tính chống spam, dù credit được hoàn. Xóa bài, logout và restart không đặt lại bộ đếm. Hạ concurrency theo tài nguyên server; kích thước PDF và dung lượng tài khoản cấu hình ở menu riêng. Các thay đổi giới hạn không ghi đè giá/nơi lưu file.
+Giới hạn review AI theo phút, ngày UTC và số bài chạy đồng thời chỉ áp dụng cho người dùng thường. Review của admin không chiếm suất chạy chung. Mỗi bài vẫn chỉ có một review đang chờ hoặc đang chạy. Khi chạy nhiều bài, hãy theo dõi RAM của máy chủ và hạn mức Gemini.
+
+Giới hạn API chung, upload, dung lượng và kiểm tra định dạng vẫn áp dụng cho admin. Với người dùng thường, lượt review lỗi vẫn tính vào hạn mức dù credit được hoàn. Xóa bài, đăng xuất và khởi động lại máy chủ không đặt lại bộ đếm.
 
 ### Email thông báo
 

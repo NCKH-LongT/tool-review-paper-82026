@@ -24,7 +24,12 @@ ALLOWED_RECOMMENDATIONS = (
     "Strong Accept",
 )
 ALLOWED_STRICTNESS = ("lenient", "balanced", "strict")
+REVIEW_COSTS = {"system": 10, "personal": 3}
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # Initial value; the admin storage policy controls HTTP uploads.
+
+
+def review_costs(role: str) -> dict[str, int]:
+    return {mode: 0 for mode in REVIEW_COSTS} if role == "admin" else REVIEW_COSTS
 
 
 def ensure_directories() -> None:

@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import (
     ALLOWED_STRICTNESS,
     OUTPUT_DIR,
+    REVIEW_COSTS,
     STATIC_DIR,
     UPLOAD_DIR,
     ensure_directories,
@@ -273,8 +274,9 @@ def start_review(
     paper = database.get_paper(paper_id, owner_id=user["id"])
     if not paper:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
-    security.limit(request, "review", user["id"], maximum=database.storage_policy()['ai_per_minute'])
-    if billing_mode not in {"system", "personal"}:
+    if user["role"] != "admin":
+        security.limit(request, "review", user["id"], maximum=database.storage_policy()['ai_per_minute'])
+    if billing_mode not in REVIEW_COSTS:
         raise HTTPException(422, "Chế độ thanh toán không hợp lệ")
     security.captcha(request.headers.get("X-Captcha-Token", ""), "review")
     settings = security.settings(reveal=True)
@@ -285,7 +287,7 @@ def start_review(
     else:
         api_key = settings["gemini_api_key"]
         if not settings["system_reviews_enabled"] or not api_key:
-            raise HTTPException(503, "Review bằng credit hiện chưa sẵn sàng")
+            raise HTTPException(503, "Review bằng key hệ thống hiện chưa sẵn sàng")
     model = settings["gemini_model"]
     try:
         job, created = database.reserve_review(paper_id, user["id"], strictness, model, billing_mode,
@@ -341,7 +343,7 @@ def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, a
             logging.getLogger(__name__).warning('Review %s artifacts need storage reconciliation', review_id)
         finally:
             message = REVIEW_ERRORS.get(code, "Không thể hoàn tất review.")
-            database.fail_review(review_id, paper_id, f"[{code}] {message} Đã hoàn credit.")
+            database.fail_review(review_id, paper_id, f"[{code}] {message}")
 
 
 def public_review(review):

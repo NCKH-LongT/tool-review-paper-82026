@@ -411,12 +411,14 @@ sequenceDiagram
     UI->>API: Poll trạng thái
 ```
 
-Hai chế độ billing:
+Phí mỗi review cho người dùng thường tùy theo key đã chọn.
 
 - Key hệ thống: 10 credit/lần, dùng Gemini key do admin cấu hình.
 - Key cá nhân: 3 credit/lần, dùng key Fernet mã hóa trong profile người dùng.
 
-`request_id` làm idempotency key. Cùng UUID và cùng cấu hình trả lại job cũ; cùng UUID với cấu hình khác bị từ chối. Một paper chỉ có một review queued/running; mặc định mỗi tài khoản tối đa hai review đồng thời, toàn hệ thống tám, admin chỉnh được. Budget phút/ngày lưu trong `usage_budgets`; quota/concurrency/budget và trừ credit cùng transaction tạo job. Xóa bài không đặt lại budget.
+Khi tạo review, hệ thống đọc quyền của chủ bài đang hoạt động trong cùng giao dịch SQLite với việc kiểm tra hạn mức và trừ credit. Với admin, cả hai chế độ đều lưu `credit_cost=0`, không ghi sổ credit và không dùng hạn mức review AI. API hồ sơ trả `review_costs` theo quyền hiện tại. Thay đổi quyền không làm thay đổi phí hay hoàn phí của review đã nhận.
+
+`request_id` giúp tránh chạy trùng. Cùng UUID và cùng cấu hình trả lại tác vụ cũ. Cùng UUID với cấu hình khác bị từ chối. Mỗi bài chỉ có một review đang chờ hoặc đang chạy. Mặc định, mỗi tài khoản thường chạy đồng thời tối đa hai bài và toàn bộ nhóm chạy tối đa tám bài. Chỉ review có tính phí chiếm các suất này. Hạn mức phút/ngày lưu trong `usage_budgets` và được giữ khi xóa bài.
 
 Review hội nghị dùng JSON schema chặt, tám tiêu chí điểm 1–5, quyết định journal và recommendation. Review tùy chỉnh dùng Markdown theo hướng dẫn do admin cung cấp.
 

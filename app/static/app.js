@@ -194,7 +194,7 @@ function renderPaperDetail(paper) {
       <div class="review-config review-type-config"><label for="review-type-${paper.id}">Loại review</label><select id="review-type-${paper.id}">${state.reviewTypes.map(type => `<option value="${type.id}">${escapeHtml(type.name)}</option>`).join('')}</select></div>
       <a class="button button-ghost" href="/api/papers/${paper.id}/file" target="_blank" rel="noopener">Mở bản thảo ↗</a>
       <div class="review-config"><label for="strictness-${paper.id}">Strictness</label><select id="strictness-${paper.id}"><option value="balanced">Balanced</option><option value="strict">Strict</option><option value="lenient">Lenient</option></select></div>
-      <div class="review-config"><label for="billing-${paper.id}">Sử dụng</label><select id="billing-${paper.id}"><option value="system">Hệ thống · ${publicConfig.system_review_cost} credit</option><option value="personal" ${state.user?.has_gemini_key ? '' : 'disabled'}>Key cá nhân · ${publicConfig.personal_review_cost} credit</option></select></div>
+      <div class="review-config"><label for="billing-${paper.id}">Sử dụng</label><select id="billing-${paper.id}"><option value="system">Hệ thống · ${state.user.review_costs.system} credit</option><option value="personal" ${state.user.has_gemini_key ? '' : 'disabled'}>Key cá nhân · ${state.user.review_costs.personal} credit</option></select></div>
       <button class="button button-primary" id="start-review" ${running || !state.reviewTypes.length ? "disabled" : ""}>${!state.reviewTypes.length ? 'Chưa có loại review khả dụng' : running ? "Đang review…" : latestCompleted ? "AI review lại" : "AI review"}</button>
     </div>
     <p class="strictness-note" id="strictness-note-${paper.id}"><strong>Balanced:</strong> ${strictnessDescription("balanced")}</p>
@@ -205,7 +205,8 @@ function renderPaperDetail(paper) {
         <label><span>Gợi ý văn phong</span><input id="style_preferences-${paper.id}" maxlength="1000" placeholder="Ví dụ, ưu tiên ngôi thứ ba" value="${escapeHtml(selection.style_preferences || '')}"></label>
       </div>
     </details>
-    <p class="account-muted">Review gửi nội dung ${isPdf ? 'và ảnh từng trang ' : ''}cho AI qua nhiều lượt. Khi dùng key cá nhân, mỗi lượt sử dụng hạn mức Gemini.</p>
+    ${state.user.role === 'admin' ? '<p class="account-muted"><strong>Admin</strong> · Không giới hạn lượt review và số bài chạy đồng thời. Không trừ credit.</p>' : ''}
+    <p class="account-muted">Review gửi nội dung ${isPdf ? 'và ảnh từng trang ' : ''}cho AI qua nhiều lượt. Mỗi lượt sử dụng hạn mức Gemini của key đã chọn.</p>
     ${isPdf ? '<section id="paper-format-panel" class="paper-format-panel"><p class="account-muted">Đang tải chuẩn định dạng…</p></section>' : ''}
     <div class="panel-heading"><div><p class="eyebrow">REVIEW HISTORY</p><h3>Lịch sử đánh giá</h3></div></div>
     <div class="review-history">${history}</div>
@@ -280,15 +281,23 @@ async function startReview(paperId) {
 
 function startWorkspacePolling() {
   if (state.poller) return;
-  state.poller = setInterval(async () => {
+  state.poller = setTimeout(async function poll() {
     try {
       await Promise.all([loadDashboard(), loadPapers(), refreshAccount()]);
-      for (const reviewId of [...state.watchedReviews]) {
-        const review = await api(`/api/reviews/${reviewId}`);
-        if (["completed", "failed"].includes(review.status)) {
+      // Rotate pending reviews so a large batch cannot flood the general API limit.
+      for (const reviewId of [...state.watchedReviews].slice(0, 2)) {
+        let review;
+        try {
+          review = await api(`/api/reviews/${reviewId}`);
+        } catch (error) {
+          if (error.status !== 404) throw error;
           state.watchedReviews.delete(reviewId);
-          toast(review.status === "completed" ? "AI review đã hoàn tất." : review.error, review.status === "completed" ? "success" : "error");
+          continue;
         }
+        state.watchedReviews.delete(reviewId);
+        if (review.status === "completed") toast("AI review đã hoàn tất.");
+        else if (review.status === "failed") toast(review.error + (review.refunded ? " Đã hoàn credit." : ""), "error");
+        else state.watchedReviews.add(reviewId);
       }
       const drawerOpen = $("#detail-drawer").classList.contains("open");
       if (drawerOpen && state.selectedPaper) {
@@ -296,13 +305,9 @@ function startWorkspacePolling() {
         state.selectedPaper = paper;
         renderPaperDetail(paper);
       }
-      if ((state.dashboard?.counts?.reviewing || 0) === 0 && state.watchedReviews.size === 0) {
-        clearInterval(state.poller);
-        state.poller = null;
-      }
-    } catch (_) {
-      clearInterval(state.poller);
-      state.poller = null;
+      state.poller = state.dashboard?.counts?.reviewing || state.watchedReviews.size ? setTimeout(poll, 3000) : null;
+    } catch (error) {
+      state.poller = error.status === 429 ? setTimeout(poll, (error.retryAfter || 60) * 1000) : null;
     }
   }, 3000);
 }

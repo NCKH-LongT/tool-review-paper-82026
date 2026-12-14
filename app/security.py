@@ -11,7 +11,7 @@ from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2 import id_token
 from payos import PayOS
 
-from app.config import DATA_DIR
+from app.config import DATA_DIR, REVIEW_COSTS, review_costs
 
 
 SECRET_SETTINGS = {'gemini_api_key', 'payos_api_key', 'payos_checksum_key', 'turnstile_secret_key'}
@@ -88,7 +88,8 @@ class Security:
         return {**{k: s[k] for k in ('google_client_id', 'turnstile_site_key', 'captcha_enabled',
                                      'credit_price_vnd', 'minimum_topup_vnd', 'gemini_model')},
                 'upload_max_mb': self.db.storage_policy()['upload_max_mb'],
-                'review_cost': 10, 'system_review_cost': 10, 'personal_review_cost': 3,
+                'review_cost': REVIEW_COSTS['system'], 'system_review_cost': REVIEW_COSTS['system'],
+                'personal_review_cost': REVIEW_COSTS['personal'],
                 'system_ready': s['system_reviews_enabled'] and s['gemini_api_key_configured'],
                 'payos_ready': all(s[k] for k in ('payos_client_id', 'payos_api_key_configured', 'payos_checksum_key_configured'))}
 
@@ -164,4 +165,5 @@ class Security:
 
 def user_profile(user):
     return {**{k: user[k] for k in ('id', 'email', 'name', 'affiliation', 'bio', 'role', 'credits', 'created_at')},
+            'review_costs': review_costs(user['role']),
             'has_gemini_key': bool(user['gemini_key'])}

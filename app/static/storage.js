@@ -72,7 +72,13 @@ async function renderStorage() {
       <p class="account-muted">Hết hạn và vượt mức miễn phí sẽ khóa xem toàn bộ thư viện. Sau 7 ngày, các bài cũ vượt mức sẽ bị xóa vĩnh viễn, kèm thông báo email. Không tự trừ credit gia hạn.</p>
       <h3>Lịch sử mua & gia hạn</h3><div class="ledger-list">${data.purchases.map(plan => `<div><span>${plan.action === 'renew' ? 'Gia hạn toàn bộ' : plan.action === 'legacy' ? 'Giao dịch trước khi gộp gói' : 'Mua thêm'} ${storageBytes(plan.units * plan.unit_bytes)}<small>${storageDate(plan.starts_at)} · ${plan.unit_price} credit / 100 MB</small></span><strong>−${plan.cost} credit</strong></div>`).join('') || '<p class="account-muted">Chưa có giao dịch dung lượng.</p>'}</div>
     </section>
-    <section class="panel account-section"><h2>Hạn mức tác vụ</h2><p>AI: ${data.limits.ai_per_minute} lần/phút, ${data.limits.ai_per_day} lần/ngày (UTC), tối đa ${data.limits.ai_concurrent} tác vụ đồng thời.</p><p class="account-muted">Áp dụng cả key cá nhân và key hệ thống. Lần chạy lỗi vẫn tính vào hạn mức chống spam; credit review lỗi được hoàn. Xóa bài không đặt lại hạn mức.</p></section>`;
+    <section class="panel account-section"><h2>Hạn mức tác vụ</h2>
+      ${data.limits.ai_per_minute === null
+        ? `<p>Admin được review không giới hạn lượt và số bài chạy đồng thời.</p>
+           <p class="account-muted">Cả hai loại key đều dùng 0 credit. Hạn mức Gemini, dung lượng và giới hạn API chung vẫn áp dụng.</p>`
+        : `<p>AI: ${data.limits.ai_per_minute} lần/phút, ${data.limits.ai_per_day} lần/ngày (UTC), tối đa ${data.limits.ai_concurrent} tác vụ đồng thời.</p>
+           <p class="account-muted">Áp dụng cả key cá nhân và key hệ thống. Lần chạy lỗi vẫn tính vào hạn mức chống spam và được hoàn credit. Xóa bài không đặt lại hạn mức.</p>`}
+    </section>`;
   $('#refresh-storage').onclick = () => withBusy($('#refresh-storage'), renderStorage);
   $('#storage-wallet').onclick = () => showView('wallet');
   const buyForm = $('#storage-buy-form');
