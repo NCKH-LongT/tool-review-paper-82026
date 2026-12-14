@@ -83,11 +83,17 @@ async function showView(name) {
   if (window.loadAccountView) await window.loadAccountView(name);
 }
 
+function manuscriptFormat(paper) {
+  if (/\.md$/i.test(paper.filename)) return 'Markdown';
+  if (/\.txt$/i.test(paper.filename)) return 'TXT';
+  return `PDF · ${paper.page_count || "?"} trang`;
+}
+
 function paperCard(paper) {
   const decision = paper.recommendation || (paper.latest_review_id ? 'Đã có báo cáo' : 'Chưa có báo cáo');
   return `
     <article class="paper-card">
-      <div class="paper-card-top"><span class="file-type">PDF · ${paper.page_count || "?"} TRANG</span><span class="status-chip ${paper.status}">${statusLabel(paper.status)}</span></div>
+      <div class="paper-card-top"><span class="file-type">${manuscriptFormat(paper)}</span><span class="status-chip ${paper.status}">${statusLabel(paper.status)}</span></div>
       <h3>${escapeHtml(paper.title)}</h3>
       <p class="authors">${escapeHtml(shortText(paper.authors))}</p>
       <div class="paper-meta"><span>${escapeHtml(paper.paper_type || "Other")}</span><span>${formatDate(paper.updated_at)}</span></div>
@@ -144,6 +150,8 @@ async function loadDashboard() {
 }
 
 function renderPaperDetail(paper) {
+  const isPdf = /\.pdf$/i.test(paper.filename);
+  const selection = state.reviewSelections.get(paper.id) || {};
   const latestCompleted = paper.reviews.find(review => review.status === "completed");
   const running = paper.reviews.find(review => ["queued", "running"].includes(review.status));
   const completedReviews = paper.reviews.filter(review => review.status === "completed" && review.output_format !== 'markdown');
@@ -178,31 +186,47 @@ function renderPaperDetail(paper) {
     <h2 class="profile-title">${escapeHtml(paper.title)}</h2>
     <p class="profile-authors">${escapeHtml(paper.authors || "Tác giả chưa được nhận diện")}</p>
     <div class="profile-facts">
-      <span class="fact">${paper.page_count || "?"} trang</span><span class="fact">${(paper.file_size / 1024 / 1024).toFixed(2)} MB</span>
+      <span class="fact">${manuscriptFormat(paper)}</span><span class="fact">${(paper.file_size / 1024 / 1024).toFixed(2)} MB</span>
       <span class="fact">${escapeHtml(paper.paper_type || "Other")}</span><span class="fact">${escapeHtml(paper.filename)}</span>
     </div>
     <div class="abstract-card"><h4>Abstract</h4><p>${escapeHtml(paper.abstract || "Không trích xuất được abstract từ bản thảo.")}</p></div>
     <div class="detail-actions">
       <div class="review-config review-type-config"><label for="review-type-${paper.id}">Loại review</label><select id="review-type-${paper.id}">${state.reviewTypes.map(type => `<option value="${type.id}">${escapeHtml(type.name)}</option>`).join('')}</select></div>
-      <a class="button button-ghost" href="/api/papers/${paper.id}/file" target="_blank" rel="noopener">Mở PDF ↗</a>
+      <a class="button button-ghost" href="/api/papers/${paper.id}/file" target="_blank" rel="noopener">Mở bản thảo ↗</a>
       <div class="review-config"><label for="strictness-${paper.id}">Strictness</label><select id="strictness-${paper.id}"><option value="balanced">Balanced</option><option value="strict">Strict</option><option value="lenient">Lenient</option></select></div>
       <div class="review-config"><label for="billing-${paper.id}">Sử dụng</label><select id="billing-${paper.id}"><option value="system">Hệ thống · ${publicConfig.system_review_cost} credit</option><option value="personal" ${state.user?.has_gemini_key ? '' : 'disabled'}>Key cá nhân · ${publicConfig.personal_review_cost} credit</option></select></div>
       <button class="button button-primary" id="start-review" ${running || !state.reviewTypes.length ? "disabled" : ""}>${!state.reviewTypes.length ? 'Chưa có loại review khả dụng' : running ? "Đang review…" : latestCompleted ? "AI review lại" : "AI review"}</button>
     </div>
     <p class="strictness-note" id="strictness-note-${paper.id}"><strong>Balanced:</strong> ${strictnessDescription("balanced")}</p>
-    <section id="paper-format-panel" class="paper-format-panel"><p class="account-muted">Đang tải chuẩn định dạng…</p></section>
+    <details class="review-options" ${selection.expanded ? 'open' : ''}>
+      <summary>Yêu cầu hội nghị và văn phong (tùy chọn)</summary>
+      <div class="form-grid">
+        <label><span>Phạm vi và quy định của nơi gửi bài</span><input id="venue_constraints-${paper.id}" maxlength="2000" placeholder="Chủ đề, giới hạn trang, từ…" value="${escapeHtml(selection.venue_constraints || '')}"></label>
+        <label><span>Gợi ý văn phong</span><input id="style_preferences-${paper.id}" maxlength="1000" placeholder="Ví dụ, ưu tiên ngôi thứ ba" value="${escapeHtml(selection.style_preferences || '')}"></label>
+      </div>
+    </details>
+    <p class="account-muted">Review gửi nội dung ${isPdf ? 'và ảnh từng trang ' : ''}cho AI qua nhiều lượt. Khi dùng key cá nhân, mỗi lượt sử dụng hạn mức Gemini.</p>
+    ${isPdf ? '<section id="paper-format-panel" class="paper-format-panel"><p class="account-muted">Đang tải chuẩn định dạng…</p></section>' : ''}
     <div class="panel-heading"><div><p class="eyebrow">REVIEW HISTORY</p><h3>Lịch sử đánh giá</h3></div></div>
     <div class="review-history">${history}</div>
     ${comparison}
     <div id="report-slot"></div>`;
   $("#start-review").addEventListener("click", () => startReview(paper.id));
   const controls = ['strictness', 'billing', 'review-type'];
-  const selection = state.reviewSelections.get(paper.id) || {};
+  const options = $('.review-options');
+  const remember = () => {
+    selection.expanded = options.open;
+    state.reviewSelections.set(paper.id, selection);
+  };
+  options.addEventListener('toggle', remember);
+  ['venue_constraints', 'style_preferences'].forEach(key => {
+    const input = $(`#${key}-${paper.id}`);
+    input.addEventListener('input', () => { selection[key] = input.value; remember(); });
+  });
   controls.forEach(key => {
     const control = $(`#${key}-${paper.id}`);
     if ([...control.options].some(option => option.value === selection[key] && !option.disabled)) control.value = selection[key];
-    control.addEventListener('change', () => state.reviewSelections.set(paper.id,
-      Object.fromEntries(controls.map(name => [name, $(`#${name}-${paper.id}`).value]))));
+    control.addEventListener('change', () => { selection[key] = control.value; remember(); });
   });
   const chosenStrictness = $(`#strictness-${paper.id}`).value;
   $(`#strictness-note-${paper.id}`).textContent = `${strictnessLabel(chosenStrictness)}: ${strictnessDescription(chosenStrictness)}`;
@@ -210,7 +234,7 @@ function renderPaperDetail(paper) {
     $(`#strictness-note-${paper.id}`).innerHTML = `<strong>${escapeHtml(strictnessLabel(event.target.value))}:</strong> ${escapeHtml(strictnessDescription(event.target.value))}`;
   });
   $$('[data-view-review]').forEach(button => button.addEventListener("click", () => showReview(Number(button.dataset.viewReview))));
-  loadFormatPanel(paper.id);
+  if (isPdf) loadFormatPanel(paper.id);
 }
 
 async function openPaper(id) {
@@ -236,7 +260,8 @@ async function startReview(paperId) {
   const form = new FormData(); form.append("strictness", strictness);
   form.append('billing_mode', $(`#billing-${paperId}`).value);
   form.append('review_type_id', $(`#review-type-${paperId}`).value);
-  const requestKey = `${paperId}:${strictness}:${form.get('billing_mode')}:${form.get('review_type_id')}`;
+  for (const key of ['venue_constraints', 'style_preferences']) form.append(key, $(`#${key}-${paperId}`).value.trim());
+  const requestKey = JSON.stringify([paperId, ...form.entries()]);
   if (!state.reviewRequests.has(requestKey)) state.reviewRequests.set(requestKey, crypto.randomUUID());
   form.append('request_id', state.reviewRequests.get(requestKey));
   const button = $('#start-review'); button.disabled = true;
@@ -375,7 +400,7 @@ async function showReview(reviewId) {
 }
 
 function openUpload() {
-  $('#upload-limit-label').textContent = `Tối đa ${publicConfig.upload_max_mb || 50} MB / PDF · Tổng dung lượng theo hạn mức tài khoản`;
+  $('#upload-limit-label').textContent = `Tối đa ${publicConfig.upload_max_mb || 50} MB / file · Tổng dung lượng theo hạn mức tài khoản`;
   $("#upload-modal").classList.add("open"); $("#upload-modal").setAttribute("aria-hidden", "false");
 }
 function closeUpload() { $("#upload-modal").classList.remove("open"); $("#upload-modal").setAttribute("aria-hidden", "true"); }
@@ -384,12 +409,12 @@ async function handleUpload(event) {
   event.preventDefault();
   const button = $("#upload-submit");
   const uploadForm = event.currentTarget;
-  button.disabled = true; button.textContent = "Đang phân tích PDF…";
+  button.disabled = true; button.textContent = "Đang phân tích tài liệu…";
   try {
     const form = new FormData(uploadForm);
     const captcha = await captchaToken('upload');
     const paper = await api("/api/papers", {method:"POST", body:form, headers:{'X-Captcha-Token':captcha}});
-    closeUpload(); uploadForm.reset(); $("#file-label").textContent = "Kéo PDF vào đây hoặc bấm để chọn";
+    closeUpload(); uploadForm.reset(); $("#file-label").textContent = "Kéo PDF, MD, TXT vào đây hoặc bấm để chọn";
     state.search = "";
     state.status = "";
     $("#paper-search").value = "";
@@ -431,11 +456,11 @@ $("#upload-modal").addEventListener("click", event => { if (event.target === eve
 $("#close-drawer").addEventListener("click", closeDrawer);
 $("#drawer-backdrop").addEventListener("click", closeDrawer);
 $("#upload-form").addEventListener("submit", handleUpload);
-$("#pdf-file").addEventListener("change", event => { $("#file-label").textContent = event.target.files[0]?.name || "Kéo PDF vào đây hoặc bấm để chọn"; });
+$("#pdf-file").addEventListener("change", event => { $("#file-label").textContent = event.target.files[0]?.name || "Kéo PDF, MD, TXT vào đây hoặc bấm để chọn"; });
 const dropzone = $("#dropzone");
 ["dragenter", "dragover"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.add("dragging"); }));
 ["dragleave", "drop"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.remove("dragging"); }));
-dropzone.addEventListener("drop", event => { const input = $("#pdf-file"); input.files = event.dataTransfer.files; $("#file-label").textContent = input.files[0]?.name || "Chọn PDF"; });
+dropzone.addEventListener("drop", event => { const input = $("#pdf-file"); input.files = event.dataTransfer.files; $("#file-label").textContent = input.files[0]?.name || "Chọn tài liệu"; });
 let searchTimer;
 $("#paper-search").addEventListener("input", event => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.search = event.target.value.trim(); loadPapers(); }, 250); });
 $$('#status-filters button').forEach(button => button.addEventListener("click", () => { $$('#status-filters button').forEach(item => item.classList.remove("active")); button.classList.add("active"); state.status = button.dataset.status; loadPapers(); }));

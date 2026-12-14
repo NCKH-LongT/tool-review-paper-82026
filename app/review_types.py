@@ -31,6 +31,9 @@ class ReviewTypesMixin:
                 'review_type_revision': 'INTEGER NOT NULL DEFAULT 1',
                 'review_instructions': "TEXT NOT NULL DEFAULT ''",
                 'output_format': "TEXT NOT NULL DEFAULT 'conference'",
+                'venue_constraints': "TEXT NOT NULL DEFAULT ''",
+                'style_preferences': "TEXT NOT NULL DEFAULT ''",
+                'pipeline_version': "TEXT NOT NULL DEFAULT '1'",
             }.items():
                 if name not in columns:
                     c.execute(f'ALTER TABLE reviews ADD COLUMN {name} {definition}')

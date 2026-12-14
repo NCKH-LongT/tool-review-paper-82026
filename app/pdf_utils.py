@@ -41,6 +41,19 @@ def extract_pdf(path: Path) -> tuple[dict[str, Any], str]:
     return profile, text
 
 
+def extract_text_document(path: Path) -> tuple[dict[str, Any], str]:
+    """Preserve original lines so a reviewer can locate Markdown and TXT evidence."""
+    text = path.read_text(encoding="utf-8-sig")
+    if not text.strip() or "\x00" in text or not any(ch.isalnum() for ch in text):
+        raise ValueError("Tài liệu trống hoặc không phải văn bản UTF-8")
+    title = next(line.strip() for line in text.splitlines() if line.strip())
+    return {
+        "filename": path.name, "file_path": str(path.resolve()), "file_size": path.stat().st_size,
+        "title": title.lstrip("# ").strip()[:500] or path.stem, "authors": "", "page_count": 0,
+        "abstract": _extract_abstract(text), "keywords": _extract_keywords(text), "paper_type": "Other",
+    }, text
+
+
 def _extract_title(first_page: str, metadata_title: str, fallback: str) -> str:
     if metadata_title and metadata_title.lower() not in {"untitled", "microsoft word"}:
         return clean_text(metadata_title)

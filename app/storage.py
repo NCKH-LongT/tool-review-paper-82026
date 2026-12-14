@@ -220,7 +220,10 @@ class Storage:
                             path.unlink()
                         continue
                     with path.open('rb') as content:
-                        checksum = hashlib.file_digest(content, 'sha256').hexdigest()
+                        digest = hashlib.sha256()
+                        for chunk in iter(lambda: content.read(1024 * 1024), b''):
+                            digest.update(chunk)
+                        checksum = digest.hexdigest()
                     file_id = record['drive_id'] or drive.allocate_id()
                     folder_id = record['drive_folder_id'] or policy['drive_folder_id']
                     if not folder_id:

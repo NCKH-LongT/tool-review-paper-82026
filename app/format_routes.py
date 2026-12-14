@@ -129,6 +129,8 @@ def format_router(database, security, storage):
     def start_check(paper_id: int, body: CheckInput, request: Request, background_tasks: BackgroundTasks,
                     user=Depends(security.current_user)):
         paper = own_paper(paper_id, user)
+        if Path(paper['filename']).suffix.lower() != '.pdf':
+            raise HTTPException(415, 'Kiểm tra bố cục cần bản PDF')
         security.limit(request, 'format_check', user['id'], maximum=6)
         security.captcha(body.captcha_token, 'review')
         try:

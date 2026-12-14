@@ -450,7 +450,7 @@ def test_upload_ownership_and_invalid_pdf(env, monkeypatch, tmp_path):
     assert response.status_code == 201
     assert db.get_paper(response.json()['id'])['owner_id'] == user['id']
     assert 'file_path' not in response.json()
-    assert client.post('/api/papers', files={'file': ('bad.txt', b'data', 'text/plain')}).status_code == 415
+    assert client.post('/api/papers', files={'file': ('bad.doc', b'data', 'text/plain')}).status_code == 415
     def invalid(path): raise ValueError('bad')
     monkeypatch.setattr(main, 'extract_pdf', invalid)
     before = set(tmp_path.glob('*.pdf'))
@@ -546,6 +546,9 @@ def test_browser_account_workflows(env, monkeypatch, tmp_path):
         page.locator('[data-view="papers"]').click()
         page.locator('#paper-list [data-paper-id]').first.click()
         expect(page.locator('#review-type-1 option')).to_have_count(2)
+        page.locator('.review-options summary').click()
+        page.locator('#venue_constraints-1').fill('Computer science')
+        page.locator('#style_preferences-1').fill('Concise prose')
         page.locator('#review-type-1').select_option(str(custom_id))
         page.locator('#billing-1').select_option('personal')
         job, _ = db.reserve_review(1, user['id'], 'balanced', 'test', 'personal', 'browser-report', custom_id)
@@ -607,7 +610,8 @@ def test_custom_review_uses_snapshot_without_conference_schema(env, tmp_path, mo
     import app.reviewer as reviewer
     client, db, _ = env
     user = login(client, db, 'admin', admin=True, credits=20)
-    pid = paper(db, tmp_path, user['id'])
+    pid = paper(db, tmp_path, user['id'], 'paper.md')
+    (tmp_path / 'paper.md').write_text('# Intro\n# Methods\nFull methods', encoding='utf-8')
     template = db.save_review_type(user['id'], 'Method review', '', '# Original rubric: evaluate methods only')
     job, _ = db.reserve_review(pid, user['id'], 'balanced', 'test-model', 'personal', 'snapshot', template['id'])
     assert db.user(user['id'])['credits'] == 17
@@ -616,20 +620,27 @@ def test_custom_review_uses_snapshot_without_conference_schema(env, tmp_path, mo
     db.save_review_type(user['id'], 'Changed name', '', '# Changed rubric', False, template['id'])
     request = {}
     def create(**kwargs):
+        if 'evidence_supported' in kwargs['response_format']['schema']['properties']:
+            return SimpleNamespace(output_text=json.dumps(dict(
+                evidence_supported=True, coverage_complete=True, decision_consistent=True,
+                corrections_actionable=True, translation_equivalent=True, corrections=[])))
         request.update(kwargs)
         return SimpleNamespace(output_text=json.dumps({'profile': {'title': 'Methods', 'authors': 'Author', 'paper_type': 'Methods'},
-                                                       'report_markdown': '# Methods assessment\nEvidence: [Page 2].'}))
-    monkeypatch.setattr(reviewer.genai, 'Client', lambda **kwargs: SimpleNamespace(interactions=SimpleNamespace(create=create)))
-    monkeypatch.setattr(reviewer, 'extract_pdf', lambda _: ({'filename': 'paper.pdf'}, '[Page 1] Intro\n[Page 2] Full methods'))
+                                                       'visual_review': [], 'issues': [], 'evidence_ids': ['S2-C1'],
+                                                       'coverage': [dict(topic='Methods', status='assessed', assessment='Clear',
+                                                                         evidence_ids=['S2-C1'])],
+                                                       'report_markdown': '# Methods assessment\nEvidence: [S2-C1].'}))
+    monkeypatch.setattr(reviewer.genai, 'Client', lambda **kwargs: SimpleNamespace(
+        interactions=SimpleNamespace(create=create), close=lambda: None))
     monkeypatch.setattr(reviewer, 'OUTPUT_DIR', tmp_path / 'outputs')
-    main.run_review_job(job['id'], pid, tmp_path / 'paper.pdf', 'balanced', 'personal-test', 'test-model')
+    main.run_review_job(job['id'], pid, tmp_path / 'paper.md', 'balanced', 'personal-test', 'test-model')
     completed = db.get_review(job['id'])
     assert completed['status'] == 'completed'
     assert completed['scores'] == {} and completed['recommendation'] is None
     assert completed['review_type_name'] == 'Method review'
     assert 'Original rubric' in request['system_instruction'] and 'Changed rubric' not in request['system_instruction']
     assert 'CANONICAL SPECIFICATION' not in request['system_instruction']
-    assert '[Page 2] Full methods' in request['input']
+    assert 'Full methods' in request['input']
     assert request['response_format']['schema'] == reviewer.CUSTOM_REVIEW_SCHEMA
     folder = Path(completed['output_dir'])
     assert (folder / 'final_review.md').read_text(encoding='utf-8') == completed['report_markdown']

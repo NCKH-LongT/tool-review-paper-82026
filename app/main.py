@@ -29,7 +29,8 @@ from app.storage_maintenance import StorageMaintenance
 from app.admin_routes import admin_router
 from app.security import Security, app_origin, production
 from app.server_lock import server_lock
-from app.pdf_utils import extract_pdf
+from app.pdf_utils import extract_pdf, extract_text_document
+from app.evidence import ReviewError
 from app.reviewer import GeminiReviewProvider, write_artifacts, safe_slug
 from starlette.background import BackgroundTask
 
@@ -171,7 +172,8 @@ def get_paper_file(paper_id: int, request: Request, user=Depends(security.curren
         raise
     except Exception:
         raise HTTPException(503, 'Không truy xuất được file. Kiểm tra kết nối lưu trữ hoặc thử lại.') from None
-    return FileResponse(path, media_type="application/pdf", filename=paper["filename"],
+    media_type = "application/pdf" if path.suffix.lower() == ".pdf" else "text/plain"
+    return FileResponse(path, media_type=media_type, filename=paper["filename"],
                         background=BackgroundTask(snapshot.__exit__, None, None, None))
 
 
@@ -195,9 +197,15 @@ async def upload_paper(
     policy = database.storage_policy()
     security.limit(request, "upload", user["id"], maximum=policy['uploads_per_minute'])
     await asyncio.to_thread(security.captcha, request.headers.get("X-Captcha-Token", ""), "upload")
-    if file.content_type not in {"application/pdf", "application/x-pdf"} or not (file.filename or "").lower().endswith(".pdf"):
-        raise HTTPException(status_code=415, detail="Chỉ hỗ trợ file PDF")
-    safe_name = Path(file.filename.replace('\\', '/')).name
+    safe_name = Path((file.filename or "").replace('\\', '/')).name
+    suffix = Path(safe_name).suffix.lower()
+    supported = {
+        ".pdf": {"application/pdf", "application/x-pdf"},
+        ".md": {"text/plain", "text/markdown", "text/x-markdown", "application/octet-stream", ""},
+        ".txt": {"text/plain", "application/octet-stream", ""},
+    }
+    if (file.content_type or "").split(";")[0].lower() not in supported.get(suffix, set()):
+        raise HTTPException(status_code=415, detail="Chỉ hỗ trợ PDF, Markdown (.md) hoặc văn bản (.txt)")
     if len(safe_name.encode('utf-8')) > 200:
         raise HTTPException(422, 'Tên file quá dài (tối đa 200 byte UTF-8)')
     if any(ord(char) < 32 or ord(char) == 127 for char in safe_name):
@@ -210,9 +218,10 @@ async def upload_paper(
             while chunk := await file.read(1024 * 1024):
                 size += len(chunk)
                 if size > policy['upload_max_mb'] * MB:
-                    raise HTTPException(status_code=413, detail=f"PDF vượt quá giới hạn {policy['upload_max_mb']} MB")
+                    raise HTTPException(status_code=413, detail=f"Tài liệu vượt quá giới hạn {policy['upload_max_mb']} MB")
                 output.write(chunk)
-        profile, _ = await asyncio.to_thread(extract_pdf, destination)
+        parser = extract_pdf if suffix == ".pdf" else extract_text_document
+        profile, _ = await asyncio.to_thread(parser, destination)
         if title.strip():
             profile["title"] = title.strip()
         if authors.strip():
@@ -225,7 +234,7 @@ async def upload_paper(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=422, detail="Không thể lưu hoặc đọc PDF. Kiểm tra file và thử lại.") from exc
+        raise HTTPException(status_code=422, detail="Không đọc được tài liệu. Kiểm tra PDF hoặc mã hóa UTF-8 của văn bản.") from exc
     finally:
         try:
             if paper_id is None:
@@ -256,6 +265,8 @@ def start_review(
     request_id: uuid.UUID | None = Form(default=None),
     strictness: str = Form(default="balanced"),
     review_type_id: int = Form(default=1),
+    venue_constraints: str = Form(default="", max_length=2000),
+    style_preferences: str = Form(default="", max_length=1000),
 ) -> dict[str, object]:
     if strictness not in ALLOWED_STRICTNESS:
         raise HTTPException(status_code=422, detail="Strictness không hợp lệ")
@@ -278,7 +289,8 @@ def start_review(
     model = settings["gemini_model"]
     try:
         job, created = database.reserve_review(paper_id, user["id"], strictness, model, billing_mode,
-                                               str(request_id) if request_id else None, review_type_id)
+                                               str(request_id) if request_id else None, review_type_id,
+                                               venue_constraints.strip(), style_preferences.strip())
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     except ValueError as exc:
@@ -286,6 +298,19 @@ def start_review(
     if created:
         background_tasks.add_task(run_review_job, job["id"], paper_id, Path(paper["file_path"]), strictness, api_key, model)
     return {"review_id": job["id"], "status": job["status"]}
+
+
+REVIEW_ERRORS = {
+    "empty": "Tài liệu không có nội dung đọc được.",
+    "parsing": "Không thể trích xuất đầy đủ tài liệu.",
+    "unreadable": "Một phần quan trọng không đọc rõ. Hãy dùng bản có độ phân giải cao hơn.",
+    "context": "Bản thảo vượt giới hạn xử lý của mô hình hoặc máy chủ.",
+    "provider": "Không nhận được phản hồi từ mô hình. Kiểm tra kết nối, hạn mức và khóa API.",
+    "schema": "Cấu trúc báo cáo vẫn không hợp lệ sau một lần sửa.",
+    "evidence": "Không xác minh được bằng chứng sau một lần sửa.",
+    "consistency": "Báo cáo vẫn thiếu nhất quán sau một lần sửa.",
+    "artifact": "Không lưu được đầy đủ báo cáo.",
+}
 
 
 def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, api_key: str, model: str) -> None:
@@ -307,13 +332,16 @@ def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, a
             paper_type=profile.get("paper_type", "Other"),
         )
         database.complete_review(review_id, paper_id, scores, report, str(output_dir.resolve()))
-    except Exception:
+    except Exception as exc:
+        code = exc.code if isinstance(exc, ReviewError) else "internal"
+        logging.getLogger(__name__).warning("Review %s failed (%s)", review_id, code)
         try:
             storage.register_outputs(paper_id, review_id, output_dir)
         except Exception:
             logging.getLogger(__name__).warning('Review %s artifacts need storage reconciliation', review_id)
         finally:
-            database.fail_review(review_id, paper_id, "Không thể hoàn tất review. Kiểm tra Gemini key hoặc thử lại; credit đã được hoàn.")
+            message = REVIEW_ERRORS.get(code, "Không thể hoàn tất review.")
+            database.fail_review(review_id, paper_id, f"[{code}] {message} Đã hoàn credit.")
 
 
 def public_review(review):

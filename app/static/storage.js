@@ -42,8 +42,8 @@ async function renderStorage() {
       <section class="panel storage-summary"><p class="eyebrow">KHÔNG GIAN CỦA BẠN</p><h2>${storageBytes(data.used_bytes)} <small>/ ${storageBytes(data.quota_bytes)}</small></h2>
         <progress max="100" value="${percent}" aria-label="Dung lượng đã sử dụng"></progress>
         <p>${data.over_quota ? 'Đã vượt hạn mức. Xóa bớt bài hoặc mua thêm để tiếp tục upload và tạo review.' : `Còn ${storageBytes(data.available_bytes)} để upload.`}</p>
-        <div class="storage-facts"><span>PDF <strong>${storageBytes(data.pdf_bytes)}</strong></span><span>Kết quả <strong>${storageBytes(data.artifact_bytes)}</strong></span><span>Đang upload <strong>${storageBytes(data.reserved_bytes)}</strong></span></div>
-        <p class="account-muted">Miễn phí ${storageBytes(data.base_bytes)} · Gói còn hạn ${storageBytes(data.extra_bytes)}.<br>Mỗi PDF tối đa ${storageBytes(data.upload_max_bytes)}. Dung lượng tính cả file local và Drive.</p>
+        <div class="storage-facts"><span>Bản thảo <strong>${storageBytes(data.pdf_bytes)}</strong></span><span>Kết quả <strong>${storageBytes(data.artifact_bytes)}</strong></span><span>Đang upload <strong>${storageBytes(data.reserved_bytes)}</strong></span></div>
+        <p class="account-muted">Miễn phí ${storageBytes(data.base_bytes)} · Gói còn hạn ${storageBytes(data.extra_bytes)}.<br>Mỗi file tối đa ${storageBytes(data.upload_max_bytes)}. Dung lượng tính cả file local và Drive.</p>
         <button class="button button-ghost" id="refresh-storage">Cập nhật dung lượng</button>
       </section>
       <section class="panel" id="storage-buy-panel"><p class="eyebrow">MỞ RỘNG LƯU TRỮ</p><h2>100 MB / 30 ngày</h2>
@@ -57,7 +57,7 @@ async function renderStorage() {
       </section>
     </div>
     <section class="panel account-section"><div class="panel-heading"><div><p class="eyebrow">DỌN DẸP THƯ VIỆN</p><h2>Bài báo & file kết quả</h2></div><button class="button button-ghost" id="storage-delete-selected" disabled>Xóa bài đã chọn</button></div>
-      <p class="account-muted">Xóa vĩnh viễn PDF, mọi bản review, kết quả kiểm tra và file trong outputs/Drive. Lịch sử thanh toán vẫn giữ lại. Bài đang xử lý chưa thể xóa.</p>
+      <p class="account-muted">Xóa vĩnh viễn bản thảo, mọi bản review, kết quả kiểm tra và file trong outputs/Drive. Lịch sử thanh toán vẫn giữ lại. Bài đang xử lý chưa thể xóa.</p>
       <div class="storage-paper-list">${data.papers.map(paper => `<article class="storage-paper" data-storage-paper="${paper.id}">
         <label class="storage-select"><input type="checkbox" data-select-paper="${paper.id}" aria-label="Chọn ${escapeHtml(paper.title)}" ${paper.job_busy || paper.storage_busy ? 'disabled' : ''}></label>
         <div class="storage-paper-title"><strong>${escapeHtml(paper.title)}</strong><small>${escapeHtml(paper.filename)} · ${formatDate(paper.uploaded_at)}</small><span class="status-chip">${paper.deletion_pending ? 'Chưa xóa hết file' : storageLocation(paper)}</span>${expiring.has(paper.id) ? '<small class="danger-text">Dự kiến xóa khi hết thời gian giữ dữ liệu</small>' : ''}</div>
@@ -155,7 +155,7 @@ async function renderStorageAdmin(section = 'storage') {
   const data = await api('/api/admin/storage/settings'), policy = data.settings;
   if (state.currentView !== `admin-${section}`) return;
   const labels = {
-    storage_base_mb: ['Dung lượng miễn phí mỗi user (MB)', 1, 102400], upload_max_mb: ['Upload tối đa mỗi PDF (MB)', 1, 200],
+    storage_base_mb: ['Dung lượng miễn phí mỗi user (MB)', 1, 102400], upload_max_mb: ['Upload tối đa mỗi file (MB)', 1, 200],
     storage_price_credits: ['Giá 100 MB / 30 ngày (credit)', 1, 1000000], requests_per_minute: ['API request / user / phút', 30, 10000],
     uploads_per_minute: ['Upload / user / phút', 1, 60], ai_per_minute: ['Review AI / user / phút', 1, 60],
     ai_per_day: ['Review AI / user / ngày UTC', 1, 10000], ai_concurrent: ['AI đồng thời / user', 1, 10],

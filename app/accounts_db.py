@@ -6,6 +6,8 @@ import json
 import secrets
 import time
 
+from app.review_prompts import VERSION as REVIEW_VERSION
+
 
 ACCOUNT_SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -170,7 +172,8 @@ class AccountsMixin:
             c.execute('INSERT INTO admin_audit(actor_id,action,detail) VALUES(?,?,?)',
                       (actor_id, 'settings', json.dumps(sorted(values))))
 
-    def reserve_review(self, paper_id, user_id, strictness, model, mode, request_id=None, review_type_id=1):
+    def reserve_review(self, paper_id, user_id, strictness, model, mode, request_id=None, review_type_id=1,
+                       venue_constraints='', style_preferences=''):
         """The ownership check, duplicate check, debit and job creation are one transaction."""
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
@@ -179,7 +182,9 @@ class AccountsMixin:
             if request_id:
                 replay = c.execute('SELECT * FROM reviews WHERE billing_user_id=? AND request_id=?', (user_id, request_id)).fetchone()
                 if replay:
-                    if (replay['paper_id'], replay['strictness'], replay['billing_mode'], replay['review_type_id']) != (paper_id, strictness, mode, review_type_id):
+                    if (replay['paper_id'], replay['strictness'], replay['billing_mode'], replay['review_type_id'],
+                        replay['venue_constraints'], replay['style_preferences']) != (
+                            paper_id, strictness, mode, review_type_id, venue_constraints, style_preferences):
                         raise ValueError('Mã yêu cầu review đã được sử dụng với cấu hình khác')
                     return {'id': replay['id'], 'status': replay['status']}, False
             existing = c.execute("SELECT id,status FROM reviews WHERE paper_id=? AND status IN ('queued','running')",
@@ -199,10 +204,12 @@ class AccountsMixin:
                                       (cost, user_id, cost)).rowcount:
                 raise ValueError('Không đủ credit. Vui lòng nạp thêm credit.')
             cursor = c.execute('''INSERT INTO reviews(paper_id,strictness,model,created_at,billing_user_id,billing_mode,credit_cost,request_id,
-                                  review_type_id,review_type_name,review_type_revision,review_instructions,output_format)
-                                  VALUES(?,?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?,?,?,?)''',
+                                  review_type_id,review_type_name,review_type_revision,review_instructions,output_format,
+                                  venue_constraints,style_preferences,pipeline_version)
+                                  VALUES(?,?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?,?,?,?,?,?,?)''',
                                (paper_id, strictness, model, user_id, mode, cost, request_id,
-                                template['id'], template['name'], template['revision'], template['instructions'], template['output_format']))
+                                template['id'], template['name'], template['revision'], template['instructions'], template['output_format'],
+                                venue_constraints, style_preferences, REVIEW_VERSION))
             review_id = cursor.lastrowid
             if cost:
                 c.execute('INSERT INTO credit_ledger(user_id,delta,kind,reference) VALUES(?,?,?,?)',

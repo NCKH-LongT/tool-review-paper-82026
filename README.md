@@ -5,6 +5,7 @@ Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản G
 **Mới:** kiểm tra định dạng PDF với các cấu hình IEEE Conference A4 / US Letter, Springer LNCS; admin nạp template PDF, Word `.docx`, LaTeX `.tex` hoặc JSON quy tắc. Giao diện có mục **Chuẩn định dạng** và hỗ trợ desktop, tablet, điện thoại.
 
 - [Cấu hình, quản lý template và sử dụng kiểm tra định dạng](docs/format-checking.md)
+- [Review hình, bảng, OCR, bằng chứng và đánh giá chất lượng](docs/review-pipeline.md)
 - [Cài đặt Linux, biến môi trường, Docker Compose và Jenkins](docs/deployment.md)
 - [Dung lượng 50 MB, gói mua bằng credit, Google Drive và rate limit](docs/storage-and-limits.md)
 - [Quản lý user, dashboard doanh thu/credit và hướng dẫn từng menu quản trị](docs/admin-guide.md)
@@ -21,7 +22,7 @@ Liêm Research Paper quản lý thư viện bài báo riêng theo tài khoản G
 - **Hết hạn và email:** vượt mức miễn phí sẽ khóa xem toàn bộ thư viện; vẫn cho gia hạn hoặc chọn bài xóa cứng DB + PDF + artifact. Sau 7 ngày tự dọn bài cũ nhất vượt mức, có email ghi phí gia hạn và credit còn thiếu. SMTP chưa gửi được thông báo thì chưa tự xóa; cấu hình SMTP qua ENV hoặc admin.
 - **Local/Google Drive:** quản lý vị trí từng file trong DB. Drive ghi local trước, upload và xác minh size/checksum rồi mới xóa local; lỗi giữ file để thử chuyển lại. Chọn local thì giữ file trên server.
 - **Chống spam:** CAPTCHA tùy chọn; rate limit IP/tài khoản; AI mặc định 6 lần/phút, 50 lần/ngày UTC, 2 tác vụ đồng thời/user và 8 toàn hệ thống, admin có thể chỉnh. Xóa bài không reset budget AI.
-- **Review khoa học:** PDF mặc định tối đa 50 MB, ba mức `lenient / balanced / strict`, báo cáo Anh–Việt, so sánh các lần review và chín artifact theo quy tắc của project.
+- **Review khoa học** hỗ trợ PDF, Markdown và TXT UTF-8, ba mức `lenient / balanced / strict`, yêu cầu hội nghị và tùy chọn văn phong. Hệ thống lưu bằng chứng, kiểm tra điểm và rà soát bản Anh–Việt trước khi xuất báo cáo.
 - **Nhiều loại review:** admin thêm / sửa / bật tắt loại review bằng hướng dẫn Markdown. User chọn loại trước khi review; mỗi kết quả giữ phiên bản hướng dẫn đã sử dụng.
 
 ## Cài đặt trên Windows
@@ -39,6 +40,8 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 Trên Linux / macOS, dùng `.venv/bin/python` thay cho `.venv/Scripts/python.exe`.
 
 Khi cập nhật mã nguồn, chạy lại `python -m pip install -r requirements.txt` trong môi trường `.venv` đang dùng để cài đủ các thư viện mới, rồi khởi động lại server.
+
+Để đọc bản scan cục bộ, cài Tesseract với dữ liệu ngôn ngữ `eng` và `vie` trên PATH. Docker đã tích hợp OCR. Dùng model có thể nhận ảnh và sinh JSON có cấu trúc. Review hội nghị thường gọi AI 4 lượt, review Markdown 2 lượt. Hệ thống vẫn tính một lần credit cho mỗi job. Xem [chi phí và giới hạn xử lý](docs/review-pipeline.md).
 
 Mở **http://localhost:8000**, khớp chính xác với `APP_BASE_URL`. API docs ở `/docs`. Không ghi đè `.env` đang sử dụng; bổ sung các biến mới từ [.env.example](.env.example).
 
@@ -148,4 +151,4 @@ $env:PAPERSCOPE_BROWSER_TEST='1'
 - Artifact: `outputs/<paper_slug>/review_<id>_<strictness>/`.
 - Khóa local: `data/.encryption-key` (không dùng khi đã có `APP_ENCRYPTION_KEY`).
 
-Chỉ public thư mục `app/static/`; không public trực tiếp `data/` hoặc `outputs/`. API đọc PDF / báo cáo luôn yêu cầu phiên và chủ sở hữu. Toàn văn bản thảo được gửi tới Gemini khi người dùng chạy review.
+Chỉ public thư mục `app/static/`. API đọc bản thảo và báo cáo yêu cầu phiên của chủ sở hữu. Khi người dùng chạy review, hệ thống gửi văn bản cùng ảnh các trang PDF có nội dung tới Gemini để phân tích và đối chiếu.

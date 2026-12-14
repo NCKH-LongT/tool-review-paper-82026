@@ -8,7 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     REVIEW_APP_RELOAD=false
 WORKDIR /app
 COPY requirements.txt ./
-RUN python -m pip install --no-cache-dir -r requirements.txt \
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-vie \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir -r requirements.txt \
     && groupadd --gid 10001 paperscope \
     && useradd --uid 10001 --gid 10001 --no-create-home paperscope \
     && mkdir -p /app/data/uploads /app/outputs \
@@ -16,6 +18,7 @@ RUN python -m pip install --no-cache-dir -r requirements.txt \
 COPY app/ ./app/
 COPY run.py AGENTS.md scientific_paper_review_agent_codex_prompt_v2_bilingual.md ./
 COPY scripts/healthcheck.py ./scripts/healthcheck.py
+COPY scripts/evaluate_reviews.py ./scripts/evaluate_reviews.py
 USER 10001:10001
 
 FROM base AS test

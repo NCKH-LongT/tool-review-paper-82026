@@ -75,7 +75,12 @@ Reverse proxy là thành phần triển khai khuyến nghị cho production, kh�
 │   ├── review_types.py          # Loại review Markdown có phiên bản
 │   ├── format_db.py             # Template, profile và kết quả định dạng
 │   ├── security.py              # Auth, CSRF, CAPTCHA, mã hóa, PayOS client
-│   ├── reviewer.py              # Prompt, schema, Gemini/OpenAI provider, artifact
+│   ├── reviewer.py              # Gemini/OpenAI, phiếu song ngữ và lưu kết quả
+│   ├── evidence.py              # Văn bản, OCR, bảng, ảnh trang và ID nguồn
+│   ├── review_pipeline.py       # Điều phối các bước và sửa một lần
+│   ├── review_checks.py         # Kiểm tra liên kết và nhất quán
+│   ├── review_schemas.py        # Hợp đồng Pydantic cho các phản hồi
+│   ├── review_prompts.py        # Hướng dẫn riêng theo bước
 │   ├── format_checker.py        # Đọc template và đo bố cục PDF cục bộ
 │   ├── pdf_utils.py             # Trích xuất text và metadata từ PDF
 │   ├── importer.py              # Nhập dữ liệu review cũ vào database
@@ -218,7 +223,7 @@ FastAPI dependency `current_user` và `admin` kiểm soát xác thực/phân quy
 
 ### 5.3 Domain/service layer
 
-- `reviewer.py` tạo system instruction, ghép toàn văn bản thảo, gọi provider, validate JSON, tạo điểm số và ghi artifact.
+- [Luồng review](review-pipeline.md) tách trích xuất, phân tích, chấm điểm, dịch và kiểm tra. `reviewer.py` kết nối provider, dựng phiếu và lưu kết quả.
 - `format_checker.py` định nghĩa schema quy tắc, preset, bộ đọc PDF/DOCX/LaTeX/JSON và thuật toán sinh finding.
 - `security.py` tập trung xác thực, phân quyền, mã hóa, CAPTCHA, rate limit và client PayOS.
 - `pdf_utils.py` trích xuất profile sơ bộ và chèn marker `[[PAGE n]]` để AI có locator theo trang.
@@ -391,9 +396,16 @@ sequenceDiagram
     DB->>DB: Trừ credit + tạo job trong một transaction
     API-->>UI: review_id, queued
     API->>Job: Chạy review trong tiến trình
-    Job->>Gemini: Prompt + toàn văn PDF đã trích xuất
-    Gemini-->>Job: JSON theo schema
-    Job->>Job: Validate điểm/recommendation/song ngữ
+    Job->>Gemini: Phân tích văn bản và ảnh trang theo ID nguồn
+    Gemini-->>Job: Phân tích có cấu trúc hoặc báo cáo tùy chỉnh
+    Job->>Job: Kiểm tra liên kết bằng chứng và độ phủ
+    opt Mẫu hội nghị
+        Job->>Gemini: Chấm điểm và viết nhận xét tiếng Anh
+        Job->>Gemini: Dịch các trường văn bản sang tiếng Việt
+        Job->>Job: Ghép phiếu và kiểm tra nhất quán
+    end
+    Job->>Gemini: Đối chiếu kết quả với bản thảo và ảnh
+    Job->>Job: Sửa tối đa một lần khi cần và kiểm tra lại
     Job->>FS: Ghi Markdown + JSON artifacts
     Job->>DB: Hoàn tất job và cập nhật paper
     UI->>API: Poll trạng thái
@@ -489,6 +501,12 @@ outputs/<paper_slug>/review_<review_id>_<strictness>/
 ├── reproducibility_review.json
 ├── internal_scores.json
 ├── review_scores.json
+├── extraction_report.json
+├── evidence_store.json
+├── issues.json
+├── review_coverage.json
+├── review_result.json
+├── validation_report.json
 ├── final_review_bilingual.md
 ├── review_template.md          # Khi job có snapshot template
 └── review_metadata.json        # Metadata loại review/version/billing
@@ -496,7 +514,7 @@ outputs/<paper_slug>/review_<review_id>_<strictness>/
 
 ### 9.2 Review tùy chỉnh
 
-Review Markdown tùy chỉnh tạo `final_review.md`, `paper_analysis.json`, `review_scores.json` rỗng và snapshot template/metadata.
+Review Markdown tùy chỉnh tạo `final_review.md`, `paper_analysis.json`, `review_scores.json` rỗng cùng hồ sơ bằng chứng, kiểm tra, template và metadata.
 
 ### 9.3 Kiểm tra định dạng
 
@@ -721,7 +739,7 @@ Lộ trình scale hợp lý:
 - Job nền gắn với vòng đời tiến trình và không resume sau restart.
 - SQLite, filesystem local và file Drive cần kế hoạch backup/khôi phục nhất quán; credentials hệ thống phải giữ quyền truy cập file cũ khi đổi folder/backend.
 - Đường dẫn PDF/artifact được lưu dạng tuyệt đối, cần migration khi chuyển dữ liệu sang đường dẫn container/máy khác.
-- PDF toàn văn được trích xuất và gửi Gemini khi chạy review nội dung.
+- Khi review nội dung, văn bản và ảnh trang PDF được gửi đến Gemini. Markdown và TXT được gửi theo từng đoạn kèm vị trí dòng.
 - Format checker chỉ đọc lớp text/vector mà thư viện PDF cung cấp; chưa OCR và không chứng nhận chuẩn xuất bản.
 - Frontend render phía client và không có module bundler/type checker.
 - Healthcheck xác nhận API hoạt động, không xác nhận Google, Gemini, Turnstile hoặc PayOS đang dùng được.

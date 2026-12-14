@@ -13,5 +13,6 @@
 !tests/**
 !scripts/
 !scripts/healthcheck.py
+!scripts/evaluate_reviews.py
 **/__pycache__/**
 **/*.pyc
