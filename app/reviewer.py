@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from pathlib import Path
@@ -15,9 +16,13 @@ from app.config import (
     PROJECT_AGENT_PATH,
     REVIEW_SPEC_PATH,
 )
+from app.ai_errors import AIOutputError, AIRequestError, call_gemini, log_detail
 from app.pdf_utils import extract_pdf
 from app.manuscript_tools import retrieve_context
+from app.review_log import current_review, step
 
+
+logger = logging.getLogger(__name__)
 
 SCORE_KEYS = (
     "scientific_quality",
@@ -192,8 +197,53 @@ CUSTOM_REVIEW_SCHEMA = {
 }
 
 
+def without_max_items(node: Any) -> Any:
+    """Gemini 3.8 Flash may answer 400 for schemas it finds too complex, maxItems being the usual trigger.
+
+    The limit moves into the description; `check_result` applies it after the answer arrives.
+    """
+    if isinstance(node, list):
+        return [without_max_items(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    result = {key: without_max_items(value) for key, value in node.items() if key != "maxItems"}
+    if "maxItems" in node:
+        result["description"] = f"At most {node['maxItems']} items."
+    return result
+
+
+def check_result(value: Any, schema: dict[str, Any], path: str = "review") -> None:
+    """Local check of the schema subset used here. Lists over their limit are cut, not rejected."""
+    kind = schema["type"]
+    expected = {"object": dict, "array": list, "string": str, "integer": int}[kind]
+    if not isinstance(value, expected) or isinstance(value, bool):
+        raise AIOutputError(f"{path} must be {kind}")
+    if kind == "object":
+        for key, child in schema["properties"].items():
+            if key not in value:
+                raise AIOutputError(f"{path}.{key} is missing")
+            check_result(value[key], child, f"{path}.{key}")
+    elif kind == "array":
+        if len(value) < schema.get("minItems", 0):
+            raise AIOutputError(f"{path} has too few items")
+        for item in value:
+            check_result(item, schema["items"], f"{path}[]")
+        del value[schema.get("maxItems", len(value)):]
+    elif "enum" in schema and value not in schema["enum"]:
+        raise AIOutputError(f"{path} is not an allowed value")
+    elif kind == "integer" and not schema.get("minimum", value) <= value <= schema.get("maximum", value):
+        raise AIOutputError(f"{path} is out of range")
+
+
+def read_manuscript(pdf_path: Path) -> tuple[dict[str, Any], str]:
+    with step("read_pdf") as found:
+        profile, manuscript = extract_pdf(pdf_path)
+        found.update(pages=profile.get("page_count"), chars=len(manuscript))
+    return profile, manuscript
+
+
 def build_review_request(pdf_path: Path, strictness: str, review_type: dict | None = None) -> tuple[str, str]:
-    profile, manuscript = extract_pdf(pdf_path)
+    profile, manuscript = read_manuscript(pdf_path)
     if review_type and review_type.get('review_instructions'):
         specification = review_type['review_instructions']
     else:
@@ -215,6 +265,25 @@ def build_review_request(pdf_path: Path, strictness: str, review_type: dict | No
         "The full page-marked extracted manuscript follows.\n\n" + manuscript
     )
     return instructions, input_text
+
+
+def parse_answer(interaction: Any, schema: dict[str, Any], custom: bool) -> dict[str, Any]:
+    status = getattr(interaction, "status", None)
+    if not interaction.output_text:
+        raise AIOutputError(f"empty answer, status {status}")
+    try:
+        result = json.loads(interaction.output_text)
+    except ValueError as exc:
+        raise AIOutputError(f"answer is not complete JSON, status {status}") from exc
+    check_result(result, schema)
+    if custom and not result["report_markdown"].strip():
+        raise AIOutputError("report_markdown is empty")
+    if not custom:
+        try:
+            validate_result(result)
+        except ValueError as exc:
+            raise AIOutputError(str(exc)) from exc
+    return result
 
 
 class ReviewProvider(Protocol):
@@ -242,7 +311,7 @@ class GeminiReviewProvider:
         if task == 'review':
             instructions, input_text = build_review_request(pdf_path, strictness, self.review_type)
         else:
-            _, manuscript = extract_pdf(pdf_path)
+            _, manuscript = read_manuscript(pdf_path)
             instructions = (self.review_type['review_instructions'] +
                 '\nWrite a practical Vietnamese Markdown report with suggested English passages where useful. '
                 'Cite page/chunk locations for every substantive criticism. Do not invent evidence, results, citations, '
@@ -251,31 +320,29 @@ class GeminiReviewProvider:
                 'This is editing assistance, not a complete conference review. Do not expose chain-of-thought.')
             request = self.review_type['review_type_name'] + '\nUSER REQUEST / REVIEWER COMMENTS:\n' + self.review_type.get('user_input', '')
             if self.review_type.get('context_mode') == 'retrieval':
-                manuscript, coverage = retrieve_context(client, self.model, manuscript, request, self._usage)
+                with step('select_context'):
+                    manuscript, coverage = retrieve_context(client, self.model, manuscript, request, self._usage)
                 instructions += '\nOnly selected excerpts were read. State this limitation and never make whole-paper absence claims.'
             input_text = request + '\nMANUSCRIPT EVIDENCE:\n' + manuscript
         custom = self.review_type is not None and self.review_type.get('output_format') == 'markdown'
-        interaction = client.interactions.create(
-            model=self.model, store=False, timeout=300,
-            system_instruction=instructions,
-            input=input_text,
-            response_format={
-                "type": "text",
-                "mime_type": "application/json",
-                "schema": CUSTOM_REVIEW_SCHEMA if custom else REVIEW_SCHEMA,
-            },
-        )
+        schema = CUSTOM_REVIEW_SCHEMA if custom else REVIEW_SCHEMA
+        call = dict(model=self.model, store=False, timeout=300, input=input_text)
+        response_format = {"type": "text", "mime_type": "application/json"}
+        try:
+            interaction = call_gemini(client, **call, system_instruction=instructions,
+                                      response_format={**response_format, "schema": without_max_items(schema)})
+        except AIRequestError as exc:
+            if exc.code != "request" or exc.status != 400:
+                raise
+            # A rejected schema costs nothing. Ask once more with the schema as text; it is checked below anyway.
+            logger.warning("review=%s Gemini rejected the structured request, retrying without a schema: %s",
+                           current_review.get(), log_detail(exc, api_key))
+            interaction = call_gemini(client, **call, response_format=response_format, system_instruction=(
+                instructions + "\n\nReturn one JSON object only, matching this JSON schema exactly:\n"
+                + json.dumps(schema, ensure_ascii=False)))
         self._usage(getattr(interaction, 'usage', None))
-        if not interaction.output_text:
-            raise RuntimeError("Gemini không trả về nội dung review.")
-        result = json.loads(interaction.output_text)
-        if custom:
-            if (not isinstance(result, dict) or not isinstance(result.get('report_markdown'), str)
-                    or not result['report_markdown'].strip() or not isinstance(result.get('profile'), dict)
-                    or any(not isinstance(result['profile'].get(k), str) for k in ('title', 'authors', 'paper_type'))):
-                raise ValueError('Gemini trả về báo cáo Markdown không hợp lệ')
-        else:
-            validate_result(result)
+        with step("check_answer", chars=len(interaction.output_text or "")):
+            result = parse_answer(interaction, schema, custom)
         if coverage:
             result['report_markdown'] = ('> Phạm vi: góp ý dựa trên các đoạn được chọn, chưa đánh giá toàn văn.\n\n' + result['report_markdown'])
             result['_context_coverage'] = coverage

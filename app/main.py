@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 import uuid
 from urllib.parse import urlparse
 from contextlib import asynccontextmanager
@@ -32,10 +33,13 @@ from app.server_lock import server_lock
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 from app.pdf_utils import extract_pdf
+from app.ai_errors import error_code, log_detail, user_message
+from app.review_log import configure_logging, current_review, event, log_rejection, step
 from app.reviewer import GeminiReviewProvider, write_artifacts, safe_slug
 from starlette.background import BackgroundTask
 
 
+configure_logging()
 database = Database()
 security = Security(database)
 storage = Storage(database, lambda: UPLOAD_DIR, lambda: OUTPUT_DIR)
@@ -278,44 +282,57 @@ def start_review(
     user_input: str = Form(default='', max_length=24000),
     expected_cost: int | None = Form(default=None, ge=0, le=1000000),
 ) -> dict[str, object]:
-    if strictness not in ALLOWED_STRICTNESS:
-        raise HTTPException(status_code=422, detail="Strictness không hợp lệ")
-    paper = database.get_paper(paper_id, owner_id=user["id"])
-    if not paper:
-        raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
-    security.limit(request, "review", user["id"], maximum=database.storage_policy()['ai_per_minute'])
-    if billing_mode not in {"system", "personal"}:
-        raise HTTPException(422, "Chế độ thanh toán không hợp lệ")
-    security.captcha(request.headers.get("X-Captcha-Token", ""), "review")
-    settings = security.settings(reveal=True)
-    if billing_mode == "personal":
-        api_key = security.decrypt(user["gemini_key"])
-        if not api_key:
-            raise HTTPException(422, "Hãy thêm Gemini key trong hồ sơ trước khi review")
-    else:
-        api_key = settings["gemini_api_key"]
-        if not settings["system_reviews_enabled"] or not api_key:
-            raise HTTPException(503, "Review bằng credit hiện chưa sẵn sàng")
-    model = settings["gemini_model"]
-    try:
-        job, created = database.reserve_review(paper_id, user["id"], strictness, model, billing_mode,
-                                               str(request_id) if request_id else None, review_type_id, task_kind, user_input, expected_cost)
-    except LookupError as exc:
-        raise HTTPException(404, str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(409, str(exc)) from exc
+    with log_rejection(paper=paper_id, key=billing_mode, type=review_type_id, task=task_kind):
+        if strictness not in ALLOWED_STRICTNESS:
+            raise HTTPException(status_code=422, detail="Strictness không hợp lệ")
+        paper = database.get_paper(paper_id, owner_id=user["id"])
+        if not paper:
+            raise HTTPException(status_code=404, detail="Không tìm thấy bài báo")
+        security.limit(request, "review", user["id"], maximum=database.storage_policy()['ai_per_minute'])
+        if billing_mode not in {"system", "personal"}:
+            raise HTTPException(422, "Chế độ thanh toán không hợp lệ")
+        security.captcha(request.headers.get("X-Captcha-Token", ""), "review")
+        settings = security.settings(reveal=True)
+        if billing_mode == "personal":
+            api_key = security.decrypt(user["gemini_key"])
+            if not api_key:
+                raise HTTPException(422, "Hãy thêm Gemini key trong hồ sơ trước khi review")
+        else:
+            api_key = settings["gemini_api_key"]
+            if not settings["system_reviews_enabled"] or not api_key:
+                raise HTTPException(503, "Review bằng credit hiện chưa sẵn sàng")
+        model = settings["gemini_model"]
+        try:
+            job, created = database.reserve_review(paper_id, user["id"], strictness, model, billing_mode,
+                                                   str(request_id) if request_id else None, review_type_id, task_kind, user_input, expected_cost)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
     if created:
         background_tasks.add_task(run_review_job, job["id"], paper_id, Path(paper["file_path"]), strictness, api_key, model)
     return {"review_id": job["id"], "status": job["status"]}
 
 
 def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, api_key: str, model: str) -> None:
+    token = current_review.set(review_id)
+    try:
+        _run_review_job(review_id, paper_id, path, strictness, api_key, model)
+    finally:
+        current_review.reset(token)
+
+
+def _run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, api_key: str, model: str) -> None:
+    started = time.monotonic()
     database.update_review(review_id, status="running")
     output_dir = OUTPUT_DIR / safe_slug(path.stem) / f'review_{review_id}_{strictness}'
     database.update_review(review_id, output_dir=str(output_dir.resolve()))
     try:
         job = database.get_review(review_id)
+        event('job', state='start', paper=paper_id, task=job['task_kind'], type=job['review_type_id'],
+              format=job['output_format'], context=job['context_mode'], key=job['billing_mode'], model=model)
         with storage.materialize(paper_id) as local_pdf:
+            event('load_pdf', state='done', bytes=local_pdf.stat().st_size if local_pdf.is_file() else None)
             provider = GeminiReviewProvider(model=model, api_key=api_key, review_type=job)
             call_index = 0
             def record_usage(usage):
@@ -324,25 +341,29 @@ def run_review_job(review_id: int, paper_id: int, path: Path, strictness: str, a
                 database.record_ai_usage(review_id, call_index, usage)
             provider.usage_callback = record_usage
             result = provider.review(local_pdf, strictness)
-        scores, report, output_dir = write_artifacts(result, path, strictness, review_id)
-        storage.register_outputs(paper_id, review_id, output_dir)
-        storage.archive(paper_id)
-        profile = result["profile"]
-        if job['task_kind'] == 'review':
-            database.update_paper_profile(
-                paper_id,
-                title=profile.get("title") or path.stem,
-                authors=profile.get("authors", ""),
-                paper_type=profile.get("paper_type", "Other"),
-            )
-        database.complete_review(review_id, paper_id, scores, report, str(output_dir.resolve()))
-    except Exception:
+        with step('save'):
+            scores, report, output_dir = write_artifacts(result, path, strictness, review_id)
+            storage.register_outputs(paper_id, review_id, output_dir)
+            storage.archive(paper_id)
+            profile = result["profile"]
+            if job['task_kind'] == 'review':
+                database.update_paper_profile(
+                    paper_id,
+                    title=profile.get("title") or path.stem,
+                    authors=profile.get("authors", ""),
+                    paper_type=profile.get("paper_type", "Other"),
+                )
+            database.complete_review(review_id, paper_id, scores, report, str(output_dir.resolve()))
+        event('job', state='completed', seconds=f'{time.monotonic() - started:.1f}')
+    except Exception as exc:
+        logging.getLogger(__name__).error('review=%s step=job state=failed code=%s model=%s seconds=%.1f %s', review_id,
+                                          error_code(exc), model, time.monotonic() - started, log_detail(exc, api_key))
         try:
             storage.register_outputs(paper_id, review_id, output_dir)
         except Exception:
             logging.getLogger(__name__).warning('Review %s artifacts need storage reconciliation', review_id)
         finally:
-            database.fail_review(review_id, paper_id, "Không thể hoàn tất review. Kiểm tra Gemini key hoặc thử lại; credit đã được hoàn.")
+            database.fail_review(review_id, paper_id, user_message(exc))
 
 
 def public_review(review):

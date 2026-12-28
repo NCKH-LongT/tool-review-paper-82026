@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import os
 from urllib.parse import urlparse
 
@@ -14,6 +15,8 @@ from payos import PayOS
 from app.config import DATA_DIR, DEFAULT_FORMAT_CHECK_COST
 from app.ai_features import AI_DEFAULTS
 
+
+LOG = logging.getLogger(__name__)
 
 SECRET_SETTINGS = {'gemini_api_key', 'payos_api_key', 'payos_checksum_key', 'turnstile_secret_key'}
 PUBLIC_SETTINGS = {'credit_price_vnd', 'minimum_topup_vnd', 'gemini_model', 'google_client_id',
@@ -136,6 +139,9 @@ class Security:
             raise HTTPException(503, 'Không thể xác minh CAPTCHA. Hãy thử lại.') from exc
         if (not result.get('success') or result.get('action') != action
                 or result.get('hostname') != urlparse(app_origin()).hostname):
+            LOG.warning('CAPTCHA refused action=%s success=%s codes=%s action_ok=%s hostname_ok=%s', action,
+                        result.get('success'), result.get('error-codes'), result.get('action') == action,
+                        result.get('hostname') == urlparse(app_origin()).hostname)
             raise HTTPException(400, 'CAPTCHA không hợp lệ hoặc đã hết hạn')
 
     def verify_google(self, credential, nonce):
