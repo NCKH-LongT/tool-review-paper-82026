@@ -8,6 +8,8 @@ from pypdf import PdfReader
 
 
 def clean_text(value: str) -> str:
+    # Lone surrogates from broken PDF fonts cannot be sent as JSON; join pairs, replace the rest.
+    value = value.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
     value = value.replace("\x00", " ")
     value = re.sub(r"[ \t]+", " ", value)
     value = re.sub(r"\n{3,}", "\n\n", value)

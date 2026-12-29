@@ -238,7 +238,7 @@ def check_result(value: Any, schema: dict[str, Any], path: str = "review") -> No
 def read_manuscript(pdf_path: Path) -> tuple[dict[str, Any], str]:
     with step("read_pdf") as found:
         profile, manuscript = extract_pdf(pdf_path)
-        found.update(pages=profile.get("page_count"), chars=len(manuscript))
+        found.update(pages=profile.get("page_count"), chars=len(manuscript), unreadable=manuscript.count("\ufffd"))
     return profile, manuscript
 
 
